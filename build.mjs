@@ -24,12 +24,11 @@ const notices = [
   read('fonts/nunito-OFL.txt'),
 ].join('\n')
 const blocks = {
-  crown: JSON.stringify(JSON.parse(read('examples/Runaway-Crown.playroom'))).replaceAll('<', '\\u003c'),
-  door: JSON.stringify(JSON.parse(read('examples/Secret-Door.playroom'))).replaceAll('<', '\\u003c'),
-  story: JSON.stringify(JSON.parse(read('examples/Midnight-Garden.playroom'))).replaceAll(
-    '<',
-    '\\u003c'
-  ),
+  ...Object.fromEntries(Object.entries({
+    crown: 'Runaway-Crown', door: 'Secret-Door', story: 'Midnight-Garden', ferry: 'Frog-Ferry',
+  }).map(([key, name]) => [
+    key, JSON.stringify(JSON.parse(read('examples/' + name + '.playroom'))).replaceAll('<', '\\u003c'),
+  ])),
   runtime: [
     ...faces,
     read(theme + 'dist/connected.css'),

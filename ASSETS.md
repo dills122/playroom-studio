@@ -6,7 +6,7 @@ The [MIT License](LICENSE) covers all original material created for this reposit
 
 - The editor, visitor runtime, tools, tests and documentation.
 - The desk background, stickers, icons, gallery covers, characters, stories and other Studio artwork.
-- The original parts of the six gallery projects and four example sites, including pictures embedded in project files.
+- The original parts of the six gallery projects and five example sites, including pictures embedded in project files.
 - The classroom activity, printable handout and [first-visit testing materials](learn/pilot/).
 - The research text, sketches and Studio screenshots, subject to the separate rights in any material shown in them.
 
@@ -25,6 +25,6 @@ Making a site in Studio does not put your writing, drawings, photos or other con
 
 ## Sharing a download
 
-**Download website** includes the Studio and Playroom code notices and both font notices. The file includes each visible Playroom drawing and its separate notice. To leave out all starter artwork, turn off **Starter drawing** on Home and choose **Add to page → Change drawing → Hide drawing** on every other illustrated page. Check any pictures you added separately.
+**Download website** includes the Studio and Playroom code notices and both font notices. The file includes each visible Playroom drawing and its separate notice. To leave out all starter artwork, turn off **Show drawing** on Home and choose **Add to page → Change drawing → Hide drawing** on every other illustrated page. Check any pictures you added separately.
 
 **Save project** keeps an editable copy. It includes the Studio notice and references starters by name. Studio supplies the drawings when you reopen the project. Keep the project file if you want to turn the drawing back on later.

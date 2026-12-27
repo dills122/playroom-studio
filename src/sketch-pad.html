@@ -1,8 +1,9 @@
 <dialog id="sketchPad" aria-labelledby="sketchTitle">
  <header class="row">
   <h2 id="sketchTitle">Draw your own</h2>
-  <button id="sketchUndo">↶ Undo</button>
-  <button id="sketchCancel" data-close>Cancel</button>
+  <button id="sketchUndo" aria-label="Undo" title="Undo (Ctrl or ⌘ Z)"><svg aria-hidden="true" height="15" width="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2 2 7l5 5M3 7h9a6 6 0 0 1 6 6v3"/></svg> <span>Undo</span></button>
+  <button id="sketchRedo" aria-label="Redo" title="Redo (Ctrl or ⌘ Shift Z)"><svg aria-hidden="true" height="15" width="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2l5 5-5 5M17 7H8a6 6 0 0 0-6 6v3"/></svg> <span>Redo</span></button>
+  <button id="sketchCancel">Cancel</button>
   <button id="sketchUse" class="green">Use drawing</button>
  </header>
  <div class="row" id="sketchTools">
@@ -13,15 +14,20 @@
   <button data-mode="move">Move</button>
   <button id="sketchShape">Tall view</button>
  </div>
- <div id="inkTray" class="row" aria-label="Pen colors"></div>
+ <div class="row" id="pens">
+  <div id="inkTray" class="row" role="group" aria-label="Pen colors"></div>
+  <div id="penWidths" class="row" role="group" aria-label="Pen size"></div>
+ </div>
+ <div class="row" id="trails" role="group" aria-label="Style of all connections" hidden></div>
  <p id="sketchHelp" role="status"></p>
  <div id="sketchSurface" tabindex="0" role="group" aria-label="Drawing paper" aria-describedby="sketchHelp">
   <div id="sketchScene"></div>
   <svg viewBox="0 0 1000 580" aria-hidden="true"><path fill="none" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/></svg>
  </div>
- <div id="sketchOptions">
+ <div id="sketchOptions" hidden>
   <div class="row" id="sketchSelection">
    <label>Button words <input id="sketchName" maxlength="16" autocomplete="off"></label>
+   <button id="sketchIcon" class="green">＋ Sticker</button>
    <button id="sketchDelete">Remove button</button>
   </div>
   <div class="row" id="poses">
@@ -29,6 +35,15 @@
    <input type="range" min="0" max="100" value="0" id="sketchMotion" aria-label="Try the motion">
    <button id="sketchFinish">Finish</button>
   </div>
-  <p>Choose <b>Finish</b> and move a button. Slide between Start and Finish to see it travel.</p>
+  <p id="motionTip">Choose <b>Finish</b> and move a button. Slide back to see it travel.</p>
+  <div class="row" id="motionTools" hidden>
+   <label>Slider name <input id="motionName" maxlength="16" placeholder="Move" autocomplete="off"></label>
+   <button id="sketchStill" disabled>Hold still</button>
+  </div>
  </div>
+</dialog>
+<dialog id="discardSketch" aria-labelledby="discardTitle">
+ <h2 id="discardTitle">Leave this drawing?</h2>
+ <p>Changes since you opened the paper will be lost.</p>
+ <div class="row"><button data-close autofocus class="green">Keep drawing</button><button id="discardChanges">Discard changes</button></div>
 </dialog>

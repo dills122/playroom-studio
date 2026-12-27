@@ -10,6 +10,8 @@
 
 ## Try a remix
 
+[Play Frog Ferry](https://dills122.github.io/playroom-studio/examples/Frog-Ferry.html) or [remix the river map](https://dills122.github.io/playroom-studio/#remix-ferry). Move Pip across the river, find a tasty ticket, then draw a new stop.
+
 [Play The Runaway Crown](https://dills122.github.io/playroom-studio/examples/Runaway-Crown.html) or [remix its clue page](https://dills122.github.io/playroom-studio/#remix-crown). Edit the comic, flip the diary cards and use a quiz to reveal a second moving drawing. [Make your own](GUIDE.md#build-a-linked-page).
 
 Pick a cover to play. When you find a page you like, choose **Remix** to open your own copy right there.

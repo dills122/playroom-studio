@@ -61,6 +61,7 @@ async function switcher() {
   await tap('#makeSketch')
   await stroke()
   await tap('#sketchCancel')
+  await tap('#discardChanges')
   assert.ok(await p.isHidden('#picture'))
   await tap('#back')
   console.log(engine, 'all six drawings from blank, keeping words and pieces, cancel and undo')

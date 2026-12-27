@@ -120,7 +120,12 @@ $('#extraSticker').onclick = () => {
   chooseIcon((kind) => addArt({ kind }))
 }
 
-function chooseIcon(choose, entry, cast = false) {
+function chooseIcon(choose, entry, cast = false, clear = false) {
+  $('#clearIcon').hidden = !clear
+  $('#clearIcon').onclick = () => {
+    $('#icons').close()
+    choose(null)
+  }
   const list = $('#iconList')
   const pictures = $('#castList')
   pictures.replaceChildren()

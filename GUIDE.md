@@ -12,16 +12,20 @@ For a consistent local address, run `npm start` with Node.js 22 from the reposit
 
 ## Draw your own map
 
-1. [Start blank](https://dills122.github.io/playroom-studio/#blank) and tap **Choose a drawing**. Try one of the six moving pictures or choose **Draw your own**.
-2. Pick a pen color and sketch an island. **Eraser** takes away a whole pen stroke.
-3. Choose **＋ Button**, tap the island and type “Fort” under **Button words**. Make a second button called “Forest”. With a keyboard, Tab to the paper and press Enter to add a button. Use its arrow keys to move it.
-4. Choose **Join** and tap both buttons to draw a path. Tap the pair again to take the path away.
-5. Choose **Finish** and drag the fort. Move the slider back to **Start** to see it travel. Try **Tall view** to see the same drawing on a phone.
-6. Choose **Use drawing** to put it on the page and save it. Tap **Forest** and choose **Make & link a page**. Write a clue there. Return to Home and try the path in **Preview**.
+For an example, [play Frog Ferry](https://dills122.github.io/playroom-studio/examples/Frog-Ferry.html) or [open your own copy](https://dills122.github.io/playroom-studio/#remix-ferry). Tap Pip, choose **Edit drawing** and try **Change sticker**. Can you turn the ferry into a cat taxi? For an offline remix, open [the project file](examples/Frog-Ferry.playroom) in Studio.
 
-**Edit drawing** reopens the paper. **Undo** inside the drawing works one change at a time. **Cancel** leaves your site alone. After **Use drawing**, Undo in the editor restores the previous drawing.
+1. [Start blank](https://dills122.github.io/playroom-studio/#blank) and tap **Choose a drawing**. Try one of the six illustrated layouts or choose **Draw your own**.
+2. Pick a color and pen size. Sketch an island. **Eraser** removes a whole stroke.
+3. Choose **＋ Button**, tap the island and type “Fort” under **Button words**. Choose **＋ Sticker** to give the fort a guard. Add a second button called “Forest”.
+4. Choose **Join** and tap the two buttons. Pick **Line**, **Dots** or **Curve** to change all the paths. Pick the same pair again to disconnect them.
+5. Choose **Finish** and drag the fort. Slide back to **Start** to see it travel. Name the slider “Forest trip” and try **Tall view** to check the phone layout.
+6. Choose **Use drawing** to save the map on your page. Tap **Forest** and choose **Make & link a page**. Write a clue there. Go back to Home and test the link in **Preview**.
 
-Your lines follow their buttons, while pen marks stay on the paper. A button can open a page or be a drop target. To pin a sticker to a moving part, pick one of the six illustrated starters instead. **Change drawing** keeps your page text, pieces and activities. Switching drawings replaces the old drawing’s motion, button links, pins and drop targets. Undo brings them back.
+**Edit drawing** takes you back to the selected button. Moving it with the slider in the middle moves the whole trip. **Start** and **Finish** let you adjust one end of a trip. **Hold still** parks the button where you see it. Stickers added to buttons travel with them. Pen marks stay on the paper.
+
+From the keyboard, choose **＋ Button**, Tab to the paper and press Enter. Use the arrow keys to move the button. **Undo** and **Redo** work inside the drawing, including Ctrl or ⌘ Z and Shift with the same shortcut. **Cancel** lets you discard an unfinished draft. After **Use drawing**, Undo in the editor restores the previous drawing.
+
+A button can open a page or serve as a drop target. The six illustrated starters also let you pin separate pieces to moving parts. **Change drawing** keeps your page text, pieces and activities. Switching drawings replaces the old drawing’s motion, button links, pins and drop targets. Undo brings them back.
 
 ## Move the parts of a drawing
 
@@ -167,6 +171,7 @@ The sticker points to the page’s **ID**. The title is what a visitor reads. Tr
 
 | If you’re curious about… | Follow the code |
 | --- | --- |
+| How a sketch becomes two layouts | [Drawing model and frame builder](src/sketch.js), [movement and undo](src/sketch-edit.js), [drawing tools](src/sketch-pad.js) |
 | How a click turns into a different page | [`visit` and `openPage`](src/site.js) |
 | Why a planet moves when you drag the orbit | [Drawing groups](src/parts.js) and [picture pins](src/wires.js) |
 | How dropping a snack on a flower triggers a surprise | [Play rules](src/play.js) |
@@ -186,7 +191,9 @@ npm test
 
 `npm run build` regenerates the Studio and gallery HTML from the templates in `src/`, the pinned **playroom-theme@0.14.0** connected runtime, the shared visitor code, fonts and notices. The editor loads its own files and the six portable starter drawings locally. The build needs no library checkout.
 
-[The drawing checks](test/sketch.mjs) start blank, try all six pictures, sketch a moving map with a game target, link a second drawing and play the exported site offline. [The remix checks](test/remix.mjs) cover saved arrangements, retry hints and editing comics on a phone.
+To add a pen size or connection style, start with `penWidths` or `trails` in [sketch.js](src/sketch.js). The picker, project validator and offline renderer share these choices. Saved projects keep the name of the choice, so keep existing names working. Rebuild and check an old project as well as your new one.
+
+[The ferry checks](test/ferry.mjs) add a new stop and page, check all 101 slider positions in both layouts, open older drawings and play the changed game offline. [The drawing checks](test/sketch.mjs) start blank, try all six pictures, sketch a moving map with a game target, link a second drawing and play the exported site offline. [The remix checks](test/remix.mjs) cover saved arrangements, retry hints and editing comics on a phone.
 
 [The layout checks](test/workshop.mjs) exercise all six copies in both shapes, including group and child movement, cancelled gestures, slider changes, fit checks, undo, reload, project import, preview links and offline navigation. Run just these with `node test/workshop.mjs` after building. For example, use `BROWSER=webkit STUDIO_URL=http://127.0.0.1:4178/ node test/workshop.mjs` with the local server running.
 

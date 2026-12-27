@@ -46,12 +46,15 @@ function validate(p) {
       (model.starter === 'sketch' || Object.hasOwn(PlayroomStarters, model.starter)))
     check(within(model.value, 0, 100) && model.buttons && typeof model.buttons === 'object')
     if (model.starter === 'sketch') {
-      const { nodes, joins, paths } = model.sketch
-      check(Array.isArray(nodes) && nodes.length <= 40 && Array.isArray(joins) && joins.length <= 120)
-      check(Array.isArray(paths) && paths.length <= 200)
+      const { nodes, joins, paths, trail, motion } = model.sketch
+      check(trail === undefined || (typeof trail === 'string' && Object.hasOwn(trails, trail)))
+      check(motion === undefined || string(motion, 16))
+      check(Array.isArray(nodes) && nodes.length <= sketchLimits.nodes && Array.isArray(joins) && joins.length <= sketchLimits.joins)
+      check(Array.isArray(paths) && paths.length <= sketchLimits.paths)
       const keys = new Set()
       for (const node of nodes) {
         check(typeof node.key === 'string' && /^dot\d{1,8}$/.test(node.key) && !keys.has(node.key))
+        check(node.icon === undefined || (typeof node.icon === 'string' && Object.hasOwn(stamps, node.icon)))
         keys.add(node.key)
         check([node.x, node.y, node.endX, node.endY].every((n) => within(n, 0, 100)))
       }
@@ -59,10 +62,11 @@ function validate(p) {
         check(Array.isArray(pair) && pair.length === 2 && pair.every((k) => keys.has(k)) && pair[0] !== pair[1])
       let count = 0
       for (const stroke of paths) {
+        check(stroke.pen === undefined || (typeof stroke.pen === 'string' && Object.hasOwn(penWidths, stroke.pen)))
         check(Number.isInteger(stroke.ink) && within(stroke.ink, 0, inks.length - 1))
         check(Array.isArray(stroke.points) && stroke.points.length > 0)
         count += stroke.points.length
-        check(count <= 20000)
+        check(count <= sketchLimits.points)
         for (const pt of stroke.points)
           check(Array.isArray(pt) && pt.length === 2 && pt.every((n) => within(n, 0, 100)))
       }

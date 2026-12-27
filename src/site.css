@@ -179,6 +179,10 @@ button:not(.pr-hit, .piece):enabled:active,
   max-width: 540px;
   font: 700 21px var(--title);
 }
+.drive label {
+  max-width: 44%;
+  overflow-wrap: anywhere;
+}
 input[type='range'] {
   margin: 0;
   height: 44px;

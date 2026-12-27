@@ -2,6 +2,7 @@
 #makeSketch { margin-top: 12px; }
 #sketchPad {
   width: min(96vw, 850px);
+  max-width: 96vw;
   margin-block: 2dvh auto;
   max-height: 96dvh;
   padding: 0 16px 12px;
@@ -19,7 +20,7 @@
 }
 #sketchTitle { margin: 0 auto 0 0; }
 #sketchPad .row { gap: 9px; justify-content: center; }
-#sketchTools, #inkTray, #sketchOptions .row { margin: 13px auto 10px; }
+#sketchTools, #sketchOptions .row { margin: 13px auto 10px; }
 #sketchTools #sketchShape { margin-left: auto; }
 #sketchTools [aria-pressed="true"], #poses [aria-pressed="true"] {
   background: #ffdc54;
@@ -63,11 +64,11 @@
 #sketchSurface .pr-hit { touch-action: none; cursor: inherit; }
 #sketchPad:has([data-mode="move"][aria-pressed=true]) .pr-hit { cursor: grab; }
 #sketchPad:has([data-mode="join"][aria-pressed=true]) .pr-hit { cursor: pointer; }
-#sketchSelection label { display: flex; align-items: center; gap: 8px; margin: 0; }
-#sketchName { width: 155px; }
+#sketchSelection label, #motionTools label { display: flex; align-items: center; gap: 8px; margin: 0; }
+#sketchName, #motionName { width: 155px; }
 #sketchMotion { flex: 1; max-width: 315px; min-width: 50px; accent-color: var(--focus); }
 #sketchPad p { font-size: 16px; margin: 8px auto; max-width: 55ch; }
-#sketchHelp { min-height: 2.7em; }
+#sketchPad #sketchHelp { max-width: 68ch; min-height: 1.35em; }
 @media(max-width: 640px) {
   #sketchPad { padding-inline: 9px; }
   #sketchTitle { flex: 1 0 100%; font-size: 21px; }
@@ -90,4 +91,36 @@
   #sketchTools, #inkTray { margin-block: 9px 6px; }
   #sketchPad p { font-size: 15px; }
   #sketchSurface { margin-block: 7px; }
+}
+#pens, #trails { margin: 12px auto; }
+#pens #inkTray { margin: 0 10px 0 0; }
+#penWidths button {
+  display: grid;
+  place-items: center;
+  padding: 4px;
+}
+#penWidths button::before {
+  content: '';
+  background: var(--ink);
+  width: 26px;
+  height: var(--tip);
+  border-radius: 20px;
+  transform: rotate(-14deg);
+}
+#motionTools, #sketchSelection { flex-wrap: wrap; }
+#sketchPad #motionTip { font-size: 15px; }
+#discardSketch { text-align: center; }
+@media(max-width: 640px) {
+  #sketchUndo span, #sketchRedo span { display: none; }
+  #sketchPad header button:is(#sketchUndo, #sketchRedo) { padding: 6px; }
+  #sketchPad #sketchHelp { min-height: 2.7em; }
+  #pens #inkTray { margin: 0; }
+  #pens #penWidths button { min-width: 40px; min-height: 36px; }
+  #sketchPad #pens { gap: 9px; }
+}
+@media(max-height: 670px) and (max-width: 510px) {
+  #sketchPad #pens { margin-block: 9px; }
+  #sketchPad #pens:not([hidden]) ~ #sketchHelp { min-height: 1.35em; font-size: 14px; }
+  #sketchPad #pens:not([hidden]) ~ #sketchSurface { margin-top: 4px; }
+  #sketchPad #pens:not([hidden]) ~ #sketchSurface.tall { width: min(100%, 28dvh); }
 }

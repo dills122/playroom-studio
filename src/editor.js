@@ -283,7 +283,7 @@ function turn(id, state = {}) {
   $('#grid').checked = $('#paper').classList.toggle('gridOn', !!page().grid)
   $('#dial').value = model().value
   $('output').value = model().value
-  $('#drive label').textContent = motionNames[model().starter]
+  $('#drive label').textContent = motionLabel(model())
   $('#hint').textContent = hasDrawing() && handmade
     ? chosen ? 'Tap a button to link it to a page. Edit drawing changes the lines and motion.' : 'Use Edit drawing to add buttons to your picture.'
     : hasDrawing()
@@ -806,7 +806,8 @@ function origin() {
   const frame = variant()
   const subject = map.report.controls.find((c) => c.key === chosen)
   if (!subject) return null
-  const [x, y] = currentButton()[frame]
+  const [x, y] = model().starter === 'sketch'
+    ? [subject.dx, subject.dy] : currentButton()[frame]
   return {
     x,
     y,
@@ -838,7 +839,8 @@ function offset(o, dx, dy) {
     0,
     0
   ).matrixTransform(inverse)
-  currentButton()[o.frame] = [Math.round(o.x + d.x), Math.round(o.y + d.y)]
+  const shift = [Math.round(o.x + d.x), Math.round(o.y + d.y)]
+  currentButton()[o.frame] = model().starter === 'sketch' ? sketchShift(subject, o, shift) : shift
   refresh()
 }
 function nudge(i) {
@@ -1132,19 +1134,17 @@ async function galleryCopy(key, startAt, placed) {
 }
 async function openRemixLink() {
   const blank = location.hash === '#blank'
-  const door = location.hash === '#remix-door'
-  const crown = location.hash === '#remix-crown'
+  const example = Array.from(document.querySelectorAll('script[data-remix]'))
+    .find((example) => location.hash === '#remix-' + example.dataset.remix)
   const match = location.hash.match(/^#(remix|layout|parts|wireframe)\/([a-z]+)(?:\/([\w-]+))?(?:\?placed=([0-9.,~]+))?$/)
-  if (location.hash !== '#remix-garden' && !match && !blank && !door && !crown) return
+  if (!example && !match && !blank) return
   history.replaceState(null, '', location.href.split('#')[0])
   if (!$('#shelf').hidden || (await canLeave())) {
     $('#choicesDialog').close()
     $('dialog[open]')?.close()
     $('iframe').removeAttribute('srcdoc')
     if (blank) return start('sketch')
-    if (door) return openSite(validate(JSON.parse($('#doorExample').textContent)))
-    if (crown) return openSite(validate(JSON.parse($('#crownExample').textContent)), undefined, 'clues')
-    if (!match) return remix()
+    if (example) return openSite(validate(JSON.parse(example.textContent)), undefined, example.dataset.page)
     try {
       if (!Object.hasOwn(PlayroomStarters, match[2])) throw Error('Unknown starter')
       if (match[1] === 'parts') start(match[2])

@@ -106,7 +106,8 @@ function scene(p, starter, key, editing = false) {
           ((l.width - (l.captionX > l.width * 0.55 ? 63 : 12)) * 1.65) / l.caption.length
         )
       }
-      translateLayer(l, b[frame])
+      const delta = b[frame]
+      translateLayer(l, p.starter === 'sketch' ? sketchShift(l, s[frame], delta) : delta)
     }
   }
   return p.starter === 'sketch' ? s : drawingParts(p, s, editing, starter)
@@ -347,7 +348,7 @@ function visit(p, drawings, startAt, onPage) {
         })
       )
       const dial = $('input')
-      $('label').textContent = motionNames[source.starter]
+      $('label').textContent = motionLabel(source)
       dial.value = source.value
       dial.oninput = () => {
         source.value = dial.valueAsNumber
