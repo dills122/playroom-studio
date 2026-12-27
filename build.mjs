@@ -24,17 +24,22 @@ const notices = [
   read('fonts/nunito-OFL.txt'),
 ].join('\n')
 const blocks = {
+  crown: JSON.stringify(JSON.parse(read('examples/Runaway-Crown.playroom'))).replaceAll('<', '\\u003c'),
   door: JSON.stringify(JSON.parse(read('examples/Secret-Door.playroom'))).replaceAll('<', '\\u003c'),
-  story: JSON.stringify(JSON.parse(read('examples/Midnight-Garden.playroom'))).replaceAll('<', '\\u003c'),
+  story: JSON.stringify(JSON.parse(read('examples/Midnight-Garden.playroom'))).replaceAll(
+    '<',
+    '\\u003c'
+  ),
   runtime: [
     ...faces,
     read(theme + 'dist/connected.css'),
     read('src/site.css'),
     read('src/play.css'),
+    read('src/sections.css'),
   ].join('\n'),
   engine: read(theme + 'dist/connected.js'),
   parts: read('src/parts.js'),
-  common: [read('src/site.js'), read('src/play.js')].join('\n'),
+  common: [read('src/site.js'), read('src/play.js'), read('src/sections.js')].join('\n'),
   workshop: read('src/workshop.html'),
   studioNotice,
   starterNotice,

@@ -24,6 +24,13 @@ const stamps = {
   Cat: '<path fill="#ffac50" d="M9 57 14 9 36 26Q50 21 65 26L89 9 92 62C92 100 5 99 9 57Z"/><path d="M31 49v4m37-4v4M48 60h5l-3 3v3q-6 11-12 1m12-1q6 11 12 1M6 59l17 4M5 75l17-5m55-7 18-6M77 70l17 5"/>',
   Comet:
     '<path fill="#fff3a9" d="M24 18 92 6 66 25 94 28 58 46 75 51 36 66z"/><circle cx="32" cy="53" r="26" fill="#79dafc"/><path stroke="white" d="M17 50q1-9 12-11"/>',
+  Frog: '<path fill="#81e7a2" d="M14 39C6 14 32 3 44 25H56C70 3 94 15 86 39C117 97-17 97 14 39Z"/><g fill="white"><circle cx="29" cy="32" r="12"/><circle cx="71" cy="32" r="12"/></g><path d="M30 31v3m40-3v3M30 56Q50 74 70 56"/><path stroke="#ff8984" d="M18 50h7m50 0h7"/>',
+  Ghost:
+    '<path fill="#fffaff" d="M12 87C13 48 6 8 48 8S81 53 93 79Q95 92 77 84T57 87T35 86T12 87Z"/><path d="M32 40v6m24-6v6M39 53q5 6 10 0"/><path stroke="#d0baff" d="M20 72q18-6 29 2t28-1"/><path stroke="#ff9084" d="M22 50h5m34 0h5"/>',
+  Berry:
+    '<path fill="#ff717e" d="M51 24C7 16-3 46 35 84Q50 99 65 84C103 44 93 17 51 24Z"/><path fill="#7be399" d="M44 20Q39 10 29 8Q46 3 55 18Q64 8 80 10L65 23Q77 23 79 34L58 31L48 43L39 31L20 33Q23 20 44 20Z"/><path stroke="#fff6a6" d="M29 45l2 4m35-5-2 5m-17 4v4M35 64l2 3m24-3-2 4m-13 7 2 3"/>',
+  Crown:
+    '<path fill="#ffcc37" d="M18 77 6 28 33 46 50 14 68 46 94 28 81 77Z"/><path fill="#ff9b54" d="M18 69H82V82H18Z"/><g fill="#fff199"><circle cx="7" cy="26" r="5"/><circle cx="50" cy="13" r="6"/><circle cx="93" cy="26" r="5"/></g><path fill="#ed76a1" d="M41 53 50 41 59 53 50 65Z"/>',
 }
 const sticker = (name) =>
   '<svg viewBox="0 0 100 100" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.5" fill="none">' +
@@ -51,6 +58,15 @@ function pageName(p, page) {
     if (current === page) return name
     used.add(name.toLowerCase())
   }
+}
+// Home keeps the original project format. Each additional illustration has
+// its own positions, routes and motion. Only the list of pages is shared.
+function pageDrawing(project, page) {
+  return page.id === 'home' ? project : page.drawing
+}
+function drawingContext(project, page) {
+  const { starter, buttons, value, layout } = pageDrawing(project, page) || project
+  return { starter, buttons, value, layout, theme: page.theme || project.theme, pages: project.pages }
 }
 function controls(starter) {
   const map = new Map()
@@ -156,13 +172,10 @@ function followPictures(root, art, report) {
 function place(node, item) {
   node.style.width = item.size + '%'
   node.style.left = item.x + '%'
-  // Give a picture placed on the globe room to replace the center label.
+  // Let a large picture or sticker take the place of the globe's lettering.
   node.toggleAttribute(
     'data-centered',
-    item.kind === 'Picture' &&
-      item.size >= 18 &&
-      Math.abs(item.x - 50) < item.size / 3 &&
-      Math.abs(item.y - 50) < item.size / 4
+    item.size >= 18 && Math.abs(item.x - 50) < item.size / 3 && Math.abs(item.y - 50) < item.size / 4
   )
   const margin = Math.min(29, item.size / 2) + 'cqw'
   node.style.top = 'clamp(' + margin + ', ' + item.y + '%, 100% - ' + margin + ')'
@@ -217,14 +230,13 @@ function artwork(root, p, page, choose, navigate) {
     })
   )
 }
-function visit(p, starter, startAt) {
+function visit(p, drawings, startAt) {
   const nav = $('nav'),
     heading = $('h1'),
     paper = $('.paper'),
     drive = $('.drive'),
     root = $('#picture')
   document.title = title(p.pages[0])
-  document.body.dataset.theme = p.theme
   let drawing, endPlay
   const findPage = (id) => p.pages.find((page) => page.id === id)
   if (p.pages.length > 6) {
@@ -236,8 +248,11 @@ function visit(p, starter, startAt) {
     endPlay?.()
     drawing?.destroy()
     drawing = null
-    const home = page === p.pages[0] && !page.plain
-    const interactiveHome = home && page.art.some((a) => a.play)
+    const source = pageDrawing(p, page)
+    const view = drawingContext(p, page)
+    const starter = !page.plain && source && drawings[source.starter]
+    document.body.dataset.theme = view.theme
+    const interactiveHome = !!starter && page.art.some((a) => a.play)
     $('#site').classList.toggle('interactiveHome', interactiveHome)
     // Keep the starting piece and its target together on short screens.
     if (interactiveHome) $('#site').append(nav)
@@ -258,9 +273,11 @@ function visit(p, starter, startAt) {
     } else nav.replaceChildren(...pages)
     heading.textContent = title(page)
     $('#words').textContent = page.text
-    drive.hidden = root.hidden = $('#directory').hidden = !home
-    paper.hidden = !home && !page.art.length
-    paper.classList.toggle('blank', !home)
+    drive.hidden = root.hidden = $('#directory').hidden = !starter
+    paper.hidden = !starter && !page.art.length
+    paper.classList.toggle('blank', !starter)
+    $('#directory details').open = false
+    renderSections($('#sections'), page.sections, (id) => openPage(findPage(id)))
     // Hiding a drawing pauses its drop targets without erasing the maker's rules.
     const visible = page.plain
       ? {
@@ -274,26 +291,26 @@ function visit(p, starter, startAt) {
     endPlay = playBoard(paper, p, visible, openPage, () =>
       followPictures($('#pieces'), visible.art, drawing?.report)
     )
-    if (home) {
+    if (starter) {
       function activate(key) {
-        const dest = p.pages.find((target) => target.id === p.buttons[key].page)
+        const dest = p.pages.find((target) => target.id === view.buttons[key].page)
         if (dest) openPage(dest)
-        else $('#response').textContent = labelFor(p, key, controls(starter).get(key))
+        else $('#response').textContent = labelFor(view, key, controls(starter).get(key))
       }
       $('#response').textContent = ''
-      drawing = Playroom.connected(root, scene(p, starter), {
+      drawing = Playroom.connected(root, scene(view, starter), {
         mode: 'presentation',
         breakpoint: 540,
         activate,
         change: (report) => {
-          markLinks(root, p)
+          markLinks(root, view)
           followPictures($('#pieces'), visible.art, report)
         },
       })
       $('#choices').replaceChildren(
         ...Array.from(controls(starter), ([key, original]) => {
-          const dest = p.pages.find((q) => q.id === p.buttons[key].page)
-          const action = button(linkName(labelFor(p, key, original), p, dest), () => {
+          const dest = p.pages.find((q) => q.id === view.buttons[key].page)
+          const action = button(linkName(labelFor(view, key, original), p, dest), () => {
             drawing.select(key)
             activate(key)
           })
@@ -301,14 +318,14 @@ function visit(p, starter, startAt) {
         })
       )
       const dial = $('input')
-      $('label').textContent = motionNames[p.starter]
-      dial.value = p.value
+      $('label').textContent = motionNames[source.starter]
+      dial.value = source.value
       dial.oninput = () => {
-        p.value = dial.valueAsNumber
-        drawing.set(p.value)
-        $('output').value = p.value
+        source.value = dial.valueAsNumber
+        drawing.set(source.value)
+        $('output').value = source.value
       }
-      $('output').value = p.value
+      $('output').value = source.value
     }
     if (focus) {
       heading.focus({ preventScroll: true })

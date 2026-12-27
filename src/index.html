@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="src/desk.css">
 <link rel="stylesheet" href="src/workshop.css">
 <link rel="stylesheet" href="src/choices.css">
+<link rel="stylesheet" href="src/page-tools.css">
 <script id="engine">@@engine@@</script>
 <script id="parts">@@parts@@</script>
 <script id="common">@@common@@</script>
@@ -39,6 +40,7 @@
  <footer><button id="remix" class="gold">Remix Midnight Garden</button><button id="restore">Open a project</button><a href="learn/index.html">Classroom activity</a><a href="research/index.html">Field guide</a></footer>
  <script type="application/json" id="example">@@story@@</script>
  <script type="application/json" id="doorExample">@@door@@</script>
+ <script type="application/json" id="crownExample">@@crown@@</script>
  <p id="storageInfo">Your projects stay in this browser. Anyone using this profile can open them.</p>
 </main>
 
@@ -63,27 +65,42 @@
    <div class="boardTools">
     <label><input type="checkbox" id="grid"> Snap to grid</label>
     <label id="sceneSwitch"><input type="checkbox" id="showDrawing"> Starter drawing</label>
+    <button id="addToPage" class="green" hidden>＋ Add to page</button>
     <button id="arrange" class="green">Move parts</button>
     <button id="playRule" class="gold">⚡ Play rules</button>
    </div>
    <div id="paper" class="paper">
     <div id="picture"></div><div id="pieces"></div>
-    <div id="empty" hidden>Drop a sticker, words or a picture here.</div>
+    <div id="empty" hidden>
+     <div id="quickStart" hidden>
+      <strong>What goes on this page?</strong>
+      <div class="extraPicks"></div>
+     </div>
+     <span>Drop a sticker, words or a picture here.</span>
+    </div>
    </div>
    <div id="drive" class="drive">
     <label for="dial"></label><input id="dial" type="range" min="0" max="100"><output for="dial"></output>
    </div>
    <button id="fixCover" class="gold" hidden></button>
-   <p id="hint"></p><button id="removePage" hidden>Remove page</button>
+   <p id="hint"></p>
+   <div id="sections"></div>
+   <div class="row" id="sectionActions" hidden>
+    <button class="gold" id="moreSections">＋ Add more</button>
+    <button class="green" id="trySections">Preview page</button>
+   </div>
+   <button id="removePage" hidden>Remove page</button>
   </section>
 
   <aside id="tools" class="slab">
    <div class="row" id="tabs"><button id="artTab">Paint box</button><button id="linkTab">Buttons</button></div>
    <div id="artTools">
-    <h2>Site colors</h2><div id="colors" class="row"></div>
+    <h2 id="colorLabel">Site colors</h2><div id="colors" class="row"></div>
+    <button id="matchSite" hidden>Match Home colors</button>
     <h2>Drag or tap a sticker</h2><div id="stickers"></div>
     <button id="addWords">Aa &nbsp; Add words</button>
     <button id="upload">＋ Add a picture</button>
+    <button id="homeExtras" hidden>＋ Comics, cards &amp; quizzes</button>
     <div id="myArt" hidden><label for="piece">On this page</label><select id="piece"></select>
      <label id="wordEntry" hidden>Words on this piece<input id="signText" maxlength="40"></label>
      <div id="caption"><label for="description">Describe the picture</label><input id="description" maxlength="180" placeholder="What can you see?"></div>
@@ -116,6 +133,43 @@
 </main>
 
 @@workshop@@
+<dialog id="extras" aria-labelledby="extraTitle">
+ <h2 id="extraTitle">Add to this page</h2>
+ <div class="extraPicks"></div>
+ <button data-close>Cancel</button>
+</dialog>
+<dialog id="drawings" aria-labelledby="drawingTitle">
+ <h2 id="drawingTitle">Choose a moving drawing</h2>
+ <p>Tap a picture to add it here. Home stays the same.</p>
+ <div id="drawingList"></div>
+ <div class="row"><button data-close>Cancel</button><button id="hidePicture">Hide drawing</button></div>
+</dialog>
+<dialog id="switchDrawing" aria-labelledby="changeTitle">
+ <h2 id="changeTitle">Switch drawings?</h2>
+ <p id="changeNote"></p>
+ <div class="row"><button data-close>Keep this one</button><button class="gold" id="swap">Switch drawing</button></div>
+</dialog>
+<dialog id="sectionEditor" aria-labelledby="sectionTitle">
+ <form id="sectionForm">
+  <h2 id="sectionTitle"></h2>
+  <p id="sectionHint"></p>
+  <label id="askQuiz" hidden>Question<input id="question" maxlength="140"></label>
+  <div id="entries"></div>
+  <button type="button" id="moreEntries"></button>
+  <div id="award" hidden>
+   <label>When they get it right<input id="praise" maxlength="120"></label>
+   <label for="prize">Show a link after a right answer</label><select id="prize"></select>
+   <label id="newPrize" hidden>Surprise page name<input id="prizeName" maxlength="55" placeholder="Treasure room"></label>
+   <p id="prizeTip" hidden>This new page stays out of the visitor menu. Anyone with a copy can read it.</p>
+  </div>
+  <div class="row"><button type="button" data-close>Cancel</button><button id="keepSection" class="green">Done</button></div>
+ </form>
+</dialog>
+<dialog id="icons" aria-labelledby="iconTitle">
+ <h2 id="iconTitle">Choose a sticker</h2>
+ <div id="iconList"></div>
+ <button data-close>Cancel</button>
+</dialog>
 <dialog id="choicesDialog" aria-labelledby="choiceTitle">
  <div class="choiceHead">
   <button id="choiceBack" hidden>‹ Back</button>
@@ -179,7 +233,7 @@
  <button id="export" class="green">Download website</button>
  <p>Open this file in a browser, even offline. It includes every page and picture. Anyone with a copy can read it and pass it on.</p>
  <p>Studio doesn’t upload your project. Your words and pictures stay yours.</p>
- <p id="drawingNotice" hidden>Ask permission before sharing the Playroom drawing. To leave it out, turn off <b>Starter drawing</b> on Home.</p>
+ <p id="drawingNotice" hidden>Ask permission before sharing Playroom drawings. To leave them out, turn off <b>Starter drawing</b> on Home and hide drawings on other pages.</p>
  <div class="row"><button data-close>Done</button><button id="forget">Delete from My sites</button></div>
 </dialog>
 <dialog id="deleting" aria-labelledby="deleteTitle">
@@ -199,5 +253,6 @@
 <script src="src/fit.js"></script>
 <script src="src/workshop.js"></script>
 <script src="src/maker.js"></script>
+<script src="src/page-tools.js"></script>
 <script src="src/editor.js"></script>
 </body></html>

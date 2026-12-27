@@ -1,0 +1,247 @@
+/* First visit to a new page. This picker leaves the board open for drops. */
+#empty:has(#quickStart:not([hidden])) {
+  position: static;
+  transform: none;
+  margin: auto;
+  padding-block: clamp(18px, 5cqw, 56px);
+  width: 94%;
+  font-size: clamp(19px, 4.5cqw, 30px);
+}
+#quickStart:not([hidden]) + span {
+  font: 700 clamp(15px, 2.5cqw, 18px) / 1.2 var(--body);
+  color: var(--ink);
+  display: block;
+}
+#quickStart strong {
+  font-weight: 700;
+}
+#paper.compact {
+  aspect-ratio: auto;
+  height: 92px;
+}
+#paper.compact #empty {
+  font-size: 18px;
+}
+.extraPicks {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin: 22px auto;
+  max-width: 690px;
+}
+.extraPicks button[data-add] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 14px 4px 16px;
+  font-size: clamp(16px, 2.7cqw, 20px);
+  background: var(--white);
+  box-shadow: inset 0 -6px var(--pop), 0 4px var(--ink);
+  border-radius: 17px;
+}
+.extraPicks .mascot {
+  width: 62%;
+  max-width: 96px;
+  filter: drop-shadow(1px 3px 0 var(--line));
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+.extraPicks [data-add='cards'] .mascot {
+  box-sizing: border-box;
+  padding: 3px;
+  background: var(--white);
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  box-shadow: 5px 4px var(--purple), 7px 6px 0 1px var(--ink);
+}
+.extraPicks [data-add='comic'] .mascot {
+  transform: rotate(7deg);
+}
+.extraPicks [data-add='comic'] .mascot::after {
+  content: '...';
+  position: absolute;
+  top: -10%;
+  right: -12%;
+  width: 42%;
+  border: 2px solid;
+  border-radius: 50%;
+  background: var(--gold);
+  padding-bottom: 5px;
+  font: 700 21px/0.76 var(--title);
+}
+.extraPicks [data-add='quiz'] .mascot {
+  transform: rotate(7deg);
+  background: var(--mint);
+  border: 3px solid;
+  border-radius: 50%;
+  padding: 3px;
+}
+.extraPicks [data-add='quiz'] .mascot::after {
+  content: '?';
+  position: absolute;
+  top: 24%;
+  left: 42%;
+  color: var(--ink);
+  font: 700 32px/1 var(--title);
+}
+#extras,
+#drawings {
+  width: min(94vw, 790px);
+  container-type: inline-size;
+  text-align: center;
+}
+#extras .extraPicks:has([hidden]) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#drawingList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+#drawingList .sample {
+  padding: 7px;
+  border-radius: 16px;
+}
+#drawingList .pick:not(.pr-hit) {
+  font-size: 18px;
+}
+#drawingList .pick span {
+  display: none;
+}
+#drawingList .sample:has(.pick[aria-pressed='true']) {
+  outline: 4px solid var(--focus);
+}
+#drawingList .pick[aria-pressed='true']::after {
+  content: ' ✓';
+}
+#homeExtras,
+#matchSite {
+  width: 100%;
+  margin-top: 12px;
+}
+#sectionEditor {
+  width: min(96vw, 550px);
+  max-height: 92dvh;
+  scroll-padding-block: 12px 84px;
+  overscroll-behavior: contain;
+  padding: 18px 18px 0;
+}
+#sectionForm > .row {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding: 10px 0 16px;
+  border-top: 2px dashed var(--line);
+  margin-top: 12px;
+}
+#entries .entry {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 2px dashed var(--line);
+}
+#sectionForm input {
+  margin-top: 5px;
+}
+#entries label {
+  margin: 0;
+  font-size: 17px;
+}
+#entries label + label {
+  margin-top: 5px;
+}
+#entries label.correctChoice {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+#entries input[type='radio'] {
+  width: 22px;
+  min-height: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--focus);
+}
+#moreEntries {
+  margin-top: 10px;
+}
+#iconList {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 9px;
+  margin: 18px 0;
+}
+#icons button,
+#entries button {
+  padding: 6px;
+}
+#icons svg,
+#entries svg {
+  display: block;
+  width: 100%;
+}
+.sectionBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 0 auto 16px;
+}
+.sectionBar button:not(.pr-hit) {
+  padding: 6px 9px;
+  font-size: 16px;
+}
+@container (width < 530px) {
+  #quickStart .extraPicks,
+  #extras .extraPicks:not(:has([hidden])),
+  #drawingList {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 12px auto 15px;
+  }
+  .extraPicks button[data-add] {
+    padding: 9px 3px 12px;
+    gap: 6px;
+    font-size: 15px;
+  }
+  .extraPicks .mascot {
+    width: 50px;
+  }
+  .extraPicks [data-add='quiz'] .mascot::after {
+    font-size: 21px;
+  }
+  #drawingList .pick:not(.pr-hit) {
+    font-size: 16px;
+  }
+}
+@media (max-width: 540px) {
+  #extras,
+  #drawings,
+  #sectionEditor,
+  #icons {
+    padding-inline: 12px;
+  }
+  #entries .entry {
+    grid-template-columns: 46px minmax(0, 1fr) 44px;
+    gap: 5px;
+  }
+  #page .boardTools {
+    gap: 6px;
+  }
+}
+#paper:has(#quickStart:not([hidden])) {
+  aspect-ratio: auto;
+}
+#sectionActions {
+  margin: 24px auto 12px;
+  justify-content: center;
+}

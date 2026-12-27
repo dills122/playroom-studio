@@ -3,14 +3,16 @@
 </h1>
 
 <p align="center">
-  <strong><a href="https://dills122.github.io/playroom-studio/">Open Studio</a> &nbsp;·&nbsp; <a href="https://dills122.github.io/playroom-studio/gallery/">Play the gallery</a> &nbsp;·&nbsp; <a href="#for-educators">For educators</a> &nbsp;·&nbsp; <a href="https://github.com/dills122/playroom-studio/releases/latest/download/Playroom-Studio.zip">Offline Studio (ZIP)</a></strong>
+  <strong><a href="https://dills122.github.io/playroom-studio/">Open Studio</a> &nbsp;·&nbsp; <a href="https://dills122.github.io/playroom-studio/gallery/">Play the gallery</a> &nbsp;·&nbsp; <a href="#for-educators">For educators</a> &nbsp;·&nbsp; <a href="https://github.com/dills122/playroom-studio/archive/refs/heads/main.zip">Offline Studio (ZIP)</a></strong>
 </p>
 
 **Playroom Studio** lets you build an interactive website in your browser. [Start blank](https://dills122.github.io/playroom-studio/#blank) or pick one of six moving illustrations. Make a planet open your sketchbook or a hungry flower tell a joke when you feed it. No account, installation or coding required.
 
 ## Try a remix
 
-Pick a cover to play, or choose **Remix** to edit your own copy. Change what happens when two pieces meet, then try it in **Preview**.
+[Play The Runaway Crown](https://dills122.github.io/playroom-studio/examples/Runaway-Crown.html) or [remix its clue page](https://dills122.github.io/playroom-studio/#remix-crown). Edit the comic, flip the diary cards and use a quiz to reveal a second moving drawing. [Make your own](GUIDE.md#build-a-linked-page).
+
+Pick a cover to play or choose **Remix** to edit a copy.
 
 | [![Play Moon Mail](media/orbit.webp)](https://dills122.github.io/playroom-studio/gallery/#orbit) | [![Play The Moon Bun Caper](media/lift.webp)](https://dills122.github.io/playroom-studio/gallery/#lift) | [![Play The Crumbworks](media/gears.webp)](https://dills122.github.io/playroom-studio/gallery/#gears) |
 | :---: | :---: | :---: |

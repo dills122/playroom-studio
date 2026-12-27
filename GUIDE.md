@@ -6,13 +6,13 @@ Build a small website on a blank canvas or inside a moving picture. Drag in stic
 
 **[Open Studio](https://dills122.github.io/playroom-studio/)** or try [The Secret Door](https://dills122.github.io/playroom-studio/learn/), a short activity about how a link works.
 
-For offline use, [download the classroom ZIP](https://github.com/dills122/playroom-studio/releases/latest/download/Playroom-Studio.zip). Unzip it and open **index.html** in a browser. Keep the other files beside it. No install or build is required. Links in this guide open the hosted version.
+For offline use, [download the current Studio ZIP](https://github.com/dills122/playroom-studio/archive/refs/heads/main.zip). Unzip it and open **index.html** in a browser. Keep the other files beside it. No install or build is required. Links in this guide open the hosted version.
 
 For a consistent local address, run `npm start` with Node.js 22 from the repository root. Visit [Studio](http://127.0.0.1:4178/), [the field guide](http://127.0.0.1:4178/research/) or [Nova’s Sketchbook](http://127.0.0.1:4178/examples/Novas-Sketchbook.html). The server listens only on this computer and serves static files. Stop it with Ctrl+C.
 
 ## Move the parts of a drawing
 
-Pick **Move parts** on a gallery card to get your own copy. You can also start with a plain drawing below, or choose **Move parts** on the Home page of an existing project.
+Pick **Move parts** on a gallery card to get your own copy. You can also start with a plain drawing below, or choose **Move parts** on any illustrated page.
 
 **Move pieces** lets you grab one part. **Move together** shows the lines that hold the drawing together. Switch between them whenever you like. The yellow or blue button shows which one is on.
 
@@ -31,7 +31,7 @@ Use **Zoom in** to work on a small detail. With a keyboard, focus the drawing an
 
 ### Move the drawing underneath
 
-1. Open [Moon Mail](https://dills122.github.io/playroom-studio/index.html#wireframe/orbit) or choose **Move parts → Move together** on any illustrated Home page.
+1. Open [Moon Mail](https://dills122.github.io/playroom-studio/index.html#wireframe/orbit) or choose **Move parts → Move together** on any illustrated page.
 2. Drag the dotted orbit or its yellow handle. The planets and the mail carrier travel with it. Pull an orange diamond to stretch the ring, or choose **Orbit width** and tap **Wider**. Try **Tilt**, then switch to **Move pieces** to change a single planet.
 3. Add a sticker, picture or words in the main editor. Choose **Pin to drawing**. Tap the **+** on the picture and tap a green part or a dotted line. You can also drag the **+** to the drawing. Drag the picture itself in the main editor to reposition it while keeping its pin.
 4. You can also use **My picture** and **Moves with**. In [Sky Lift](https://dills122.github.io/playroom-studio/index.html#wireframe/lift) choose **Ride the cable** to follow the bend, or **Cable and cars** to follow the whole lift. A green check means the picture is attached. A purple dotted line helps trace a faraway attachment. **Stay here** releases the picture. A duplicate starts unattached.
@@ -96,18 +96,35 @@ Want to explore an example?
 
 Tap an illustrated button or choose its name under **Buttons**. Drag to move, use the four arrow buttons, or press arrow keys while the drawing button or sticker has focus. Enter opens the selected drawing button’s words. Escape returns from the tools to the drawing. Undo is Ctrl/⌘ Z, redo adds Shift. The slider moves only when you change it.
 
+## Build a linked page
+
+[Play The Runaway Crown](https://dills122.github.io/playroom-studio/examples/Runaway-Crown.html) or [open your own copy on the clue page](https://dills122.github.io/playroom-studio/#remix-crown). In the copy, change the last clue and the right answer, then see if someone can solve your mystery.
+
+To start from scratch, tap a picture button and choose **Make & link a page**. Give the page a name. Pick a tool on the empty board or choose **Add to page** on a page you’ve already decorated.
+
+| Tool | What to try |
+| --- | --- |
+| **Moving drawing** | Choose any of the six starters. Try **Move parts**, pin a sticker, give a button a destination and adjust the slider. Each page remembers its own drawing and links. |
+| **Comic strip** | Tap a character to swap it, then write a line for each speech bubble. |
+| **Flip cards** | Put a riddle on the front and the answer on the back. Tap a card to turn it over. |
+| **Quiz** | Mark one right answer. Write a reply or choose **Make a surprise page** under **Show a link after a right answer**. Try a wrong guess, then follow the winning link in Preview. |
+
+**Page colors** changes just this page. **Match Home colors** makes it follow the site again. **Add to page → Change drawing → Hide drawing** keeps your layout for later. Switching to a different drawing replaces the old buttons, pins and drawing targets. Use **Undo** to get them back.
+
+Each comic, card set or quiz has two to six entries. Choose **Done** to keep your edits. These sections stack below the drawing and wrap to fit phones. Use the up and down arrows to change their order. On Home, find **Comics, cards & quizzes** in the Paint box. Quiz answers and pages left out of the menu are still part of the website file.
+
 ## Which copy do I keep?
 
 | Choice | What happens |
 | --- | --- |
 | **Saved here** | IndexedDB stores the project in this browser profile. People using the same profile can open it. Clearing site data or closing a private session can erase it. File URLs and local servers can have different storage. Use the same browser and address when you return. |
 | **Save project** | A local `.playroom` file reopens as a separate editable project. Use this for backups or when storage is blocked. Undo history lasts only for the current editing session. |
-| **Download website** | One HTML file contains all pages, pictures, fonts, scripts and notices. It includes the starter drawing only when turned on. It works offline with JavaScript enabled. Open it in a browser. To make changes, edit the project and download again. |
+| **Download website** | One HTML file contains all pages, pictures, fonts, scripts and notices. It includes each visible starter drawing once. It works offline with JavaScript enabled. Open it in a browser. To make changes, edit the project and download again. |
 | **Preview** | Runs the visitor document in a sandboxed frame. Show someone on the same device. A downloaded copy can be forwarded by anyone who receives it. No publication, account, remote image fetch or analytics is built in. |
 
 Keep personal details out of your site. **Save → Delete from My sites** deletes the browser copy after confirmation. Files already downloaded remain on disk. Save an editable copy before switching devices.
 
-The hosted version runs on GitHub Pages, which [logs visitors’ IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). To work offline, unzip the [classroom download](https://github.com/dills122/playroom-studio/releases/latest/download/Playroom-Studio.zip) and open **index.html**.
+The hosted version runs on GitHub Pages, which [logs visitors’ IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). To work offline, unzip the [classroom download](https://github.com/dills122/playroom-studio/archive/refs/heads/main.zip) and open **index.html**.
 
 ## Research and scope
 
@@ -115,7 +132,7 @@ The hosted version runs on GitHub Pages, which [logs visitors’ IP addresses](h
 
 The [first-use walkthroughs](https://dills122.github.io/playroom-studio/research/first-use.html) and [follow-up checks](https://dills122.github.io/playroom-studio/research/retest.html) used simulated sessions. We haven’t tested Studio with children yet. The [15-minute kit](README.md#for-educators) asks whether first-time makers aged 10–14 can create a working surprise without hints and whether they’d want to show it to someone. [Read the earlier test plan](research/usability.md).
 
-**Current limits.** One illustrated home scene connects to text and art pages. Stickers and pictures can connect any two pages. A page list connects the whole site. The editor has no freeform scripts, arbitrary web links, cloud sync, collaboration or hosting.
+**Current limits.** Each page can use one moving drawing. Stickers and pictures can connect any two pages. A page list connects the whole site. The editor has no freeform scripts, arbitrary web links, cloud sync, collaboration or hosting.
 
 Positions of illustrated buttons belong to the current wide or tall drawing. Their words and destinations are shared. Moving buttons far or placing pictures over them can make the drawing crowded. Check both views. The button list stays available. Pictures are resized locally to a maximum long edge of 1080 pixels. Storage limits vary by browser. Avoid editing the same project in two tabs.
 
@@ -144,7 +161,7 @@ The sticker points to the page’s **ID**. The title is what a visitor reads. Tr
 
 Studio uses plain HTML, CSS and JavaScript with the [Playroom](https://github.com/dills122/playroom) connected layout engine.
 
-The built entry point is committed for offline use. [The classroom test](test/lesson.mjs) opens the activity, renames the destination, follows it and checks the saved link. [The interaction tests](test/pieces.mjs) cover dragging from the paint box, resizing, snapping, matching, keyboard operation, touch, undo, standalone export and project recovery. With Node.js 22 and npm, run
+The built entry point is committed for offline use. [The linked-page tests](test/pages.mjs) cover all six drawings inside a blank site, pins, activity editing, a quiz route and an offline round trip. [The classroom test](test/lesson.mjs) opens the activity, renames the destination, follows it and checks the saved link. [The interaction tests](test/pieces.mjs) cover dragging from the paint box, resizing, snapping, matching, keyboard operation, touch, undo, standalone export and project recovery. With Node.js 22 and npm, run
 
 ```sh
 npm ci
@@ -182,4 +199,4 @@ These checks passed in Chromium from disk and WebKit and Firefox via the local s
 
 The [MIT License](LICENSE) covers Studio’s original code, artwork, stickers, gallery projects, examples and research. Keep the notice when you share copies. Your own words, pictures and other contributions to a site stay yours.
 
-Playroom’s six starter drawings and branding have [separate terms](ASSETS.md), as do the bundled fonts. To download a site without the Playroom drawing, choose **Start blank** or turn off **Starter drawing** on Home before downloading.
+Playroom’s six starter drawings and branding have [separate terms](ASSETS.md), as do the bundled fonts. To leave Playroom drawings out of a download, turn off **Starter drawing** on Home and hide the drawings on other pages first.

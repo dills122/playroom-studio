@@ -37,10 +37,19 @@ function validate(p) {
       p.pages[0]?.id === 'home'
   )
   const ids = new Set()
-  if (p.layout !== undefined) {
-    check(p.layout && typeof p.layout === 'object')
+  function checkDrawing(model) {
+    check(model && typeof model.starter === 'string' && Object.hasOwn(PlayroomStarters, model.starter))
+    check(within(model.value, 0, 100) && model.buttons && typeof model.buttons === 'object')
+    for (const key of controls(PlayroomStarters[model.starter]).keys()) {
+      const b = model.buttons[key]
+      check(string(b.name, 16) && (b.page === '' || ids.has(b.page)))
+      for (const f of ['wide', 'tall'])
+        check(Array.isArray(b[f]) && b[f].length === 2 && b[f].every((v) => within(v, -1500, 1500)))
+    }
+    if (model.layout === undefined) return
+    check(model.layout && typeof model.layout === 'object')
     for (const variant of ['wide', 'tall']) {
-      const entries = Object.entries(p.layout[variant])
+      const entries = Object.entries(model.layout[variant])
       check(entries.length <= 250)
       for (const [key, d] of entries)
         check(
@@ -63,16 +72,21 @@ function validate(p) {
         Array.isArray(page.art)
     )
     ids.add(page.id)
+    check(page.theme === undefined || themes.includes(page.theme))
+    if (page.drawing !== undefined)
+      check(page.id !== 'home' && page.drawing && typeof page.drawing === 'object')
+    const model = pageDrawing(p, page)
+    const drawing = model && PlayroomStarters[model.starter]
     const pieceIds = new Set()
     for (const item of page.art) {
       if (item.pin !== undefined) {
-        check(page.id === 'home' && item.pin && typeof item.pin === 'object' && !Array.isArray(item.pin))
+        check(drawing && item.pin && typeof item.pin === 'object' && !Array.isArray(item.pin))
         for (const [v, pin] of Object.entries(item.pin)) {
           check(
             ['wide', 'tall'].includes(v) &&
               pin &&
               typeof pin.group === 'string' &&
-              (pin.group === '' || Object.hasOwn(pinGroups[p.starter], pin.group)) &&
+              (pin.group === '' || Object.hasOwn(pinGroups[model.starter], pin.group)) &&
               within(pin.x, -5000, 5000) &&
               within(pin.y, -5000, 5000)
           )
@@ -81,7 +95,7 @@ function validate(p) {
               pin.group &&
                 [pin.ox, pin.oy].every((n) => n === undefined || within(n, -5000, 5000)) &&
                 within(pin.t, 0, 1) &&
-                PlayroomStarters[p.starter][v].layers.some(
+                drawing[v].layers.some(
                   (l) => l.key === pin.path && ['track', 'connector'].includes(l.type)
                 )
             )
@@ -118,21 +132,34 @@ function validate(p) {
         typeof t === 'string' &&
           ((t === 'links' && page.art.some((a) => a !== item && canOpen(a))) ||
             (t.startsWith('art:') && pieceIds.has(t.slice(4)) && t.slice(4) !== item.id) ||
-            (t.startsWith('button:') &&
-              page.id === 'home' &&
-              sharedKeys(PlayroomStarters[p.starter]).includes(t.slice(7))))
+            (t.startsWith('button:') && drawing && sharedKeys(drawing).includes(t.slice(7))))
       )
     }
   }
-  for (const page of p.pages)
-    for (const item of page.art) {
-      check(item.page === undefined || item.page === '' || (item.page !== page.id && ids.has(item.page)))
+  checkDrawing(p)
+  for (const page of p.pages) {
+    const validLink = (id) => id === undefined || id === '' || (id !== page.id && ids.has(id))
+    for (const item of page.art) check(validLink(item.page))
+    if (page.drawing) checkDrawing(page.drawing)
+    if (page.sections !== undefined) {
+      check(Array.isArray(page.sections))
+      for (const section of page.sections) {
+        check(section && ['comic', 'cards', 'quiz'].includes(section.kind))
+        check(Array.isArray(section.items) && section.items.length >= 2 && section.items.length <= 6)
+        for (const entry of section.items) {
+          check(
+            string(entry.text, 90) && Object.hasOwn(stamps, entry.icon) && typeof entry.icon === 'string'
+          )
+          if (section.kind === 'cards') check(string(entry.back, 120))
+        }
+        if (section.kind === 'quiz') {
+          check(string(section.question, 140) && string(section.reply, 120) && validLink(section.page))
+          check(
+            Number.isInteger(section.correct) && within(section.correct, 0, section.items.length - 1)
+          )
+        }
+      }
     }
-  for (const key of controls(PlayroomStarters[p.starter]).keys()) {
-    const b = p.buttons[key]
-    check(string(b.name, 16) && (b.page === '' || ids.has(b.page)))
-    for (const f of ['wide', 'tall'])
-      check(Array.isArray(b[f]) && b[f].length === 2 && b[f].every((v) => within(v, -1500, 1500)))
   }
   // Export notices come from this build, never from a previously saved copy.
   delete p.studioNotice
@@ -140,18 +167,23 @@ function validate(p) {
 }
 function visitorFile(project, startAt = 'home') {
   const encode = (value) => JSON.stringify(value).replaceAll('<', '\\u003c')
-  // A blank site must leave the drawing out of the file, even when it
-  // started as a remix. The editable project keeps the choice reversible.
-  const starter = project.pages[0].plain ? null : PlayroomStarters[project.starter]
+  // Pack each visible illustration just once. A hidden drawing is reversible
+  // in the project file but its artwork stays out of the visitor document.
+  const drawings = {}
+  for (const page of project.pages) {
+    const model = pageDrawing(project, page)
+    if (model && !page.plain) drawings[model.starter] = PlayroomStarters[model.starter]
+  }
+  const illustrated = Object.keys(drawings).length > 0
   const notices = [$('#studioNotice').textContent, $('#notices').textContent]
-  if (starter) notices.push($('#starterNotice').textContent)
+  if (illustrated) notices.push($('#starterNotice').textContent)
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My site</title>
 <style>${$('#runtime').textContent}</style>
 <script type="text/plain">${notices.join('\n')}</script>
 <script>${$('#engine').textContent}</script>
-${starter ? '<script>' + $('#parts').textContent + '</script>' : ''}
+${illustrated ? '<script>' + $('#parts').textContent + '</script>' : ''}
 <script>${$('#common').textContent}</script></head>
 <body><main id="site">
 <nav class="row" aria-label="Pages"></nav><h1 tabindex="-1"></h1><p id="words"></p>
@@ -159,7 +191,8 @@ ${starter ? '<script>' + $('#parts').textContent + '</script>' : ''}
 <div class="playBar" hidden><span role="status"></span><button id="restart">Reset pieces</button></div>
 <div class="drive"><label for="slider"></label><input type="range" id="slider" min="0" max="100"><output for="slider"></output></div>
 <div id="directory"><div id="response" role="status"></div><details><summary>All picture buttons</summary><div id="choices" class="row"></div></details></div>
-</main><script>visit(${encode(project)},${encode(starter)},${encode(startAt)})</script></body></html>`
+<div id="sections"></div>
+</main><script>visit(${encode(project)},${encode(drawings)},${encode(startAt)})</script></body></html>`
 }
 function download(p, site) {
   const data = site

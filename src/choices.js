@@ -9,6 +9,7 @@ const choiceNames = {
   go: 'Where does this button go?',
   afterDrop: 'What happens next?',
   nearby: 'Where does it go?',
+  prize: 'Where does the right answer lead?',
   artLink: 'What happens when you tap it?',
   workPart: 'What do you want to move?',
   wirePicture: 'Pick a picture',
@@ -96,7 +97,7 @@ function choiceIcon(select, option) {
   else if (id === 'wireParent' && code === 'solar') shape = choiceIcons.planet
   else if (isDrawing && ['flight', 'trail'].includes(code)) shape = choiceIcons.trail
   else if (isDrawing && code.startsWith('tower')) shape = choiceIcons.tower
-  else if (isDrawing && project.starter === 'garden' && flower) {
+  else if (isDrawing && model().starter === 'garden' && flower) {
     const root = id === 'workPart' || id === 'wireParent' ? $('#workBoard') : $('#picture')
     const petal = root.querySelector('[data-layer="item' + flower[1] + 'petal0"] circle')
     icon.style.setProperty('--bloom', petal?.getAttribute('fill') || 'var(--coral)')
@@ -115,7 +116,7 @@ function choiceIcon(select, option) {
       if (
         badge &&
         (drawing.querySelector('.pr-caption') ||
-          (project.starter === 'gears' && badge.getAttribute('stroke-width') === '1.75'))
+          (model().starter === 'gears' && badge.getAttribute('stroke-width') === '1.75'))
       ) {
         badge.removeAttribute('transform')
         drawing.replaceChildren(badge)
@@ -130,7 +131,7 @@ function choiceIcon(select, option) {
       icon.append(drawing)
       return icon
     }
-    shape = choiceIcons[project.starter]
+    shape = choiceIcons[model().starter]
   } else shape = key === 'links' ? choiceIcons.link : choiceIcons.page
   // Icon paths above are local constants. Names supplied by makers always use textContent.
   icon.innerHTML =
@@ -214,7 +215,10 @@ function setupChoices() {
       choiceFace(b, select, value, label)
       if (branch) b.dataset.flower = value.value
       else b.dataset.pick = value.value
-      b.setAttribute('aria-pressed', branch ? option.contains(select.selectedOptions[0]) : value.selected)
+      b.setAttribute(
+        'aria-pressed',
+        branch ? option.contains(select.selectedOptions[0]) : value.selected
+      )
       b.disabled = option.disabled
       list.append(b)
     }
@@ -232,7 +236,7 @@ function setupChoices() {
   for (const select of document.querySelectorAll('select:not(#workSize)')) {
     const trigger = button('', () => {
       active = select
-      dialog.dataset.theme = project.theme
+      dialog.dataset.theme = page().theme || project.theme
       show(null)
     })
     trigger.className = 'choose'

@@ -158,11 +158,12 @@ function loadRule() {
     else pick.innerHTML = sticker(b.kind)
     tray.append(pick)
   }
-  if (page().art.some((b) => b !== a && canOpen(b))) options.push(['links', 'Any piece with a page link'])
+  if (page().art.some((b) => b !== a && canOpen(b)))
+    options.push(['links', 'Any piece with a page link'])
   if (hasDrawing()) {
     const labels = controls(starter())
     for (const key of sharedKeys(starter()))
-      options.push(['button:' + key, 'Button · ' + labelFor(project, key, labels.get(key))])
+      options.push(['button:' + key, 'Button · ' + labelFor(context(), key, labels.get(key))])
   } else if (a.target?.startsWith('button:')) {
     options.push([a.target, 'Hidden starter button'])
   }

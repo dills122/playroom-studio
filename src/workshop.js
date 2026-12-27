@@ -44,7 +44,8 @@ function pictureObstacles(frame, art) {
       ]
     })
   }
-  if (art.some((a) => a.pin?.[variant]?.path)) return (f, v) => obstacles(Playroom.resolveConnected(f, v))
+  if (art.some((a) => a.pin?.[variant]?.path))
+    return (f, v) => obstacles(Playroom.resolveConnected(f, v))
   return obstacles()
 }
 function gardenConstraint(frame, control, obstacles) {
@@ -230,10 +231,10 @@ function moveParts(project, starter, opening, onApply) {
     buttons: project.buttons,
     value: project.value,
     layout: project.layout || { wide: {}, tall: {} },
-    pins: project.pages[0].art.map((a) => a.pin || null),
-    sizes: project.pages[0].art.map((a) => a.size),
+    pins: opening.page.art.map((a) => a.pin || null),
+    sizes: opening.page.art.map((a) => a.size),
   }
-  const art = project.pages[0].art.map((a) => ({ ...a }))
+  const art = opening.page.art.map((a) => ({ ...a }))
   const wires = $('#wireCanvas'),
     picture = $('#wirePicture'),
     parent = $('#wireParent'),
@@ -545,7 +546,12 @@ function moveParts(project, starter, opening, onApply) {
         dy = Math.abs(p.y - l.center.y)
       const dist = Math.hypot(dx, dy)
       if (dist <= l.edit?.reach) support = l.key
-      if (l.key.startsWith('tower') && dx <= 20 + halo && p.y >= l.center.y && p.y <= frame().height - 36)
+      if (
+        l.key.startsWith('tower') &&
+        dx <= 20 + halo &&
+        p.y >= l.center.y &&
+        p.y <= frame().height - 36
+      )
         support = l.key
       if (l.edit?.flower && l.type === 'control' && dist <= 25) return l.key
       const gap = Math.hypot(
@@ -748,7 +754,7 @@ function moveParts(project, starter, opening, onApply) {
   }
   dialog.dataset.theme = project.theme
   dialog.dataset.starter = project.starter
-  $('#workTitle').textContent = project.pages[0].title.trim() || starter.title
+  $('#workTitle').textContent = opening.page.title.trim() || starter.title
   $('#workMotion').textContent = motionNames[project.starter]
   size.value = opening.screen
   function placeScope() {
@@ -757,8 +763,8 @@ function moveParts(project, starter, opening, onApply) {
     else $('#wirePins').append(scope)
   }
   placeScope()
-  grid.checked = !!project.pages[0].grid
-  artwork(overlay, project, project.pages[0])
+  grid.checked = !!opening.page.grid
+  artwork(overlay, project, opening.page)
   overlay.inert = true
   picture.replaceChildren(...art.map((a, i) => new Option(pieceName(a, i), i)))
   if (art[opening.index]) picture.selectedIndex = opening.index
