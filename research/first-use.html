@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Will my sticker come along? • Playroom Studio first-use report</title>
+<link rel="stylesheet" href="guide.css">
+<link rel="stylesheet" href="first-use.css">
+</head>
+<body>
+<header id="top">
+ <div class="strip"><a href="index.html">Playroom Studio field guide</a> <span>First use · Round 2 · Build 4b2bf5e</span></div>
+ <h1>Will my sticker <span>come along?</span></h1>
+ <p>All six AI testers made something they could play in Preview. The hardest part to predict was what would move together. In Sky Lift, a green check can mean the sticker follows the lift but stays put when the cable bends.</p>
+ <nav aria-label="In this report"><a href="#cable">Compare two moves</a><a href="#shapes">The missing edit</a><a href="#sessions">Six walkthroughs</a><a href="#choices">What to try next</a><a href="#method">How we tested</a></nav>
+</header>
+<main>
+<section id="cable">
+ <h2>Two ways to pin a star</h2>
+ <p>Watch the star and the middle car. Both stars say <b>Moves with → Cable and cars</b>. Switch between the two ends of the slider to see what the green check actually means. Each frame is a screenshot from the same Sky Lift project.</p>
+ <div class="measure" role="group" aria-label="Compare the cable at two slider settings">
+  <button type="button" data-step="min" aria-pressed="true">Straighten cable</button>
+  <button type="button" data-step="max" aria-pressed="false">Bend cable</button>
+  <output id="readout">Bend cable at 0 of 100</output>
+ </div>
+ <div class="pair">
+  <figure><a href="qa-menu-min.webp"><img data-path="menu" src="qa-menu-min.webp" width="1280" height="800" alt="Star below car 03 with the cable straight. The star is pinned through the picture menu."></a>
+   <figcaption><b>Picked from the menu</b>The star moves with the entire lift. Its center stayed at the same height while the cable bent.</figcaption></figure>
+  <figure><a href="qa-drag-min.webp"><img data-path="drag" src="qa-drag-min.webp" width="1280" height="800" alt="Star on the straight cable above car 03. Its plus badge was dragged onto the line."></a>
+   <figcaption><b>Dragged the + onto the cable</b>The star rides the bend. Its center moved 134 pixels vertically, almost as far as the middle car.</figcaption></figure>
+ </div>
+ <details><summary>How to repeat this comparison</summary>
+  <ol><li>Start Sky Lift at 1280 × 800. Add a star and open <b>Move parts → Move together</b>.</li>
+  <li>Under <b>Moves with</b>, choose <b>Cable and cars</b>. Move <b>Bend cable</b> from one end to the other. The star stays at the same spot on the paper.</li>
+  <li>Drag the badge at the star’s corner onto the dotted cable near car 03. Move the same slider again. The star now travels with the cable. The check mark and the menu label are the same in both cases.</li></ol>
+  <p><b>Test next</b> · Offer <b>Ride the cable</b> and <b>Move with the whole lift</b> as separate choices. Ask a maker to predict what the star will do, then let them test it with the slider.</p>
+ </details>
+</section>
+<section id="shapes">
+ <h2>Where did my edit go?</h2>
+ <p>At 870 × 1024, all six starters showed a tall page in the editor and opened a wide page in <b>Move parts</b>. The tester can change the wrong drawing without ever touching the screen switch.</p>
+ <div class="pair">
+  <figure><a href="qa-moving.webp"><img src="qa-moving.webp" width="870" height="1024" alt="The Wide button is active in Move together with the orbit nudged to the right."></a><figcaption><b>1 · Moving the orbit</b>Six nudges right moved the globe from 50% to 53.6% across the wide drawing.</figcaption></figure>
+  <figure><a href="qa-done.webp"><img src="qa-done.webp" width="870" height="1024" alt="After Done, the editor shows the tall drawing with the globe still centered."></a><figcaption><b>2 · After Done</b>The tall globe stayed at 50%. Reopening Move parts showed the wide edit was still there.</figcaption></figure>
+ </div>
+ <details><summary>Which screen widths did this affect?</summary>
+  <p>On Planet Play, the two views disagreed at <b>600 and 640</b> pixels wide (editor Wide, drawing panel Tall), and <b>851, 870 and 905</b> (editor Tall, panel Wide). They agreed at 320, 375, 414, 540, 650, 768, 820, 1024, 1180, 1280 and 1366. These are sampled widths.</p>
+  <p>The <a href="../src/editor.js">editor</a> uses the drawing’s available space with a 540-pixel breakpoint. The <a href="../src/workshop.js">drawing panel</a> starts from the window width at 650 pixels. <b>Test next</b> · Open the layout the maker was looking at, preserve deliberate switches and show which screen will change before Done.</p>
+ </details>
+</section>
+<section id="sessions">
+ <h2>Six first attempts</h2>
+ <p>Each tester chose its own route from Studio’s shelf. Select a screenshot to inspect it at full size. The prompts defined the goal, without naming the controls to use.</p>
+ <nav class="session-nav" aria-label="Jump to a starter">
+  <a href="#orbit">Planet Play</a><a href="#lift">Sky Lift</a><a href="#gears">Clockwork</a><a href="#garden">Bloom Box</a><a href="#hive">Hive Mind</a><a href="#tree">Idea Tree</a>
+ </nav>
+ <article id="orbit" class="sheet">
+  <div>
+   <p class="strap">Planet Play · Moon Mail remix · 1280 × 800</p>
+   <h3>Space Cats</h3>
+   <p>The tester undid a change to the orbit’s width, shortened it, attached Cat to the orbit and left Heart still. Dax led to a new cat planet. The mail delivery route still reached the badge.</p>
+   <p><b>Surprise</b> · At Tilt 0 the cat shrank near the edge and the heart hid Rex. <a href="qa-fit.webp">Check fit still gave the all-clear.</a></p>
+   <p>In a separate check I put a <a href="qa-cover.webp">heart right over Rex</a>. In <a href="qa-visit.webp">Preview</a>, clicking its center still opened Rex. The hidden clue was the problem.</p>
+  </div>
+  <figure><a href="qa-orbit.webp"><img src="qa-orbit.webp" alt="Space Cats in Preview with a heart covering Rex at bottom left and a small cat at the top edge."></a>
+  <figcaption>Look for Rex behind the heart on the left.</figcaption></figure>
+ </article>
+ <article id="lift" class="sheet">
+  <div>
+   <p class="strap">Sky Lift · From scratch · 768 × 1024 · Touch</p>
+   <h3>Popcorn Peak</h3>
+   <p>After an unsuccessful pull on a tower shaft, the tester used the highlighted tower cap in Move parts. They moved car 03, undid the change and tried again. The car opened the snack page. A heart followed the cable through the slider range they tried.</p>
+   <p><b>Surprise</b> · Dropping a sticker on the cable in the regular editor left it still. Attaching it required the other tool. A diagonal car move also left its white mounting dot floating beside the hanger.</p>
+  </div>
+  <figure><a href="qa-lift.webp"><img src="qa-lift.webp" alt="The middle cable car has a white dot in the air on the left of its diagonal hanger."></a>
+  <figcaption>The small white dot just above 03 came away from the cable.</figcaption></figure>
+ </article>
+ <article id="gears" class="sheet">
+  <div>
+   <p class="strap">Clockwork · From scratch · 1366 × 768</p>
+   <h3>Silly Robot Factory</h3>
+   <p>The tester undid a wheel move, attached Cat to Wheel 1, and made Bolt reveal a message when dropped on Cat. A miss returned Bolt. A match made the factory produce robot kittens.</p>
+   <p><b>Surprise</b> · The first pull on the big wheel in the editor did nothing. In <a href="qa-gears-rules.webp">Drop on a target</a>, both Done and Cancel sat below the visible area. The slider changed names from Spin to Turn in Preview. In <a href="qa-gears-phone.webp">Phone view</a>, the wheel spun without Cat. Pinning Cat again in Tall worked.</p>
+  </div>
+  <figure><a href="qa-gears.webp"><img src="qa-gears.webp" alt="A bolt on the robot cat triggers a message that the factory makes robot kittens."></a>
+  <figcaption>The new game worked with a drag or two taps.</figcaption></figure>
+ </article>
+ <article id="garden" class="sheet">
+  <div>
+   <p class="strap">Bloom Box · From scratch · 375 × 667 · Touch</p>
+   <h3>Secret Flower Club</h3>
+   <p>The tester named the green flower Poppy, tugged a petal, moved the flower, undid a writing mistake and opened a secret page through Poppy. They moved the answer out of the visible page name to preserve the surprise.</p>
+   <p><b>Surprise</b> · Tapping + then the flower didn’t connect them. The drag instruction only appeared after scrolling. The heart ultimately rode a pink flower and covered its symbol at both <a href="qa-grow.webp">Grow 0</a> and <a href="qa-grown.webp">Grow 100</a>.</p>
+  </div>
+  <figure><div class="shots">
+   <a href="qa-plus.webp"><img src="qa-plus.webp" alt="The heart and plus are in view. The bottom of the phone cuts off the controls."></a>
+   <a href="qa-more.webp"><img src="qa-more.webp" alt="After scrolling, the instruction to drag the plus is visible but the heart is offscreen."></a>
+  </div><figcaption>The sticker and its instructions were a scroll apart.</figcaption></figure>
+ </article>
+ <article id="hive" class="sheet">
+  <div>
+   <p class="strap">Hive Mind · The Secret Swarm remix · 390 × 844 · Touch</p>
+   <h3>Star Den</h3>
+   <p>The tester relinked cell 08, made <a href="qa-hive-play.webp">Star Den</a>, undid an extra heart, moved the hive and attached a flower. Tapping the star opened the new page. Taking the dragon bee to 07 still opened Toast.</p>
+   <p><b>Surprise</b> · On the <a href="qa-hive.webp">new page</a> the title and Undo had scrolled out of view. In Preview, the tester opened All pages on Toast and jumped straight to Inside! before solving either lock.</p>
+   <p>Studio also let the tester <a href="qa-hive-cell.webp">link cell 17</a> without saying it only appears on Tall. <a href="qa-hive-wide.webp">Check fit on Wide</a> counted four extra Tall buttons but never identified the affected link.</p>
+  </div>
+  <figure><div class="shots">
+    <a href="qa-hive-pages.webp"><img src="qa-hive-pages.webp" alt="Toast showing an All pages list that includes the Inside! ending and Star Den."></a>
+    <a href="qa-hive-ending.webp"><img src="qa-hive-ending.webp" alt="The ending celebrates cracking the code after a direct visit from the page list."></a>
+   </div><figcaption>The page list is a useful shortcut. It can also give away a game’s ending.</figcaption></figure>
+ </article>
+ <article id="tree" class="sheet">
+  <div>
+   <p class="strap">Idea Tree · Reef Revue remix · 1280 × 720</p>
+   <h3>Deep Sea Disco</h3>
+   <p>The tester moved Magic and Puff independently, used Undo and made a heart follow Magic. They tapped the heart to reach <a href="qa-tree-play.webp">Secret Disco</a> and dragged Octo to Showtime to open the rink.</p>
+   <p><b>Surprise</b> · Attaching the heart put it over Magic’s name. The same branch was called <b>Magic branch</b> in the move menu and <b>Branch 3</b> under Moves with.</p>
+   <p>Moving the heart in the main editor kept the Wide pin and revealed the label. In <a href="qa-tree-phone.webp">Phone view</a> the heart covered Eel. The <a href="qa-tree-tall.webp">Tall panel</a> showed Stay here, and the fit warning referred to Wide.</p>
+  </div>
+  <figure><a href="qa-tree.webp"><img src="qa-tree.webp" alt="The heart covers the right branch label. Two menus identify the branch using different names."></a>
+  <figcaption>Compare the names at the top and bottom of the blue panel.</figcaption></figure>
+ </article>
+</section>
+<section id="choices">
+ <h2>What I’d change first</h2>
+ <p>Keep the picture choices, direct dragging, Undo and playable Preview. The fixes below are proposals based on these sessions. They have not been tested with children.</p>
+ <ol>
+  <li><b>Start on the drawing that’s already visible.</b> Show “Editing Tall” or “Editing Wide” when they differ. After attaching, offer “Also on Tall” or “Also on Wide” with a preview and an undoable choice. The <a href="qa-gears-tall.webp">unattached cat in Tall</a> is an easy case to retest.</li>
+  <li><b>Make a tap on + useful.</b> Show “Now tap what this should follow” beside the sticker and highlight valid targets. Keep dragging. Show the difference between riding a line and moving with a group. Use the maker’s own names for both.</li>
+  <li><b>Keep the clue visible.</b> Preserve the sticker’s offset where possible. Warn if a decoration covers button words as the slider moves, and offer a nearby open spot. Allow deliberate overlap. Check fit should say what it checked.</li>
+  <li><b>Keep the next step within reach.</b> In <a href="qa-controls375.webp">a short phone view</a>, put the active hint near the drawing. Keep Done and Cancel visible while choosing a play rule. Open a new page at its title. Use matching slider names while making and playing.</li>
+  <li><b>Let makers protect a surprise.</b> Offer “Leave this page out of All pages” as an optional story setting. Keep Home and an accessible route through the puzzle. Explain that a hidden shortcut does not make a page private.</li>
+ </ol>
+</section>
+<section id="method">
+ <h2>How to read these results</h2>
+ <p>Six separate AI agents each used one starter in a fresh Playwright browser. Three began with a blank starter drawing and three remixed a gallery example. They used the rendered interface, screenshots and accessible labels, without reading Studio’s code or instructions. They were asked to undo a mistake and try their creation as a visitor. Touch inputs were emulated. A browser automation tool can locate controls below the fold more easily than a person can.</p>
+ <p>I separately measured the screen choices, compared both ways to attach a star and retested the covered button in Moon Mail. These checks describe local build 4b2bf5e. The observations support specific design changes. They cannot establish what a 10–14-year-old would notice, enjoy or finish in 15 minutes.</p>
+ <details><summary>A first task for a real maker</summary>
+  <p>“Make a little world for a friend. Add something that travels with part of your world and something that stays put. Give your friend a surprise to find. Show me how you’d know it works on a phone.”</p>
+  <p>With appropriate permission and the maker’s assent, use fictional content and let them stop at any time. Give no hints at first. Before they try the slider, ask what they expect to move. Watch where they look for help and whether a friend can discover the surprise. Record prompts separately from independent steps.</p>
+ </details>
+</section>
+</main>
+<footer><a href="#top">Back to the top</a><a href="../index.html">Open Studio</a><a href="../gallery/index.html">Play the originals</a></footer>
+<script>
+ const states = document.querySelectorAll('[data-step]')
+ const descriptions = {
+  menu: ['The star hangs below the middle car with the cable straight.', 'The star stays at the same height as the middle car descends toward it.'],
+  drag: ['The star sits on the straight cable.', 'The star travels down with the bending cable.']
+ }
+ for (const button of states) button.addEventListener('click', () => {
+  const step = button.dataset.step
+  for (const state of states) state.setAttribute('aria-pressed', String(state === button))
+  for (const img of document.querySelectorAll('[data-path]')) {
+   const filename = 'qa-' + img.dataset.path + '-' + step + '.webp'
+   img.src = filename
+   img.parentElement.href = filename
+   img.alt = descriptions[img.dataset.path][step === 'min' ? 0 : 1]
+  }
+  document.querySelector('#readout').textContent = step === 'min'
+    ? 'Bend cable at 0 of 100'
+    : 'Bend cable at 100 of 100 · Only the second star rode the bend.'
+ })
+</script>
+</body>
+</html>

@@ -128,6 +128,8 @@ npm test
 
 [The picture menu tests](test/choices.mjs) use the same controls a maker sees. They check Bloom Box flower and petal choices from 320 to 1280 pixels, keyboard focus, Undo, duplicate pictures, page links, play rules and Moon Mail’s attachment and resize controls. Run `node test/choices.mjs` after building or open the [control preview](test/choices.preview.html) to inspect the button states.
 
+[First-use walkthroughs](research/first-use.html) follow six independent AI testers through the picture controls. Compare two ways to attach a sticker to Sky Lift and see where Wide and Tall gave different results.
+
 To update a gallery project, open its `.playroom` file in Studio, edit it and use **Save project**. Replace the corresponding file in `gallery/`. Update its cover page ID, picture index, description and remix tip in [src/collection.json](src/collection.json) as needed. Rebuild to pack the projects into `gallery/collection.js` for offline loading. The starter shelf only loads this script when you open a remix. The [gallery checks](test/gallery.mjs) exercise all six routes, phone-sized touch input, remix isolation, saving, reopening and an offline export.
 
 [The browser suite](test/journey.mjs) defaults to opening the studio from disk. It exercises each scene, movements, title and color changes, adding and linking pages in either order, preview, reload, project import, offline files, picture descriptions, blocked storage and recovery. It also checks layout at narrow widths and exercises the guide. `npm test` also runs [the Chromium usability checks](test/usability.mjs), including axe-core scans, continuous touch gestures and keyboard-only navigation. With the local server running, other engines can use

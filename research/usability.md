@@ -2,6 +2,8 @@
 
 [Try Studio](../index.html) · [Play The Midnight Garden](../examples/Midnight-Garden.html) · [Remix a copy](../index.html#remix-garden)
 
+[Round 2 covers the picture controls in all six starters](first-use.html), with screenshots, a side-by-side Sky Lift comparison and first-use findings from six independent AI walkthroughs.
+
 **Decision.** Ready for a small, supervised first-use trial. The editor supported a hobby gallery, a two-page picture story and an inventions site. The biggest obstacle in these walkthroughs was a broken touch drag. The biggest surprise was a link that changed the author's own directions.
 
 ## Who tried what

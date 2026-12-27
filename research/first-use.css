@@ -1,0 +1,54 @@
+/* First-use report. Extends the field guide’s print and color styles. */
+body { max-width: 1230px }
+header { text-align: left }
+header p { margin: 18px 0 6px; max-width: 72ch }
+header nav { justify-content: flex-start; gap: 4px 18px }
+header nav a { padding-inline: 0 }
+h1 { font-size: clamp(2.6rem, 6vw, 5.1rem) }
+h2 { font-size: clamp(1.95rem, 4vw, 3rem); max-width: 31ch }
+section { margin: 44px 0 }
+section+section { border-top: 2px solid; padding-top: 34px }
+p { margin: 12px 0; max-width: 74ch }
+li + li { margin-top: 12px }
+li { max-width: 78ch }
+figure { margin: 0; min-width: 0 }
+figure a { display:block }
+img { width:100%; height:auto; display:block; border-radius:10px; border:2px solid var(--ink) }
+figure a:hover img, figure a:focus-visible img { outline:3px solid var(--link); outline-offset: 2px }
+figcaption { margin-top: 11px; font-size: 1rem }
+figcaption b { display: block; font:700 1.35rem/1.15 var(--title); margin-bottom: 6px }
+.pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:22px; margin:18px 0 10px }
+.measure { display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin:20px 0 }
+.measure button[aria-pressed=true] {background:var(--gold); color:var(--ink)}
+.measure output {font-size:16px;font-weight:700}
+details { max-width: 84ch; margin-top:26px }
+details p, details ol { margin: 16px 0 }
+summary { font:700 1.16rem/1.24 var(--title); padding:12px 16px }
+.sheet { background:var(--sheet); border:2px solid; padding:clamp(14px,3vw,28px); border-radius:16px; box-shadow:0 4px var(--ink) }
+#sessions article { margin:26px 0; display:grid; grid-template-columns: minmax(0,1.4fr) minmax(0,1fr); align-items:center; gap:28px; scroll-margin-top:20px }
+article p { margin-bottom:0 }
+article h3 { margin-top:6px }
+.strap { margin:0; font-size: .92rem; font-weight:700; color:var(--link) }
+.session-nav { justify-content:flex-start }
+.session-nav a { padding-left:0 }
+.portrait { max-width:210px; margin:auto }
+.shots { display:flex; gap:12px; align-items:center; justify-content:center }
+.shots a {min-width:0; max-width:200px}
+#choices {max-width:80ch}
+#shapes .pair {max-width:870px}
+#method {max-width:80ch}
+#method p {font-size:1rem}
+@media(max-width:750px) {
+  #sessions article {grid-template-columns: minmax(0,1fr); gap:16px}
+  section {margin:30px 0}
+  .pair {gap:15px}
+  #cable .pair {grid-template-columns: minmax(0,1fr)}
+  #cable figcaption {margin-bottom:12px}
+  .measure output {display:block;width:100%}
+  #shapes figcaption b {font-size:1.1rem}
+}
+@media print {
+ body {background:white; font-size:12pt}
+ nav, .measure {display:none}
+ article,figure {break-inside:avoid}
+}
