@@ -24,7 +24,43 @@ const blocks = {
   common: read('src/site.js'),
   notices,
 }
+function render(input, output) {
+  writeFileSync(
+    output,
+    read(input).replace(/@@(\w+)@@/g, (_, key) => blocks[key])
+  )
+}
+render('src/index.html', 'index.html')
+render('src/gallery.html', 'gallery/index.html')
+
+// Pack the regular project files for offline use. Browsers block fetch()
+// from file URLs. Keep repeated pictures just once in the script.
+const collection = JSON.parse(read('src/collection.json'))
+const pictures = new Map()
+for (const [key, entry] of Object.entries(collection)) {
+  const project = JSON.parse(read('gallery/' + key + '.playroom'))
+  const [id, index] = entry.cover
+  if (project.starter !== key || !project.pages.find((page) => page.id === id)?.art[index]?.src)
+    throw Error('Check the gallery cover for ' + key)
+  entry.project = project
+  for (const page of project.pages) {
+    for (const item of page.art) {
+      if (item.kind !== 'Picture') continue
+      if (!pictures.has(item.src)) pictures.set(item.src, pictures.size)
+      item.src = pictures.get(item.src)
+    }
+  }
+}
 writeFileSync(
-  'index.html',
-  read('src/index.html').replace(/@@(\w+)@@/g, (_, key) => blocks[key])
+  'gallery/collection.js',
+  `// Built from src/collection.json and gallery/*.playroom by npm run build.
+{
+  const pictures = ${JSON.stringify([...pictures.keys()])}
+  window.StudioCollection = ${JSON.stringify(collection)}
+  for (const { project } of Object.values(window.StudioCollection))
+    for (const page of project.pages)
+      for (const item of page.art)
+        if (item.kind === 'Picture') item.src = pictures[item.src]
+}
+`
 )

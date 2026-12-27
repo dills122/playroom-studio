@@ -8,6 +8,21 @@ After cloning or unzipping this private repository, open **[index.html](index.ht
 
 For a consistent local address, run `npm start` with Node.js 22 from the repository root. Visit [Studio](http://127.0.0.1:4178/), [the field guide](http://127.0.0.1:4178/research/) or [Nova’s Sketchbook](http://127.0.0.1:4178/examples/Novas-Sketchbook.html). The server listens only on this computer and serves static files. Stop it with Ctrl+C.
 
+## Play and remix
+
+Choose **★ Play & remix** in Studio, open the [local gallery](http://127.0.0.1:4178/gallery/) or open [gallery/index.html](gallery/index.html) from disk. Click a cover to play. Follow the picture links, try the slider or use **All pages** to skip around. Press Escape or **‹ Gallery** to leave. Playing does not save anything.
+
+| Try a site | First move | An idea for your copy |
+| --- | --- | --- |
+| [Moon Mail](gallery/index.html#orbit) · Planet Play | Find Pip and deliver three letters by matching odd addresses to aliens. | Change an address and swap the two aliens’ links. |
+| [The Moon Bun Caper](gallery/index.html#lift) · Sky Lift | Ride to the bakery and look for clues in the snow. | Write a new ending for a different suspect. |
+| [The Crumbworks](gallery/index.html#gears) · Clockwork | Choose T or E, remember the number and bolt feet onto breakfast. Grab paper for the drawing dare. | Give a robot its own comic strip. |
+| [Burp Buddies](gallery/index.html#garden) · Bloom Box | Grow the flowers and find a snack for a pet plant. | Replace a snack and rewrite the clue. |
+| [The Secret Swarm](gallery/index.html#hive) · Hive Mind | Call 07 and follow the pattern to learn the password. | Change the two lock pictures and where they lead. |
+| [Reef Revue](gallery/index.html#tree) · Idea Tree | Choose Showtime to direct the sea circus. | Change the opening act and write new jokes. |
+
+**Remix** starts a fresh editable copy in **My sites** with a suggestion for your first change. The original stays in the gallery. Choose a picture to move, resize or relink it. Use **Add a picture** for your own drawing. Use **Preview** to try your changes. Stories use regular page links, so you can explore freely. Any clues or scores are yours to remember.
+
 ## Try a first site
 
 1. Pick **Planet Play**. Type over the title and greeting. Try **Tilt**. See how the planets move together.
@@ -63,7 +78,9 @@ npx playwright install chromium
 npm test
 ```
 
-`npm run build` regenerates the root HTML from the template in `src/`, the pinned **playroom-theme@0.13.0** connected runtime, the shared visitor code, fonts and notices. The editor loads its own files and the six portable starter drawings locally. The build needs no library checkout. Edit the files in `src/` and rebuild before committing.
+`npm run build` regenerates the Studio and gallery HTML from the templates in `src/`, the pinned **playroom-theme@0.13.0** connected runtime, the shared visitor code, fonts and notices. The editor loads its own files and the six portable starter drawings locally. The build needs no library checkout.
+
+To update a gallery project, open its `.playroom` file in Studio, edit it and use **Save project**. Replace the corresponding file in `gallery/`. Update its cover page ID, picture index, description and remix tip in [src/collection.json](src/collection.json) as needed. Rebuild to pack the projects into `gallery/collection.js` for offline loading. The starter shelf only loads this script when you open a remix. The [gallery checks](test/gallery.mjs) exercise all six routes, phone-sized touch input, remix isolation, saving, reopening and an offline export.
 
 [The browser suite](test/journey.mjs) defaults to opening the studio from disk. It exercises each scene, movements, title and color changes, adding and linking pages in either order, preview, reload, project import, offline files, picture descriptions, blocked storage and recovery. It also checks layout at narrow widths and exercises the guide. `npm test` also runs [the Chromium usability checks](test/usability.mjs), including axe-core scans, continuous touch gestures and keyboard-only navigation. With the local server running, other engines can use
 
@@ -71,6 +88,8 @@ npm test
 npx playwright install webkit firefox
 BROWSER=webkit STUDIO_URL=http://127.0.0.1:4178/ node test/journey.mjs
 BROWSER=firefox STUDIO_URL=http://127.0.0.1:4178/ node test/journey.mjs
+BROWSER=webkit STUDIO_URL=http://127.0.0.1:4178/ node test/gallery.mjs
+BROWSER=firefox STUDIO_URL=http://127.0.0.1:4178/ node test/gallery.mjs
 ```
 
 These checks passed in Chromium from disk and WebKit and Firefox via the local server, including opening visitor files offline. Touch input was emulated. Physical devices and screen readers still need testing.

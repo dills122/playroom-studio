@@ -15,7 +15,10 @@
 <main id="shelf">
  <header class="mast">
   <h1>Playroom <span>Studio</span></h1>
-  <p>Pick a picture to start your website.</p>
+  <div class="shelfActions">
+   <p>Pick a picture to start your website.</p>
+   <a class="key" href="gallery/index.html">★ Play &amp; remix</a>
+  </div>
  </header>
  <section id="recent" hidden aria-labelledby="mine"><h2 id="mine">My sites</h2><div id="saved"></div></section>
  <div id="starters"></div>
@@ -34,6 +37,7 @@
   <button id="preview" class="green">▶ Preview</button>
  </header>
  <nav id="pages" class="row" aria-label="My pages"></nav>
+ <div id="remixNote" hidden><a href="gallery/index.html">‹ Gallery</a><span></span><button id="hideTip" aria-label="Hide remix tip">×</button></div>
  <div class="workbench">
   <section aria-label="Your page" id="page" class="slab">
    <label class="sr" for="heading">Page title</label>

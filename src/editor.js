@@ -90,6 +90,7 @@ async function showShelf() {
   }
 }
 function openSite(p, id) {
+  $('#remixNote').hidden = true
   ++opening
   project = structuredClone(p)
   siteId = id || uid()
@@ -754,16 +755,49 @@ function remix() {
   openSite(validate(JSON.parse($('#example').textContent)))
 }
 $('#remix').onclick = remix
+$('#hideTip').onclick = () => {
+  $('#remixNote').hidden = true
+  $('#heading').focus()
+}
+$('#remixNote a').onclick = async (event) => {
+  event.preventDefault()
+  const href = event.currentTarget.href
+  if (await canLeave()) location.assign(href)
+}
+// Load the six illustrated projects only when a gallery visitor asks for one.
+// A classic script also works on disk without a local server or fetch().
+async function galleryCopy(key) {
+  if (!window.StudioCollection) {
+    await new Promise((resolve, reject) => {
+      const script = document.createElement('script')
+      script.src = 'gallery/collection.js'
+      script.onload = resolve
+      script.onerror = reject
+      document.head.append(script)
+    })
+  }
+  const { project, tip } = window.StudioCollection[key]
+  openSite(validate(project))
+  $('#remixNote span').textContent = 'Your copy! ' + tip
+  $('#remixNote').hidden = false
+}
 async function openRemixLink() {
-  if (location.hash !== '#remix-garden') return
+  const match = location.hash.match(/^#remix\/([a-z]+)$/)
+  if (location.hash !== '#remix-garden' && !match) return
   history.replaceState(null, '', location.href.split('#')[0])
   if (!$('#shelf').hidden || (await canLeave())) {
     $('dialog[open]')?.close()
     $('iframe').removeAttribute('srcdoc')
-    remix()
+    if (!match) return remix()
+    try {
+      await galleryCopy(match[1])
+    } catch {
+      await showShelf()
+      report('This gallery site could not open. Keep the gallery folder beside Studio and try again.')
+    }
   }
 }
 buildShelf()
 window.addEventListener('hashchange', openRemixLink)
-if (location.hash === '#remix-garden') openRemixLink()
-else showShelf()
+showShelf()
+openRemixLink()

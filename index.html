@@ -128,6 +128,9 @@ button:not(.pr-hit, .piece):enabled:active,
   --tint: var(--pop);
   --ink: var(--dark);
 }
+.paper:has(#pieces [data-centered]) .pr-readout {
+  visibility: hidden;
+}
 .pr-drawing-layer[data-badge]:not([data-badge=''])::after {
   content: attr(data-badge);
   position: absolute;
@@ -213,6 +216,36 @@ output {
 }
 #site nav {
   padding: 5px;
+}
+#site nav details[open] {
+  width: 100%;
+}
+#site nav summary {
+  width: fit-content;
+  margin: auto;
+  line-height: 24px;
+}
+#site nav details .row {
+  margin-top: 14px;
+}
+#site.story {
+  padding: 8px 14px 16px;
+}
+#site.story h1 {
+  margin: 12px 0 6px;
+  font-size: clamp(1.8rem, 4vw, 2.75rem);
+}
+#site.story #words {
+  font-size: 1.1rem;
+  margin: 6px auto 12px;
+}
+#site.story .drive {
+  margin: -10px auto 8px;
+}
+@media (min-width: 620px) {
+  #site.story .paper {
+    max-width: max(550px, calc((100dvh - 271px) * 1.72));
+  }
 }
 #words {
   white-space: pre-wrap;
@@ -403,6 +436,14 @@ function markLinks(root, p) {
 function place(node, item) {
   node.style.width = item.size + '%'
   node.style.left = item.x + '%'
+  // Give a picture placed on the globe room to replace the center label.
+  node.toggleAttribute(
+    'data-centered',
+    item.kind === 'Picture' &&
+      item.size >= 18 &&
+      Math.abs(item.x - 50) < item.size / 3 &&
+      Math.abs(item.y - 50) < item.size / 4
+  )
   const margin = Math.min(29, item.size / 2) + 'cqw'
   node.style.top = 'clamp(' + margin + ', ' + item.y + '%, 100% - ' + margin + ')'
 }
@@ -448,17 +489,26 @@ function visit(p, starter, startAt) {
   document.body.dataset.theme = p.theme
   let drawing
   const findPage = (id) => p.pages.find((page) => page.id === id)
+  if (p.pages.length > 6) {
+    $('#site').classList.add('story')
+    paper.before(drive)
+  }
   function openPage(page, record = true, focus = true) {
     if (record && history.state?.studioPage !== page.id) history.pushState({ studioPage: page.id }, '')
     drawing?.destroy()
     const home = page === p.pages[0]
-    nav.replaceChildren(
-      ...p.pages.map((target) => {
-        const b = button(pageName(p, target), () => openPage(target))
-        if (target === page) b.setAttribute('aria-current', 'page')
-        return b
-      })
-    )
+    const pages = p.pages.map((target) => {
+      const b = button(pageName(p, target), () => openPage(target))
+      if (target === page) b.setAttribute('aria-current', 'page')
+      return b
+    })
+    // A long list can give away a story's endings before the reader starts.
+    if (pages.length > 6) {
+      const more = document.createElement('details')
+      more.innerHTML = '<summary class="key">All pages</summary><div class="row"></div>'
+      nav.replaceChildren(pages.shift(), more)
+      more.lastChild.append(...pages)
+    } else nav.replaceChildren(...pages)
     heading.textContent = title(page)
     $('#words').textContent = page.text
     drive.hidden = root.hidden = $('#directory').hidden = !home
@@ -732,7 +782,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <main id="shelf">
  <header class="mast">
   <h1>Playroom <span>Studio</span></h1>
-  <p>Pick a picture to start your website.</p>
+  <div class="shelfActions">
+   <p>Pick a picture to start your website.</p>
+   <a class="key" href="gallery/index.html">★ Play &amp; remix</a>
+  </div>
  </header>
  <section id="recent" hidden aria-labelledby="mine"><h2 id="mine">My sites</h2><div id="saved"></div></section>
  <div id="starters"></div>
@@ -751,6 +804,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <button id="preview" class="green">▶ Preview</button>
  </header>
  <nav id="pages" class="row" aria-label="My pages"></nav>
+ <div id="remixNote" hidden><a href="gallery/index.html">‹ Gallery</a><span></span><button id="hideTip" aria-label="Hide remix tip">×</button></div>
  <div class="workbench">
   <section aria-label="Your page" id="page" class="slab">
    <label class="sr" for="heading">Page title</label>

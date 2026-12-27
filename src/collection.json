@@ -1,0 +1,32 @@
+{
+  "orbit": {
+    "cover": ["badge", 0],
+    "hook": "Count eyes, boots and stars to deliver three letters to aliens.",
+    "tip": "Change the address on Pip’s letter, then swap where the two aliens lead."
+  },
+  "lift": {
+    "cover": ["guess", 1],
+    "hook": "Ride the lift to Mount Crumb. Who stole the bakery’s last glowing bun?",
+    "tip": "Hide the bun somewhere new and rewrite the baker’s clues."
+  },
+  "gears": {
+    "cover": ["toast1", 0],
+    "hook": "Bolt rockets onto breakfast and get a robot drawing dare.",
+    "tip": "Give your favorite robot a new drawing dare or a comic strip of its own."
+  },
+  "garden": {
+    "cover": ["fireworks", 0],
+    "hook": "Feed three hungry pet plants. What comes out when they burp?",
+    "tip": "Give Pip a new favorite snack. Change the clue and pick a new picture."
+  },
+  "hive": {
+    "cover": ["dragon", 0],
+    "hook": "Follow a number pattern and crack the bee club’s password.",
+    "tip": "Change the password. Swap the clues and the picture links on the two locks."
+  },
+  "tree": {
+    "cover": ["skates", 1],
+    "hook": "Direct a sea circus starring an octopus on eight roller skates.",
+    "tip": "Pick a new opening act for Showtime and write a joke for the announcer."
+  }
+}

@@ -104,6 +104,14 @@ function markLinks(root, p) {
 function place(node, item) {
   node.style.width = item.size + '%'
   node.style.left = item.x + '%'
+  // Give a picture placed on the globe room to replace the center label.
+  node.toggleAttribute(
+    'data-centered',
+    item.kind === 'Picture' &&
+      item.size >= 18 &&
+      Math.abs(item.x - 50) < item.size / 3 &&
+      Math.abs(item.y - 50) < item.size / 4
+  )
   const margin = Math.min(29, item.size / 2) + 'cqw'
   node.style.top = 'clamp(' + margin + ', ' + item.y + '%, 100% - ' + margin + ')'
 }
@@ -149,17 +157,26 @@ function visit(p, starter, startAt) {
   document.body.dataset.theme = p.theme
   let drawing
   const findPage = (id) => p.pages.find((page) => page.id === id)
+  if (p.pages.length > 6) {
+    $('#site').classList.add('story')
+    paper.before(drive)
+  }
   function openPage(page, record = true, focus = true) {
     if (record && history.state?.studioPage !== page.id) history.pushState({ studioPage: page.id }, '')
     drawing?.destroy()
     const home = page === p.pages[0]
-    nav.replaceChildren(
-      ...p.pages.map((target) => {
-        const b = button(pageName(p, target), () => openPage(target))
-        if (target === page) b.setAttribute('aria-current', 'page')
-        return b
-      })
-    )
+    const pages = p.pages.map((target) => {
+      const b = button(pageName(p, target), () => openPage(target))
+      if (target === page) b.setAttribute('aria-current', 'page')
+      return b
+    })
+    // A long list can give away a story's endings before the reader starts.
+    if (pages.length > 6) {
+      const more = document.createElement('details')
+      more.innerHTML = '<summary class="key">All pages</summary><div class="row"></div>'
+      nav.replaceChildren(pages.shift(), more)
+      more.lastChild.append(...pages)
+    } else nav.replaceChildren(...pages)
     heading.textContent = title(page)
     $('#words').textContent = page.text
     drive.hidden = root.hidden = $('#directory').hidden = !home

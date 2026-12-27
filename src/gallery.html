@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Remix Gallery · Playroom Studio</title>
+<style id="runtime">@@runtime@@</style>
+<link rel="stylesheet" href="gallery.css">
+<script id="engine">@@engine@@</script>
+<script id="common">@@common@@</script>
+<script type="text/plain" id="notices">@@notices@@</script>
+<script src="../src/starters.js"></script>
+</head>
+<body>
+<main>
+ <header>
+  <a href="../index.html" class="key">‹ Studio</a>
+  <h1>Remix <span>Gallery</span></h1>
+  <p>Play a site or remix your own copy.</p>
+ </header>
+ <div id="shelf"></div>
+ <footer>Made with <a href="../index.html">Playroom Studio</a>. Your remixes stay in this browser.</footer>
+</main>
+<dialog id="player" aria-labelledby="playing">
+ <div class="bar">
+  <button id="leave" title="Back to gallery (Escape)">‹ Gallery</button>
+  <h2 id="playing"></h2>
+  <a class="key remix" id="make">Remix</a>
+ </div>
+ <iframe title="Play site" sandbox="allow-scripts"></iframe>
+</dialog>
+<template id="card">
+ <article>
+  <div class="cover">
+   <img alt="">
+   <span class="starter"></span>
+   <h2></h2>
+  </div>
+  <p></p>
+  <div class="actions">
+   <a class="key play"><svg viewBox="0 0 20 20" aria-hidden="true"><path fill="currentColor" d="M4 3q0-3 3-1l11 7q2 1 0 3L7 19Q4 21 4 17z"/></svg>Play</a>
+   <a class="key remix">Remix</a>
+  </div>
+ </article>
+</template>
+<script src="../src/storage.js"></script>
+<script src="collection.js"></script>
+<script src="gallery.js"></script>
+</body>
+</html>

@@ -1,0 +1,312 @@
+/* Hallmark · Portfolio Grid / Picture sleeves · an illustrated collection for young makers · P5 H4 E4 S5 R4 V4 */
+:root {
+  --felt: #277e83;
+  --vanilla: #fff7d6;
+  --stage: #242450;
+  --sleeve: clamp(14px, 1.5vw, 22px);
+}
+body {
+  background: var(--felt) url('../src/desk.webp') center / 100% 100% no-repeat fixed;
+  min-height: 100vh;
+}
+main {
+  width: min(1130px, 84%);
+  margin: auto;
+  padding: 20px 0 30px;
+  text-align: center;
+}
+header {
+  position: relative;
+  margin-bottom: 24px;
+}
+a {
+  color: inherit;
+}
+.key {
+  display: inline-flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  text-decoration: none;
+}
+header a {
+  position: absolute;
+  left: 0;
+  top: 7px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1,
+h2 {
+  font: 700 24px/1.08 var(--title);
+}
+h1,
+.cover h2 {
+  color: var(--vanilla);
+  letter-spacing: -0.02em;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 7px var(--ink);
+  text-shadow: 0 5px var(--ink), 0 8px 3px var(--shadow);
+  transform: rotate(-2deg);
+}
+h1 {
+  display: inline-block;
+  font-size: clamp(50px, 5.5vw, 76px);
+}
+h1 span {
+  color: var(--gold);
+}
+header p,
+footer {
+  background: var(--paper);
+  width: fit-content;
+  margin: 16px auto 0;
+  border: 2px solid;
+  border-radius: 12px;
+  padding: 5px 16px;
+  box-shadow: 0 3px var(--ink);
+}
+footer {
+  margin-top: 26px;
+  font-size: 0.95rem;
+}
+#shelf {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: calc(var(--sleeve) + 6px) var(--sleeve);
+}
+article {
+  position: relative;
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  background: var(--paper);
+  border: 3px solid var(--ink);
+  border-radius: 22px;
+  padding: 7px 7px 14px;
+  box-shadow: inset 0 4px var(--white), 0 5px var(--ink), 0 9px 7px var(--shadow);
+}
+article p {
+  padding: 10px 8px;
+  margin-block: auto;
+  line-height: 1.26;
+  font-size: clamp(16px, 4.9cqw, 18px);
+}
+.cover {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 360/190;
+  border-radius: 14px;
+  border: 2px solid var(--ink);
+  overflow: hidden;
+}
+#card-orbit .cover {
+  background: #3b3e8f;
+}
+#card-lift .cover {
+  background: #ffb88f;
+}
+#card-gears .cover {
+  background: #9762bc;
+}
+#card-garden .cover {
+  background: #87e0dc;
+}
+#card-hive .cover {
+  background: #ffb134;
+}
+#card-tree .cover {
+  background: #168cb4;
+}
+.cover svg,
+.cover img {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+}
+.cover img {
+  object-fit: contain;
+  height: 85%;
+  filter: drop-shadow(1px 3px 1px var(--shadow));
+  transform: rotate(4deg);
+  transition: transform 0.18s ease-out;
+}
+article:nth-child(even) img {
+  transform: rotate(-5deg);
+}
+.starter {
+  position: absolute;
+  left: -5px;
+  top: 4%;
+  transform: rotate(-5deg);
+  color: var(--ink);
+  background: var(--paper);
+  padding: 3px 10px 3px 13px;
+  border: 2px solid;
+  border-radius: 0 8px 8px 0;
+  font: 700 max(0.85rem, 4.4cqw) var(--title);
+}
+.cover h2 {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 5.5%;
+  font-size: min(9.6cqw, 36px);
+  -webkit-text-stroke: 5px var(--ink);
+  text-shadow: 0 3px var(--ink), 0 5px 2px var(--shadow);
+}
+#card-lift h2 {
+  font-size: 8.4cqw;
+}
+.actions {
+  display: flex;
+  gap: 10px;
+  padding: 0 6px;
+}
+.actions a {
+  flex: 1;
+  font-size: 1.18rem;
+}
+.play svg {
+  width: 17px;
+}
+.key.play {
+  background: var(--mint);
+}
+.key.remix {
+  background: var(--gold);
+}
+/* The title and artwork are one big Play target, with one keyboard stop. */
+.play::after {
+  content: '';
+  position: absolute;
+  top: 7px;
+  left: 7px;
+  right: 7px;
+  aspect-ratio: 360/190;
+}
+.actions .play:is(:hover, :active) {
+  transform: none;
+}
+@media (hover: hover) {
+  article:has(.play:hover) img {
+    transform: translateY(-2%) rotate(0) scale(1.04);
+  }
+}
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+#player {
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  color: var(--ink);
+  background: var(--paper);
+}
+#player[open] {
+  display: flex;
+  flex-direction: column;
+}
+#player::backdrop {
+  background: var(--stage);
+}
+.bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 9px max(14px, calc(50% - 515px)) 12px;
+  border-bottom: 3px solid;
+}
+.bar h2 {
+  text-align: center;
+}
+iframe {
+  width: 100%;
+  flex: 1;
+  border: 0;
+  min-height: 0;
+}
+@media (min-width: 921px) and (max-height: 900px) {
+  main {
+    max-width: clamp(960px, 128vh, 1130px);
+    padding-top: 12px;
+  }
+  header {
+    margin-bottom: 16px;
+  }
+  h1 {
+    font-size: clamp(48px, 7vh, 64px);
+  }
+  header p {
+    margin-top: 12px;
+    padding-block: 3px;
+  }
+  article p {
+    padding-block: 8px;
+    font-size: 1rem;
+  }
+}
+@media (max-width: 1050px) {
+  main {
+    width: 94%;
+  }
+}
+@media (max-width: 920px) {
+  main {
+    width: min(94%, 760px);
+  }
+  #shelf {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  main {
+    width: min(92%, 420px);
+    padding-top: 12px;
+  }
+  #shelf {
+    grid-template-columns: 1fr;
+  }
+  header {
+    text-align: left;
+  }
+  header a {
+    position: static;
+  }
+  h1 {
+    display: block;
+    text-align: center;
+    font-size: min(12vw, 52px);
+    margin-top: 8px;
+    -webkit-text-stroke-width: 5px;
+  }
+  header p {
+    font-size: 1rem;
+    text-align: center;
+    padding-inline: 10px;
+  }
+  .bar {
+    padding: 7px 9px 10px;
+  }
+  .bar h2 {
+    font-size: 1rem;
+  }
+  .bar .key,
+  #leave {
+    font-size: 1rem;
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 370px) {
+  .bar h2 {
+    font-size: 0.88rem;
+  }
+}

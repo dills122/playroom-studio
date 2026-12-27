@@ -117,6 +117,9 @@ button:not(.pr-hit, .piece):enabled:active,
   --tint: var(--pop);
   --ink: var(--dark);
 }
+.paper:has(#pieces [data-centered]) .pr-readout {
+  visibility: hidden;
+}
 .pr-drawing-layer[data-badge]:not([data-badge=''])::after {
   content: attr(data-badge);
   position: absolute;
@@ -202,6 +205,36 @@ output {
 }
 #site nav {
   padding: 5px;
+}
+#site nav details[open] {
+  width: 100%;
+}
+#site nav summary {
+  width: fit-content;
+  margin: auto;
+  line-height: 24px;
+}
+#site nav details .row {
+  margin-top: 14px;
+}
+#site.story {
+  padding: 8px 14px 16px;
+}
+#site.story h1 {
+  margin: 12px 0 6px;
+  font-size: clamp(1.8rem, 4vw, 2.75rem);
+}
+#site.story #words {
+  font-size: 1.1rem;
+  margin: 6px auto 12px;
+}
+#site.story .drive {
+  margin: -10px auto 8px;
+}
+@media (min-width: 620px) {
+  #site.story .paper {
+    max-width: max(550px, calc((100dvh - 271px) * 1.72));
+  }
 }
 #words {
   white-space: pre-wrap;

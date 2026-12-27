@@ -70,6 +70,65 @@ footer,
   font-size: clamp(17px, 2vw, 21px);
   transform: rotate(-1deg);
 }
+.shelfActions {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 22px auto 0;
+}
+.shelfActions p {
+  margin: 0;
+}
+.shelfActions .key {
+  display: inline-flex;
+  align-items: center;
+  background: var(--gold);
+  text-decoration: none;
+  transform: rotate(2deg);
+}
+#remixNote {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  padding: 5px 10px 7px 14px;
+  background: var(--paper);
+  border: 2px solid;
+  border-radius: 16px;
+  box-shadow: 0 3px var(--ink);
+}
+#remixNote a {
+  color: var(--ink);
+  white-space: nowrap;
+  line-height: 44px;
+}
+#remixNote button {
+  font-size: 22px;
+  padding: 0;
+}
+@media (max-width: 600px) {
+  #remixNote {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px;
+    font-size: 16px;
+  }
+  #remixNote span {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  #remixNote button {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .shelfActions p {
+    font-size: 16px;
+    margin: 0;
+  }
+}
 #starters {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
