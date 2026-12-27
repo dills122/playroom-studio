@@ -20,7 +20,10 @@ function comicPanel(item) {
   return panel
 }
 function flipCard(item) {
-  const card = button('', () => show(!card.classList.contains('turned')))
+  const card = button('', () => {
+    card.classList.add('flipped')
+    show(!card.classList.contains('turned'))
+  })
   card.className = 'flipCard'
   card.setAttribute('aria-live', 'polite')
   function show(back) {

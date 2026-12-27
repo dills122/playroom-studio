@@ -165,7 +165,7 @@ function validate(p) {
   delete p.studioNotice
   return p
 }
-function visitorFile(project, startAt = 'home') {
+function visitorFile(project, startAt = 'home', galleryKey) {
   const encode = (value) => JSON.stringify(value).replaceAll('<', '\\u003c')
   // Pack each visible illustration just once. A hidden drawing is reversible
   // in the project file but its artwork stays out of the visitor document.
@@ -175,6 +175,10 @@ function visitorFile(project, startAt = 'home') {
     if (model && !page.plain) drawings[model.starter] = PlayroomStarters[model.starter]
   }
   const illustrated = Object.keys(drawings).length > 0
+  // Only the gallery player needs to follow navigation for its Remix button.
+  const follow = galleryKey
+    ? `, id => parent.postMessage({gallery: ${encode(galleryKey)}, page: id}, '*')`
+    : ''
   const notices = [$('#studioNotice').textContent, $('#notices').textContent]
   if (illustrated) notices.push($('#starterNotice').textContent)
   return `<!doctype html>
@@ -192,7 +196,7 @@ ${illustrated ? '<script>' + $('#parts').textContent + '</script>' : ''}
 <div class="drive"><label for="slider"></label><input type="range" id="slider" min="0" max="100"><output for="slider"></output></div>
 <div id="directory"><div id="response" role="status"></div><details><summary>All picture buttons</summary><div id="choices" class="row"></div></details></div>
 <div id="sections"></div>
-</main><script>visit(${encode(project)},${encode(drawings)},${encode(startAt)})</script></body></html>`
+</main><script>visit(${encode(project)},${encode(drawings)},${encode(startAt)}${follow})</script></body></html>`
 }
 function download(p, site) {
   const data = site

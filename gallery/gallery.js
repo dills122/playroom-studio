@@ -115,28 +115,42 @@ for (const [key, { project, cover, hook }] of Object.entries(window.StudioCollec
   $('#shelf').append(card)
 }
 
+function remixHere(key, page) {
+  const home = page.id === 'home'
+  const name = title(window.StudioCollection[key].project.pages[0])
+  const make = $('#make')
+  make.href = remixURL(key) + (home ? '' : '/' + page.id)
+  make.title = home ? 'Remix ' + name : 'Remix ' + name + ' starting on “' + title(page) + '”'
+  make.setAttribute('aria-label', make.title)
+}
 function showProject() {
-  const key = location.hash.slice(1)
+  const [key, id] = location.hash.slice(1).split('/')
   if (!Object.hasOwn(window.StudioCollection, key)) {
     if (player.open) player.close()
     return
   }
   const { project } = window.StudioCollection[key]
   const name = title(project.pages[0])
+  const page = project.pages.find((q) => q.id === id) || project.pages[0]
   $('#playing').textContent = name
-  $('#make').href = remixURL(key)
-  $('#make').setAttribute('aria-label', 'Remix ' + name)
+  remixHere(key, page)
   frame.title = 'Play ' + name
-  frame.srcdoc = visitorFile(validate(project))
+  frame.srcdoc = visitorFile(validate(project), page.id, key)
   if (!player.open) player.showModal()
 }
 $('#leave').onclick = () => player.close()
 player.onclose = () => {
+  if (player.open) return
   frame.removeAttribute('srcdoc')
   if (location.hash) history.replaceState(null, '', location.href.split('#')[0])
 }
 window.addEventListener('message', (event) => {
-  if (event.source === frame.contentWindow && event.data === 'studio-exit-preview') player.close()
+  if (!player.open || event.source !== frame.contentWindow) return
+  if (event.data === 'studio-exit-preview') return player.close()
+  const key = location.hash.slice(1).split('/')[0]
+  if (event.data?.gallery !== key || !Object.hasOwn(window.StudioCollection, key)) return
+  const page = window.StudioCollection[key].project.pages.find((q) => q.id === event.data.page)
+  if (page) remixHere(key, page)
 })
 window.addEventListener('hashchange', showProject)
 showProject()

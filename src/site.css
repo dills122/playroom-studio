@@ -217,6 +217,22 @@ output {
 #site nav details .row {
   margin-top: 14px;
 }
+#site .activities {
+  background: var(--mint);
+  line-height: 24px;
+  padding-inline: 10px;
+  text-decoration: none;
+}
+@media (max-width: 360px) {
+  #site nav:has(.activities) {
+    gap: 6px;
+    padding-inline: 0;
+  }
+  #site nav:has(.activities) > button,
+  #site nav:has(.activities) summary {
+    padding-inline: 9px;
+  }
+}
 #site.story {
   padding: 8px 14px 16px;
 }

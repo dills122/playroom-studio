@@ -230,7 +230,7 @@ function artwork(root, p, page, choose, navigate) {
     })
   )
 }
-function visit(p, drawings, startAt) {
+function visit(p, drawings, startAt, onPage) {
   const nav = $('nav'),
     heading = $('h1'),
     paper = $('.paper'),
@@ -270,6 +270,23 @@ function visit(p, drawings, startAt) {
       more.innerHTML = '<summary class="key">All pages</summary><div class="row"></div>'
       nav.replaceChildren(pages.shift(), more)
       more.lastChild.append(...pages)
+      // Clues can be a full screen below a picture. Jump without adding
+      // a history entry that would interfere with the story's Back button.
+      if (!interactiveHome && page.sections?.length && (starter || page.art.length)) {
+        const jump = document.createElement('a')
+        const names = { quiz: 'Quiz', comic: 'Comic', cards: 'Cards' }
+        jump.className = 'key activities'
+        jump.href = '#sections'
+        jump.textContent = '↓ ' + names[page.sections[0].kind]
+        jump.onclick = (event) => {
+          event.preventDefault()
+          const sections = $('#sections')
+          sections.tabIndex = -1
+          sections.focus({ preventScroll: true })
+          sections.scrollIntoView({ block: 'start' })
+        }
+        nav.append(jump)
+      }
     } else nav.replaceChildren(...pages)
     heading.textContent = title(page)
     $('#words').textContent = page.text
@@ -331,6 +348,7 @@ function visit(p, drawings, startAt) {
       heading.focus({ preventScroll: true })
       window.scrollTo(0, 0)
     }
+    onPage?.(page.id)
   }
   const initial = findPage(startAt) || p.pages[0]
   const current = findPage(history.state?.studioPage) || initial

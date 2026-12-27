@@ -120,19 +120,30 @@ async function checkShelf() {
       'rebuild the gallery after changing ' + key
     )
     const reachable = new Set(['home'])
-    for (const { page } of Object.values(project.buttons)) {
-      assert.ok(page)
-      reachable.add(page)
-    }
+    for (const b of Object.values(project.buttons)) assert.ok(b.page, key + ' unused home button')
+    // A bonus page can be reached through a quiz or a second drawing.
+    // Walk actual destinations instead of counting shortcuts in All pages.
+    const routes = new Map()
     for (const id of reachable) {
       const page = project.pages.find((q) => q.id === id)
-      assert.ok(
-        page.art.some((a) => a.page),
-        key + ' dead end ' + id
-      )
-      for (const art of page.art) if (art.page) reachable.add(art.page)
+      assert.ok(page, key + ' missing ' + id)
+      const drawing = id === 'home' ? project : page.drawing
+      const targets = [
+        ...(page.plain ? [] : Object.values(drawing?.buttons || {})),
+        ...page.art.filter((a) => !a.play || (a.play === 'drop' && a.target !== 'links')),
+        ...(page.sections || []).filter((s) => s.kind === 'quiz'),
+      ].map((item) => item.page).filter(Boolean)
+      assert.ok(targets.length, key + ' dead end ' + id)
+      for (const target of targets) reachable.add(target)
+      routes.set(id, targets)
     }
-    assert.equal(reachable.size, project.pages.length)
+    const back = new Set(['home'])
+    for (const target of back)
+      for (const [id, targets] of routes) if (targets.includes(target)) back.add(id)
+    for (const { id } of project.pages) {
+      assert.ok(reachable.has(id), key + ' unreachable ' + id)
+      assert.ok(back.has(id), key + ' no route home from ' + id)
+    }
   }
   await audit(p, 'gallery')
   for (const width of [1366, 1051, 921, 768, 651, 414, 375, 320]) {
@@ -176,6 +187,88 @@ async function checkDrawing(f, key) {
   assert.deepEqual(covered, [], key + ' ' + JSON.stringify(covered))
 }
 
+async function move(f, target, touch) {
+  const choose = (el) => (touch ? el.tap() : el.click())
+  const [piece, goal] = target
+    .split('>')
+    .map((token) =>
+      f.locator(
+        /^\d+$/.test(token)
+          ? '.piece[data-index="' + token + '"]'
+          : '.pr-hit[data-key="' + token + '"]'
+      )
+    )
+  if (goal && !touch) await piece.dragTo(goal)
+  else {
+    await choose(piece)
+    if (goal) {
+      assert.ok(await goal.evaluate((el) => el.classList.contains('landing')))
+      await choose(goal)
+    }
+  }
+}
+
+// Start on a linked page, follow a quiz to a new scene and remix where we stop.
+// The numbers after "answer" are zero-based, just like picture indices.
+const bonus = {
+  orbit: ['badge', 'answer2 last-lift', '0>item2 postcard'],
+  lift: ['nori', '0 night', 'answer1 glow', '0>1 dawn'],
+  gears: [
+    'toast0',
+    'answer1 rink',
+    '0>1 rink',
+    '3 flight',
+    '0>planet3 flight',
+    '2 dive',
+    '3 vault',
+    'answer1 podium',
+  ],
+  garden: ['orbit', 'answer1 mixer', 'item1 check', '0 mixer', 'item12 fig', '2>0 poster'],
+  hive: ['club', 'answer1 radio', 'item0 birds', '0 radio', 'item4 ribbit', '2>0 duet'],
+  tree: ['bow', 'answer1 wire', '0>item2 jump', '0>1 icing', '0 jump', '0>2 flash'],
+}
+async function playBonus() {
+  for (const [key, [start, ...steps]] of Object.entries(bonus)) {
+    const p = await open(375, gallery + '#' + key + '/' + start, true)
+    const f = p.frameLocator('iframe')
+    const find = (id) => projects[key].pages.find((q) => q.id === id)
+    let current = find(start)
+    assert.equal(await f.locator('h1').innerText(), current.title)
+    for (const step of steps) {
+      const [action, id] = step.split(' ')
+      if (current.drawing) await checkDrawing(f, key + '/' + current.id)
+      if (action.startsWith('answer')) {
+        await f.locator('.activities').tap()
+        const cards = f.locator('.flipCard')
+        if (await cards.count()) {
+          await cards.first().tap()
+          assert.equal(await cards.first().locator('.flipHint').innerText(), '↶ Flip back')
+        }
+        const answers = f.locator('.answers button')
+        const next = f.locator('.quiz .green')
+        const right = Number(action.slice(6))
+        await answers.nth(right ? 0 : 1).tap()
+        assert.equal(await next.isVisible(), false)
+        await answers.nth(right).tap()
+        await next.tap()
+      } else await move(f, action, true)
+      if (id === current.id) await f.locator('.piece.landed').waitFor()
+      current = find(id)
+      assert.equal(await f.locator('h1').innerText(), current.title, key + ' → ' + step)
+      await p.locator('#make[href$="/' + key + '/' + id + '"]').waitFor()
+    }
+    await p.locator('#make').tap()
+    await p.locator('#remixNote').waitFor()
+    assert.equal(await p.inputValue('#heading'), current.title)
+    assert.equal(await p.locator('#pages button').count(), projects[key].pages.length + 1)
+    await p.fill('#heading', 'My ending')
+    await p.locator('#preview').tap()
+    assert.equal(await f.locator('h1').innerText(), 'My ending')
+    await p.close()
+    console.log(key, 'bonus route and remix on', current.title)
+  }
+}
+
 async function play(width) {
   const touch = width < 600
   const p = await open(width, gallery, touch)
@@ -195,23 +288,7 @@ async function play(width) {
     if (!touch && key === 'orbit') await audit(p, 'player')
     for (const step of steps) {
       const [target, id] = step.split(' ')
-      const [piece, goal] = target
-        .split('>')
-        .map((token) =>
-          f.locator(
-            /^\d+$/.test(token)
-              ? '.piece[data-index="' + token + '"]'
-              : '.pr-hit[data-key="' + token + '"]'
-          )
-        )
-      if (goal && !touch) await piece.dragTo(goal)
-      else {
-        await choose(piece)
-        if (goal) {
-          assert.ok(await goal.evaluate((el) => el.classList.contains('landing')))
-          await choose(goal)
-        }
-      }
+      await move(f, target, touch)
       assert.equal(await f.locator('h1').innerText(), find(id).title, key + ' → ' + step)
       assert.ok(await f.locator('body').evaluate((el) => el.scrollWidth <= innerWidth + 1))
     }
@@ -302,6 +379,7 @@ try {
   await checkShelf()
   await play(1366)
   await play(375)
+  await playBonus()
   await remix()
   assert.deepEqual(errors, [])
   console.log(engine, 'gallery checks passed')

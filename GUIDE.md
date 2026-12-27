@@ -65,16 +65,16 @@ During play, tap a piece and then its destination, or use Enter on each. Arrow k
 
 Choose **★ Play & remix** in Studio, visit the [gallery](https://dills122.github.io/playroom-studio/gallery/index.html) or open **gallery/index.html** from disk. Click a cover and drag a piece with a green handle. Look for a highlighted target. Use **All pages** to skip around. Press Escape or **‹ Gallery** to leave.
 
-| Try a site | First move | An idea for your copy |
+| Start at Home | First move | Jump to a scene and try a remix |
 | --- | --- | --- |
-| [Moon Mail](https://dills122.github.io/playroom-studio/gallery/index.html#orbit) · Planet Play | Find Pip and deliver three letters by matching odd addresses to aliens. | Change an address and swap the two aliens’ links. |
-| [The Moon Bun Caper](https://dills122.github.io/playroom-studio/gallery/index.html#lift) · Sky Lift | Ride to the bakery and look for clues in the snow. | Write a new ending for a different suspect. |
-| [The Crumbworks](https://dills122.github.io/playroom-studio/gallery/index.html#gears) · Clockwork | Choose T or E, remember the number and bolt feet onto breakfast. Grab paper for the drawing dare. | Give a robot its own comic strip. |
-| [Burp Buddies](https://dills122.github.io/playroom-studio/gallery/index.html#garden) · Bloom Box | Drag the pink dragon to Pip, then feed Pip a snack. | Choose a snack and change the page it opens after a match. |
-| [The Secret Swarm](https://dills122.github.io/playroom-studio/gallery/index.html#hive) · Hive Mind | Call 07 and follow the pattern to learn the password. | Change the two lock pictures and where they lead. |
-| [Reef Revue](https://dills122.github.io/playroom-studio/gallery/index.html#tree) · Idea Tree | Drag Octo to Showtime, award stars and arrange the curtain call. | Change the opening act and write new jokes. |
+| [Moon Mail](https://dills122.github.io/playroom-studio/gallery/#orbit) · Planet Play | Find Pip and match odd addresses to aliens. | [Peek inside the mailbag](https://dills122.github.io/playroom-studio/gallery/#orbit/pip). Hide a clue on the back of a stamp card. |
+| [The Moon Bun Caper](https://dills122.github.io/playroom-studio/gallery/#lift) · Sky Lift | Ride to the bakery and look for clues in the snow. | [Board the midnight express](https://dills122.github.io/playroom-studio/gallery/#lift/night). Spell a new code with the five cars and change the quiz. |
+| [The Crumbworks](https://dills122.github.io/playroom-studio/gallery/#gears) · Clockwork | Pick T or E, remember the number and bolt feet onto breakfast. | [Meet Jam Scamper](https://dills122.github.io/playroom-studio/gallery/#gears/toast0). Rewrite the comic to point to a different answer. |
+| [Burp Buddies](https://dills122.github.io/playroom-studio/gallery/#garden) · Bloom Box | Drag the pink dragon to Pip, then feed Pip a snack. | [Spin the burp machine](https://dills122.github.io/playroom-studio/gallery/#garden/mixer). Invent a fourth beat and give its singer a new costume. |
+| [The Secret Swarm](https://dills122.github.io/playroom-studio/gallery/#hive) · Hive Mind | Call 07 and follow the pattern to learn the password. | [Visit the clubhouse](https://dills122.github.io/playroom-studio/gallery/#hive/club). Make up a secret message with four snacks. |
+| [Reef Revue](https://dills122.github.io/playroom-studio/gallery/#tree) · Idea Tree | Drag Octo to Showtime, award stars and arrange the curtain call. | [Bounce Octo on the high wire](https://dills122.github.io/playroom-studio/gallery/#tree/wire). Change who catches Octo and invent a new ending. |
 
-**Remix** starts a fresh editable copy in **My sites** with a suggestion for your first change. The original stays in the gallery. Choose a picture to move, resize or relink it. Use **Add a picture** for your own drawing. Use **Preview** to try your changes. Stories use regular page links, so you can explore freely. Any clues or scores are yours to remember.
+Look for **↓ Cards**, **↓ Comic** or **↓ Quiz** to jump below a picture. Choose **Remix** while playing to copy the whole site into **My sites** and start editing the page you’re on. The original stays in the gallery. Choose **Preview** to try your changes. Keep track of clues yourself as you go. You can always try a different route.
 
 ## Try a first site
 
@@ -181,7 +181,9 @@ npm test
 
 [Six follow-up walkthroughs](https://dills122.github.io/playroom-studio/research/retest.html) show the fixes, what the next testers found and the gestures that needed another try. Run `node test/first-use.mjs` to check screen selection, tap-to-pin, copying, motion, collision recovery, surprise pages and short screens.
 
-To update a gallery project, open its `.playroom` file in Studio, edit it and use **Save project**. Replace the corresponding file in `gallery/`. Update its cover page ID, picture index, description and remix tip in [src/collection.json](src/collection.json) as needed. Rebuild to pack the projects into `gallery/collection.js` for offline loading. The starter shelf only loads this script when you open a remix. The [gallery checks](test/gallery.mjs) exercise all six routes, phone-sized touch input, remix isolation, saving, reopening and an offline export.
+To update a gallery project, open its `.playroom` file in Studio, edit it and use **Save project**. Replace the corresponding file in `gallery/`. Update its cover page ID, picture index, description and remix tip in [src/collection.json](src/collection.json) as needed. Rebuild to pack the projects into `gallery/collection.js` for offline loading. The starter shelf only loads this script when you open a remix.
+
+To link to a scene, use `gallery/#starter/page-id` for play or `#remix/starter/page-id` for an editable copy. The [gallery checks](test/gallery.mjs) trace routes to every page and back, play the original and bonus paths, and cover touch input, editing a copy, saving, reopening and an offline export.
 
 [The browser suite](test/journey.mjs) defaults to opening the studio from disk. It exercises each scene, movements, title and color changes, adding and linking pages in either order, preview, reload, project import, offline files, picture descriptions, blocked storage and recovery. It also checks layout at narrow widths and exercises the guide. `npm test` also runs [the Chromium usability checks](test/usability.mjs), including axe-core scans, continuous touch gestures and keyboard-only navigation. With the local server running, other engines can use
 

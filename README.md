@@ -12,7 +12,7 @@
 
 [Play The Runaway Crown](https://dills122.github.io/playroom-studio/examples/Runaway-Crown.html) or [remix its clue page](https://dills122.github.io/playroom-studio/#remix-crown). Edit the comic, flip the diary cards and use a quiz to reveal a second moving drawing. [Make your own](GUIDE.md#build-a-linked-page).
 
-Pick a cover to play or choose **Remix** to edit a copy.
+Pick a cover to play. When you find a page you like, choose **Remix** to open your own copy right there.
 
 | [![Play Moon Mail](media/orbit.webp)](https://dills122.github.io/playroom-studio/gallery/#orbit) | [![Play The Moon Bun Caper](media/lift.webp)](https://dills122.github.io/playroom-studio/gallery/#lift) | [![Play The Crumbworks](media/gears.webp)](https://dills122.github.io/playroom-studio/gallery/#gears) |
 | :---: | :---: | :---: |

@@ -84,7 +84,7 @@
   background: var(--mint);
 }
 @media (prefers-reduced-motion: no-preference) {
-  .flipCard .cardText {
+  .flipCard.flipped .cardText {
     animation: turnCard 0.22s ease-out;
   }
   @keyframes turnCard {

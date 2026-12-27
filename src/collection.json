@@ -1,32 +1,32 @@
 {
   "orbit": {
     "cover": ["badge", 0],
-    "hook": "Drag letters to aliens. Count eyes, boots and stars to find the right one.",
-    "tip": "Pick the mail carrier and try Play rules. Which planet starts your route?"
+    "hook": "Deliver three letters to aliens. Who gets the extra one with no address?",
+    "tip": "Choose a new mystery recipient. Change the stamp clues and the quiz on Badge."
   },
   "lift": {
     "cover": ["guess", 1],
-    "hook": "Ride the lift to Mount Crumb. Who stole the bakery’s last glowing bun?",
-    "tip": "Hide the bun somewhere new and rewrite the baker’s clues."
+    "hook": "Who stole the glowing bun? Match boot prints and crack a midnight code.",
+    "tip": "Rename the five cars on The midnight express to spell a new word. Change the quiz to match."
   },
   "gears": {
     "cover": ["toast1", 0],
-    "hook": "Bolt rockets onto breakfast and get a robot drawing dare.",
-    "tip": "Give your favorite robot a new drawing dare or a comic strip of its own."
+    "hook": "Bolt feet onto breakfast. Can your robot unlock the trophy vault?",
+    "tip": "Hide a different sticker under Bread Kraken in The quiet trench. Change its flip card to match."
   },
   "garden": {
     "cover": ["fireworks", 0],
-    "hook": "Feed three hungry pet plants. What comes out when they burp?",
-    "tip": "Open Pip’s page. Select a snack and change what happens after a match in Play rules."
+    "hook": "Feed three pet plants, chant their burps and find a mystery bandmate.",
+    "tip": "Open The burp machine. Change CROAK to a new sound, then give the singer a new costume."
   },
   "hive": {
     "cover": ["dragon", 0],
-    "hook": "Follow a number pattern and crack the bee club’s password.",
-    "tip": "Change the password. Swap the clues and the picture links on the two locks."
+    "hook": "Crack two locks, then track a pirate radio signal through a garden.",
+    "tip": "Open Inside! Change the four snacks to spell a new secret place. Update the quiz to match."
   },
   "tree": {
     "cover": ["skates", 1],
-    "hook": "Direct a sea circus starring an octopus on eight roller skates.",
-    "tip": "Pick a new opening act for Showtime and write a joke for the announcer."
+    "hook": "Direct a sea circus. Who’ll catch an octopus on eight roller skates?",
+    "tip": "Open Catch me! Swap the two endings or write a wild new landing for Octo."
   }
 }

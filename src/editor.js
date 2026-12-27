@@ -108,7 +108,7 @@ async function showShelf() {
     $('#storageInfo').textContent = 'Browser storage is unavailable. Use Save project to keep a file.'
   }
 }
-function openSite(p, id) {
+function openSite(p, id, startAt = 'home') {
   $('#remixNote').hidden = true
   ++opening
   project = structuredClone(p)
@@ -131,7 +131,7 @@ function openSite(p, id) {
   future = []
   group = null
   screen('editor')
-  turn('home')
+  turn(startAt)
   save()
   if (!matchMedia('(pointer:coarse)').matches) {
     $('#heading').focus({ preventScroll: true })
@@ -1048,7 +1048,7 @@ $('#remixNote a').onclick = async (event) => {
 }
 // Load the six illustrated projects only when a gallery visitor asks for one.
 // A classic script also works on disk without a local server or fetch().
-async function galleryCopy(key) {
+async function galleryCopy(key, startAt) {
   if (!window.StudioCollection) {
     await new Promise((resolve, reject) => {
       const script = document.createElement('script')
@@ -1059,15 +1059,18 @@ async function galleryCopy(key) {
     })
   }
   const { project, tip } = window.StudioCollection[key]
-  openSite(validate(project))
-  $('#remixNote span').textContent = 'Your copy! ' + tip
+  const target = project.pages.find((q) => q.id === startAt && q.id !== 'home')
+  openSite(validate(project), undefined, target?.id)
+  $('#remixNote span').textContent = target
+    ? 'Your copy! Change this page, then try Preview. The original stays in the gallery.'
+    : 'Your copy! ' + tip
   $('#remixNote').hidden = false
 }
 async function openRemixLink() {
   const blank = location.hash === '#blank'
   const door = location.hash === '#remix-door'
   const crown = location.hash === '#remix-crown'
-  const match = location.hash.match(/^#(remix|layout|parts|wireframe)\/([a-z]+)$/)
+  const match = location.hash.match(/^#(remix|layout|parts|wireframe)\/([a-z]+)(?:\/([\w-]+))?$/)
   if (location.hash !== '#remix-garden' && !match && !blank && !door && !crown) return
   history.replaceState(null, '', location.href.split('#')[0])
   if (!$('#shelf').hidden || (await canLeave())) {
@@ -1086,7 +1089,7 @@ async function openRemixLink() {
     try {
       if (!Object.hasOwn(PlayroomStarters, match[2])) throw Error('Unknown starter')
       if (match[1] === 'parts') start(match[2])
-      else await galleryCopy(match[2])
+      else await galleryCopy(match[2], match[1] === 'remix' ? match[3] : undefined)
       if (match[1] !== 'remix') $('#arrange').click()
       if (match[1] === 'wireframe') $('#wiresMode').click()
     } catch {
