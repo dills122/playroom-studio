@@ -21,7 +21,15 @@ Pick **Move parts** on a gallery card to get your own copy. You can also start w
 | [Hive Mind](index.html#parts/hive) | Drag the title to shift the hive. Move a cell, the bee or its dotted trail and try **Spacing**. | [The Secret Swarm](index.html#layout/hive) |
 | [Idea Tree](index.html#parts/tree) | Move the tree by the bottom oval. Take a branch by its label or move one leaf. Try **Reach**. | [Reef Revue](index.html#layout/tree) |
 
-Use **2× Zoom** or choose a part from the list and tap the arrows. With a keyboard, focus the drawing and press an arrow key. **Snap** moves in steps. Petals stay attached to their flowers. The faded pictures show where your game pieces sit. Move those in the main editor.
+Use **2× Zoom** or choose a part from the list and tap the arrows. With a keyboard, focus the drawing and press an arrow key. **Snap** moves in steps. Petals stay attached to their flowers. The faded pictures show where your game pieces sit.
+
+### Move the drawing underneath
+
+1. Open [Moon Mail’s wireframe](index.html#wireframe/orbit) or choose **Move parts → Wireframe** on any illustrated Home page.
+2. Drag the dotted orbit or its yellow handle. The planets and the mail carrier travel with it. Pull a peach diamond to change the orbit’s width or height. Try **Tilt**, then switch to **Parts** to change a single planet.
+3. Add a sticker, picture or words in the main editor. In **Wireframe**, drag its corner badge onto a line. Try following the cable in [Sky Lift](index.html#wireframe/lift) as you change **Sag**. Pictures pinned near an edge can shrink to stay on the line.
+4. To attach something in place, select it below the drawing and choose **Moves with**. Choose **Nothing · loose** to let the drawing move without it. The green check means the picture is attached. **Snap** only controls the step size of a move.
+5. Try **Wide** and **Tall**. Each keeps its own attachments. Finish with **Use layout**, then **Preview**. Visitors can still pick up and play with game pieces. **Reset pieces** returns them to their saved spots.
 
 **Wide** and **Tall** keep separate arrangements. Petal shapes carry over to both. **Check fit** checks picture buttons against one another, the frame and linked or playable pieces at every slider setting in both sizes. Decorative artwork and labels can still overlap, so try **Preview** too. The menu of picture buttons includes the extra wide gear button and the four extra tall hive cells.
 
@@ -111,6 +119,8 @@ npm test
 `npm run build` regenerates the Studio and gallery HTML from the templates in `src/`, the pinned **playroom-theme@0.14.0** connected runtime, the shared visitor code, fonts and notices. The editor loads its own files and the six portable starter drawings locally. The build needs no library checkout.
 
 [The layout checks](test/workshop.mjs) exercise all six copies in both shapes, including group and child movement, cancelled gestures, slider changes, fit checks, undo, reload, project import, preview links and offline navigation. Run just these with `node test/workshop.mjs` after building. For example, use `BROWSER=webkit STUDIO_URL=http://127.0.0.1:4178/ node test/workshop.mjs` with the local server running.
+
+[The wireframe tests](test/wires.mjs) move all six structures, compare loose and attached pictures, snap stickers to paths and check that Moon Mail still plays after an offline export. Run them with `node test/wires.mjs`.
 
 To update a gallery project, open its `.playroom` file in Studio, edit it and use **Save project**. Replace the corresponding file in `gallery/`. Update its cover page ID, picture index, description and remix tip in [src/collection.json](src/collection.json) as needed. Rebuild to pack the projects into `gallery/collection.js` for offline loading. The starter shelf only loads this script when you open a remix. The [gallery checks](test/gallery.mjs) exercise all six routes, phone-sized touch input, remix isolation, saving, reopening and an offline export.
 

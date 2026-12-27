@@ -102,6 +102,20 @@ function openSite(p, id) {
   $('#remixNote').hidden = true
   ++opening
   project = structuredClone(p)
+  // Recognize the untouched carrier in copies made before picture pins.
+  const first = project.pages[0],
+    carrier = first.art[0]
+  if (
+    project.starter === 'orbit' &&
+    first.title === 'Moon Mail' &&
+    carrier?.alt === 'Pip starts the route' &&
+    carrier.target === 'button:planet0' &&
+    carrier.x === 50 &&
+    carrier.y === 50 &&
+    !carrier.pin
+  ) {
+    carrier.pin = { wide: { group: 'ring', x: 500, y: 290 }, tall: { group: 'ring', x: 260, y: 387.5 } }
+  }
   siteId = id || uid()
   past = []
   future = []
@@ -235,7 +249,10 @@ function turn(id, state = {}) {
       mode: 'presentation',
       breakpoint: 540,
       activate: (key) => pick(key, true),
-      change: () => markLinks($('#picture'), project),
+      change: (report) => {
+        markLinks($('#picture'), project)
+        followPictures($('#pieces'), page().art, report)
+      },
     })
   }
   drawArt()
@@ -245,15 +262,19 @@ function refresh() {
   map?.update(scene(project, starter(), tool === 'link' ? chosen : null))
 }
 $('#arrange').onclick = () =>
-  moveParts(project, starter(), (changes) => {
+  moveParts(project, starter(), (changes, pins) => {
     begin()
     Object.assign(project, changes)
+    page().art.forEach((a, i) => {
+      if (pins[i]) a.pin = pins[i]
+    })
     turn('home')
     save()
     $('#arrange').focus({ preventScroll: true })
   })
 function drawArt() {
   artwork($('#pieces'), project, page(), (i) => selectArt(i, true))
+  if (map) followPictures($('#pieces'), page().art, map.report)
   $('#empty').hidden = hasDrawing() || page().art.length > 0
 }
 const smallScreen = matchMedia('(max-width:850px)')
@@ -498,7 +519,7 @@ input('label', (el) => {
 })
 input('size', (el) => {
   item().size = el.valueAsNumber
-  moveArt(item().x, item().y)
+  moveArt(item().x, item().y, true)
 })
 input('description', (el) => (item().alt = el.value))
 $('#removePage').onclick = () => {
@@ -596,12 +617,18 @@ paper.addEventListener('click', (e) => {
   if (e.target.closest('.pr-hit')) $('#label').focus()
   if (e.target.closest('.piece')) $('#size').focus()
 })
-function moveArt(x, y) {
-  Object.assign(item(), piecePoint(paper, item().size, x, y, page().grid))
-  place($('#pieces').children[artIndex], item())
+function moveArt(x, y, resizing = false) {
+  const point = piecePoint(paper, item().size, x, y, page().grid)
+  const pin = map && item().pin?.[variant()]
+  if (!pin) Object.assign(item(), point)
+  else if (!resizing) item().pin[variant()] = pinAt(map.report, pin.group, point.x, point.y)
+  place($('#pieces').children[artIndex], picturePosition(item(), map?.report))
 }
 function origin() {
-  if (tool === 'art') return { x: item().x, y: item().y }
+  if (tool === 'art') {
+    const { x, y } = picturePosition(item(), map?.report)
+    return { x, y }
+  }
   const frame = variant()
   const subject = map.report.controls.find((c) => c.key === chosen)
   if (!subject) return null
@@ -710,7 +737,7 @@ paper.onpointermove = (e) => {
       58
     )
     $('#size').value = item().size
-    moveArt(o.x, o.y)
+    moveArt(o.x, o.y, true)
     return
   }
   if (o)
@@ -846,7 +873,7 @@ async function galleryCopy(key) {
 }
 async function openRemixLink() {
   const blank = location.hash === '#blank'
-  const match = location.hash.match(/^#(remix|layout|parts)\/([a-z]+)$/)
+  const match = location.hash.match(/^#(remix|layout|parts|wireframe)\/([a-z]+)$/)
   if (location.hash !== '#remix-garden' && !match && !blank) return
   history.replaceState(null, '', location.href.split('#')[0])
   if (!$('#shelf').hidden || (await canLeave())) {
@@ -859,6 +886,7 @@ async function openRemixLink() {
       if (match[1] === 'parts') start(match[2])
       else await galleryCopy(match[2])
       if (match[1] !== 'remix') $('#arrange').click()
+      if (match[1] === 'wireframe') $('#wiresMode').click()
     } catch {
       await showShelf()
       report('This gallery site could not open. Keep the gallery folder beside Studio and try again.')

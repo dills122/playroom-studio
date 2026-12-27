@@ -2,6 +2,10 @@
   <div class="workTop">
     <button id="cancelLayout">Cancel</button>
     <h2 id="workTitle">Move parts</h2>
+    <div id="workMode" role="group" aria-label="Editing layer">
+      <button id="partsMode" aria-pressed="true">Parts</button>
+      <button id="wiresMode" aria-pressed="false"><svg width="22" height="18" viewBox="0 0 24 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 16Q5 1 21 4"/><path fill="white" d="M1 13h5v5H1zM18 1h5v5h-5zM7 4h5v5H7z"/></svg>Wireframe</button>
+    </div>
     <button id="useLayout" class="green">Use layout</button>
   </div>
   <p id="workGuide"></p>
@@ -15,6 +19,7 @@
   <div id="workView"><div id="workSheet">
     <div id="workBoard" tabindex="0" role="group" aria-label="Move the selected part with arrow keys"></div>
     <div id="workOverlay" aria-hidden="true"></div>
+    <svg id="wireCanvas" aria-hidden="true"></svg>
   </div></div>
   <div class="workRow">
     <select id="workPart" aria-label="Part to move"></select>
@@ -24,6 +29,10 @@
     </div>
     <button id="workReset" title="Restore the starting layout">Reset</button>
     <button id="workCheck" class="gold">Check fit</button>
+  </div>
+  <div id="wirePins" class="workRow" hidden>
+    <select id="wirePicture" aria-label="Picture, sticker or words"></select>
+    <label for="wireParent">Moves with</label><select id="wireParent"></select>
   </div>
   <p id="workResult" role="status"></p>
 </dialog>

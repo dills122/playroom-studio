@@ -226,3 +226,188 @@ body:has(#workshop[open]) {
     margin-block: 5px;
   }
 }
+
+/* Switch between the artwork and its connected guides. */
+#workMode {
+  display: flex;
+  border: 2px solid var(--ink);
+  background: #e3e6ef;
+  border-radius: 17px;
+  padding: 3px;
+  gap: 3px;
+}
+#workMode button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  padding: 6px 13px;
+  min-height: 39px;
+}
+#workMode button[aria-pressed='true'] {
+  background: var(--gold);
+  box-shadow: inset 0 0 0 2px var(--ink), inset 0 4px #fff9, 0 2px var(--ink);
+}
+#workMode #wiresMode[aria-pressed='true'] {
+  background: #8ee9ed;
+}
+#wireCanvas {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+#workshop[data-wires] #wireCanvas {
+  display: block;
+}
+#workshop[data-wires] #workBoard {
+  background-color: #ebfafb;
+  background-image: linear-gradient(#427aa417 1px, transparent 1px),
+    linear-gradient(90deg, #427aa417 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+#workshop[data-wires] .pr-drawing {
+  opacity: 0.54;
+}
+#workshop[data-wires] .pr-drawing-layer[data-badge]::after {
+  display: none;
+}
+#workshop[data-wires] #workOverlay {
+  opacity: 0.86;
+}
+#workshop[data-wires] #workOverlay .piece::after {
+  display: none;
+}
+#workBoard.grabbing ~ #wireCanvas {
+  cursor: grabbing;
+}
+#workView.zoomed #wireCanvas {
+  touch-action: pan-x pan-y;
+}
+#wireCanvas g {
+  touch-action: none;
+}
+.wirePath path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.wireCatch {
+  stroke: transparent;
+  stroke-width: 30px;
+  pointer-events: stroke;
+}
+.wireLine {
+  stroke: #175478;
+  stroke-width: 2.5px;
+  stroke-dasharray: 7 6;
+}
+.wireEdge {
+  stroke: #faffff;
+  stroke-width: 5px;
+}
+.wirePath:is(:hover, .chosen) .wireLine {
+  stroke: #086a77;
+  stroke-width: 3.5px;
+}
+.wireDot {
+  fill: #d4fbff;
+  stroke: #174c6d;
+  stroke-width: 2.8;
+}
+.wireDot.chosen {
+  fill: #24dbce;
+}
+.wireGrip .knob,
+.wirePin .knob {
+  fill: #fff9d1;
+  stroke: #1a3654;
+  stroke-width: 2.2;
+  filter: drop-shadow(0px 2px #163854);
+}
+.wireGrip.chosen .knob,
+.wireGrip:hover .knob {
+  fill: #ffd04e;
+}
+.wireGrip .dimension {
+  fill: #ffac84;
+}
+.wireArrow {
+  fill: none;
+  stroke: #15314a;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.wirePin .pinBox {
+  fill: none;
+  stroke: none;
+  pointer-events: none;
+}
+.wirePin.chosen .pinBox {
+  stroke: #8a489d;
+  stroke-dasharray: 5 6;
+  stroke-width: 1.5px;
+  vector-effect: non-scaling-stroke;
+}
+.wirePin .knob {
+  fill: #ead2ff;
+}
+.wirePin.pinned .knob {
+  fill: #83efbf;
+}
+.wirePin:hover .knob {
+  fill: #ffdb67;
+}
+#workBoard[data-edge] ~ #wireCanvas .wireGrip.chosen .knob {
+  fill: #ff8865;
+}
+#workshop #wirePins {
+  margin-top: 10px;
+}
+#wirePins #wirePicture {
+  max-width: 245px;
+}
+#wirePins #wireParent {
+  max-width: 190px;
+}
+@media (max-width: 740px) {
+  #workMode {
+    order: 5;
+    margin: 2px auto 0;
+  }
+  #workshop .workTop:has(#workMode) {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+  }
+  #workshop #workMode {
+    grid-column: 1/-1;
+    grid-row: 2;
+  }
+  #workMode button {
+    min-height: 36px;
+    padding: 4px 10px;
+  }
+  #workshop #wirePins:not([hidden]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    gap: 5px;
+  }
+  #workshop #wirePins label {
+    font-size: 14px;
+  }
+  #workshop #wirePicture {
+    width: 100%;
+    max-width: none;
+  }
+  #workshop #wireParent {
+    max-width: none;
+  }
+}

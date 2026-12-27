@@ -98,6 +98,51 @@ function markLinks(root, p) {
     } else delete layer.dataset.badge
   }
 }
+// Studio pictures remain ordinary HTML buttons for links and games. Their
+// anchors live in the connected group's coordinates, separately for each frame.
+function pinAt(report, group, x, y) {
+  const point = { x: (report.width * x) / 100, y: (report.height * y) / 100 }
+  const local = group ? layoutLayer(report, group).matrix.inverse().transformPoint(point) : point
+  return { group, x: local.x, y: local.y }
+}
+// Read the current path without adding another stop (which would redistribute
+// the existing buttons). A saved fraction follows changes in cable sag, too.
+function pathSampler(layer) {
+  if (!layer?.d) return null
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  path.setAttribute('d', layer.d)
+  const length = path.getTotalLength()
+  return (t) => {
+    const point = path.getPointAtLength(t * length)
+    return layer.matrix ? layer.matrix.transformPoint(point) : point
+  }
+}
+function picturePosition(item, report) {
+  const pin = report && item.pin?.[report.width === 520 ? 'tall' : 'wide']
+  if (!pin) return item
+  const point = pin.path && pathSampler(layoutLayer(report, pin.path))?.(pin.t)
+  const p =
+    point ||
+    (pin.group ? layoutLayer(report, pin.group).matrix.transformPoint({ x: pin.x, y: pin.y }) : pin)
+  // A line can approach the paper edge more closely than a loose picture.
+  // Fit the picture to the available room instead of sliding it off the line.
+  const room = 2 * Math.min(p.x, p.y, report.width - p.x, report.height - p.y)
+  const size = pin.group ? Math.min(item.size, Math.max(4, (100 * room) / report.width)) : item.size
+  const half = Math.min(29, size / 2)
+  const margin = (half * report.width) / report.height
+  return {
+    ...item,
+    size,
+    x: clamp((100 * p.x) / report.width, half, 100 - half),
+    y: clamp((100 * p.y) / report.height, margin, 100 - margin),
+  }
+}
+function followPictures(root, art, report) {
+  art.forEach((a, i) => {
+    const node = root.children[i]
+    if (a.pin && node && !node.matches('.held,.landed')) place(node, picturePosition(a, report))
+  })
+}
 function place(node, item) {
   node.style.width = item.size + '%'
   node.style.left = item.x + '%'
@@ -212,7 +257,9 @@ function visit(p, starter, startAt) {
         }
       : page
     artwork($('#pieces'), p, visible, null, openPage)
-    endPlay = playBoard(paper, p, visible, openPage)
+    endPlay = playBoard(paper, p, visible, openPage, () =>
+      followPictures($('#pieces'), visible.art, drawing?.report)
+    )
     if (home) {
       function activate(key) {
         const dest = p.pages.find((target) => target.id === p.buttons[key].page)
@@ -224,7 +271,10 @@ function visit(p, starter, startAt) {
         mode: 'presentation',
         breakpoint: 540,
         activate,
-        change: () => markLinks(root, p),
+        change: (report) => {
+          markLinks(root, p)
+          followPictures($('#pieces'), visible.art, report)
+        },
       })
       $('#choices').replaceChildren(
         ...Array.from(controls(starter), ([key, original]) => {

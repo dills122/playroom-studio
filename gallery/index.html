@@ -557,6 +557,20 @@ function orbitParts(f, editing) {
   // A translation outside the tilting group keeps the large planet upright.
   f.layers.unshift({ type: 'group', key: 'solar', label: 'Whole orbit', x: 0, y: 0 })
   layoutLayer(f, 'system').parent = 'solar'
+  // Resize the orbit inside its rotating group. Upright buttons keep their
+  // painted size, and the same matrix positions any pictures on the ring.
+  const track = layoutLayer(f, 'orbit')
+  for (const l of f.layers) if (l.parent === 'system') l.parent = 'ring'
+  f.layers.unshift({
+    type: 'group',
+    key: 'ring',
+    parent: 'system',
+    label: 'Orbit',
+    x: track.x,
+    y: track.y,
+    scaleX: 1,
+    scaleY: 1,
+  })
   Object.assign(layoutLayer(f, 'globe'), {
     parent: 'solar',
     interactive: editing,
@@ -682,7 +696,7 @@ function rigLift(f, original) {
     for (const n of i ? [2, 3] : [0, 1]) cable.curve[n] = [curve[n][0] + dx, curve[n][1] + dy]
     post.x = top.x + dx
     post.y = top.y + dy
-    const bottom = f.height - 36 - post.y
+    const bottom = f.height - 36 - post.y - (layoutLayer(f, 'liftRig').dy || 0)
     post.svg =
       '<path d="M0 ' +
       bottom +
@@ -704,14 +718,48 @@ const makeParts = {
   orbit: orbitParts,
   hive: hiveParts,
 }
+// The background remains still. These three starters need a common parent
+// above their individual moving groups so a drag can carry the whole drawing.
+const rigRoots = {
+  gears: ['gearRig', 'All wheels', 'sky'],
+  garden: ['gardenRig', 'Whole garden', 'sky'],
+  lift: ['liftRig', 'Cable and cars', 'valley'],
+}
+function groupDrawing(frame, key) {
+  const root = rigRoots[key]
+  if (!root) return
+  const [id, label, background] = root
+  for (const l of frame.layers)
+    if (!l.parent && l.key !== background && l.type !== 'connector') l.parent = id
+  frame.layers.unshift({ type: 'group', key: id, label, x: frame.width / 2, y: frame.height / 2 })
+}
+const pinGroups = {
+  orbit: { ring: 'Orbit', solar: 'Center planet' },
+  gears: { gearRig: 'All wheels', wheel0: 'Wheel 1', wheel1: 'Wheel 2', wheel2: 'Wheel 3' },
+  lift: { liftRig: 'Cable and cars' },
+  garden: {
+    gardenRig: 'Whole garden',
+    ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['bloom' + i, 'Flower ' + (i + 1)])),
+  },
+  tree: { tree: 'Whole tree', branch0: 'Branch 1', branch1: 'Branch 2', branch2: 'Branch 3' },
+  hive: { cluster: 'Whole hive', swarm: 'Cells', trail: 'Dotted trail' },
+}
+function setRingSize(frame, [wide, high]) {
+  const ring = layoutLayer(frame, 'ring'),
+    track = layoutLayer(frame, 'orbit')
+  ring.scaleX = clamp(1 + wide / track.width, 0.45, 1.5)
+  ring.scaleY = clamp(1 + high / track.height, 0.45, 1.5)
+}
 function drawingParts(project, drawing, editing, starter) {
   for (const variant of ['wide', 'tall']) {
     const frame = drawing[variant]
     makeParts[project.starter](frame, editing)
+    groupDrawing(frame, project.starter)
     const shifts = project.layout?.[variant]
     if (shifts)
       for (const l of frame.layers) if (Object.hasOwn(shifts, l.key)) translateLayer(l, shifts[l.key])
     if (project.starter === 'lift') rigLift(frame, starter[variant])
+    if (project.starter === 'orbit' && shifts?.ringSize) setRingSize(frame, shifts.ringSize)
   }
   if (editing && project.starter === 'hive') drawing.selected = 'item6'
   return drawing
@@ -816,6 +864,51 @@ function markLinks(root, p) {
       layer.dataset.badge = layer.querySelector('.pr-caption') ? (dest ? '↗' : '') : label
     } else delete layer.dataset.badge
   }
+}
+// Studio pictures remain ordinary HTML buttons for links and games. Their
+// anchors live in the connected group's coordinates, separately for each frame.
+function pinAt(report, group, x, y) {
+  const point = { x: (report.width * x) / 100, y: (report.height * y) / 100 }
+  const local = group ? layoutLayer(report, group).matrix.inverse().transformPoint(point) : point
+  return { group, x: local.x, y: local.y }
+}
+// Read the current path without adding another stop (which would redistribute
+// the existing buttons). A saved fraction follows changes in cable sag, too.
+function pathSampler(layer) {
+  if (!layer?.d) return null
+  const path = document.createElementNS('http://www.w3.org/2000/svg', 'path')
+  path.setAttribute('d', layer.d)
+  const length = path.getTotalLength()
+  return (t) => {
+    const point = path.getPointAtLength(t * length)
+    return layer.matrix ? layer.matrix.transformPoint(point) : point
+  }
+}
+function picturePosition(item, report) {
+  const pin = report && item.pin?.[report.width === 520 ? 'tall' : 'wide']
+  if (!pin) return item
+  const point = pin.path && pathSampler(layoutLayer(report, pin.path))?.(pin.t)
+  const p =
+    point ||
+    (pin.group ? layoutLayer(report, pin.group).matrix.transformPoint({ x: pin.x, y: pin.y }) : pin)
+  // A line can approach the paper edge more closely than a loose picture.
+  // Fit the picture to the available room instead of sliding it off the line.
+  const room = 2 * Math.min(p.x, p.y, report.width - p.x, report.height - p.y)
+  const size = pin.group ? Math.min(item.size, Math.max(4, (100 * room) / report.width)) : item.size
+  const half = Math.min(29, size / 2)
+  const margin = (half * report.width) / report.height
+  return {
+    ...item,
+    size,
+    x: clamp((100 * p.x) / report.width, half, 100 - half),
+    y: clamp((100 * p.y) / report.height, margin, 100 - margin),
+  }
+}
+function followPictures(root, art, report) {
+  art.forEach((a, i) => {
+    const node = root.children[i]
+    if (a.pin && node && !node.matches('.held,.landed')) place(node, picturePosition(a, report))
+  })
 }
 function place(node, item) {
   node.style.width = item.size + '%'
@@ -931,7 +1024,9 @@ function visit(p, starter, startAt) {
         }
       : page
     artwork($('#pieces'), p, visible, null, openPage)
-    endPlay = playBoard(paper, p, visible, openPage)
+    endPlay = playBoard(paper, p, visible, openPage, () =>
+      followPictures($('#pieces'), visible.art, drawing?.report)
+    )
     if (home) {
       function activate(key) {
         const dest = p.pages.find((target) => target.id === p.buttons[key].page)
@@ -943,7 +1038,10 @@ function visit(p, starter, startAt) {
         mode: 'presentation',
         breakpoint: 540,
         activate,
-        change: () => markLinks(root, p),
+        change: (report) => {
+          markLinks(root, p)
+          followPictures($('#pieces'), visible.art, report)
+        },
       })
       $('#choices').replaceChildren(
         ...Array.from(controls(starter), ([key, original]) => {
@@ -1031,7 +1129,7 @@ function dropSites(paper, page, source) {
 }
 
 // Visitor positions live only in this page view. Closing it discards every move.
-function playBoard(paper, project, page, navigate) {
+function playBoard(paper, project, page, navigate, follow) {
   const bar = $('.playBar')
   bar.hidden = !page.art.some((a) => a.play)
   if (bar.hidden) return
@@ -1061,6 +1159,7 @@ function playBoard(paper, project, page, navigate) {
   function restore() {
     if (active) place(active.node, { ...active.item, ...positions[active.index] })
     resetMarks()
+    follow()
     notice.textContent = intro
   }
   function reset() {
@@ -1072,6 +1171,7 @@ function playBoard(paper, project, page, navigate) {
       node.classList.remove('landed')
       if (a.play) node.setAttribute('aria-pressed', 'false')
     })
+    follow()
   }
   function pickUp(node) {
     restore()

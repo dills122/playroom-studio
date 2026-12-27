@@ -48,7 +48,7 @@ function dropSites(paper, page, source) {
 }
 
 // Visitor positions live only in this page view. Closing it discards every move.
-function playBoard(paper, project, page, navigate) {
+function playBoard(paper, project, page, navigate, follow) {
   const bar = $('.playBar')
   bar.hidden = !page.art.some((a) => a.play)
   if (bar.hidden) return
@@ -78,6 +78,7 @@ function playBoard(paper, project, page, navigate) {
   function restore() {
     if (active) place(active.node, { ...active.item, ...positions[active.index] })
     resetMarks()
+    follow()
     notice.textContent = intro
   }
   function reset() {
@@ -89,6 +90,7 @@ function playBoard(paper, project, page, navigate) {
       node.classList.remove('landed')
       if (a.play) node.setAttribute('aria-pressed', 'false')
     })
+    follow()
   }
   function pickUp(node) {
     restore()

@@ -66,6 +66,20 @@ function orbitParts(f, editing) {
   // A translation outside the tilting group keeps the large planet upright.
   f.layers.unshift({ type: 'group', key: 'solar', label: 'Whole orbit', x: 0, y: 0 })
   layoutLayer(f, 'system').parent = 'solar'
+  // Resize the orbit inside its rotating group. Upright buttons keep their
+  // painted size, and the same matrix positions any pictures on the ring.
+  const track = layoutLayer(f, 'orbit')
+  for (const l of f.layers) if (l.parent === 'system') l.parent = 'ring'
+  f.layers.unshift({
+    type: 'group',
+    key: 'ring',
+    parent: 'system',
+    label: 'Orbit',
+    x: track.x,
+    y: track.y,
+    scaleX: 1,
+    scaleY: 1,
+  })
   Object.assign(layoutLayer(f, 'globe'), {
     parent: 'solar',
     interactive: editing,
@@ -191,7 +205,7 @@ function rigLift(f, original) {
     for (const n of i ? [2, 3] : [0, 1]) cable.curve[n] = [curve[n][0] + dx, curve[n][1] + dy]
     post.x = top.x + dx
     post.y = top.y + dy
-    const bottom = f.height - 36 - post.y
+    const bottom = f.height - 36 - post.y - (layoutLayer(f, 'liftRig').dy || 0)
     post.svg =
       '<path d="M0 ' +
       bottom +
@@ -213,14 +227,48 @@ const makeParts = {
   orbit: orbitParts,
   hive: hiveParts,
 }
+// The background remains still. These three starters need a common parent
+// above their individual moving groups so a drag can carry the whole drawing.
+const rigRoots = {
+  gears: ['gearRig', 'All wheels', 'sky'],
+  garden: ['gardenRig', 'Whole garden', 'sky'],
+  lift: ['liftRig', 'Cable and cars', 'valley'],
+}
+function groupDrawing(frame, key) {
+  const root = rigRoots[key]
+  if (!root) return
+  const [id, label, background] = root
+  for (const l of frame.layers)
+    if (!l.parent && l.key !== background && l.type !== 'connector') l.parent = id
+  frame.layers.unshift({ type: 'group', key: id, label, x: frame.width / 2, y: frame.height / 2 })
+}
+const pinGroups = {
+  orbit: { ring: 'Orbit', solar: 'Center planet' },
+  gears: { gearRig: 'All wheels', wheel0: 'Wheel 1', wheel1: 'Wheel 2', wheel2: 'Wheel 3' },
+  lift: { liftRig: 'Cable and cars' },
+  garden: {
+    gardenRig: 'Whole garden',
+    ...Object.fromEntries(Array.from({ length: 7 }, (_, i) => ['bloom' + i, 'Flower ' + (i + 1)])),
+  },
+  tree: { tree: 'Whole tree', branch0: 'Branch 1', branch1: 'Branch 2', branch2: 'Branch 3' },
+  hive: { cluster: 'Whole hive', swarm: 'Cells', trail: 'Dotted trail' },
+}
+function setRingSize(frame, [wide, high]) {
+  const ring = layoutLayer(frame, 'ring'),
+    track = layoutLayer(frame, 'orbit')
+  ring.scaleX = clamp(1 + wide / track.width, 0.45, 1.5)
+  ring.scaleY = clamp(1 + high / track.height, 0.45, 1.5)
+}
 function drawingParts(project, drawing, editing, starter) {
   for (const variant of ['wide', 'tall']) {
     const frame = drawing[variant]
     makeParts[project.starter](frame, editing)
+    groupDrawing(frame, project.starter)
     const shifts = project.layout?.[variant]
     if (shifts)
       for (const l of frame.layers) if (Object.hasOwn(shifts, l.key)) translateLayer(l, shifts[l.key])
     if (project.starter === 'lift') rigLift(frame, starter[variant])
+    if (project.starter === 'orbit' && shifts?.ringSize) setRingSize(frame, shifts.ringSize)
   }
   if (editing && project.starter === 'hive') drawing.selected = 'item6'
   return drawing

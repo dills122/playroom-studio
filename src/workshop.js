@@ -18,21 +18,31 @@ const workSize = (a, axis) => (a[axis] || 0) + (a[axis === 'x' ? 'dx' : 'dy'] ||
 // Match the CSS size cap and edge clamping in place().
 function pictureObstacles(frame, art) {
   const handles = frame.layers.filter((l) => l.type === 'art' && l.interactive).map((l) => l.key)
-  return art.flatMap((a, i) => {
-    if (!a.page && !a.play && !art.some((other) => a.id && other.target === 'art:' + a.id)) return []
-    const width = (Math.min(a.size, 58) * frame.width) / 100
-    return [
-      {
-        key: 'picture' + (i + 1),
-        x: (frame.width * a.x) / 100,
-        y: clamp((frame.height * a.y) / 100, width / 2, frame.height - width / 2),
-        width,
-        height: width,
-        radius: 0,
-        allowOverlap: handles,
-      },
-    ]
-  })
+  const variant = frame.width === 520 ? 'tall' : 'wide'
+  function obstacles(report) {
+    return art.flatMap((a, i) => {
+      if (!a.page && !a.play && !art.some((other) => a.id && other.target === 'art:' + a.id)) return []
+      const pin = a.pin?.[variant]
+      const pos = report ? picturePosition(a, report) : a
+      const width = (Math.min(pos.size, 58) * frame.width) / 100
+      return [
+        {
+          key: 'picture' + (i + 1),
+          x: (frame.width * pos.x) / 100,
+          y: clamp((frame.height * pos.y) / 100, width / 2, frame.height - width / 2),
+          ...(pin && !report
+            ? { x: pin.x, y: pin.y, parent: pin.group || undefined, upright: true }
+            : {}),
+          width,
+          height: width,
+          radius: 0,
+          allowOverlap: handles,
+        },
+      ]
+    })
+  }
+  if (art.some((a) => a.pin?.[variant]?.path)) return (f, v) => obstacles(Playroom.resolveConnected(f, v))
+  return obstacles()
 }
 function gardenConstraint(frame, control, obstacles) {
   if (control.edit.petal != null) {
@@ -55,16 +65,19 @@ function gardenConstraint(frame, control, obstacles) {
       return [Math.cos(angle) * radius - x, Math.sin(angle) * radius - y]
     }
   }
+  const rig = layoutLayer(frame, 'gardenRig'),
+    ox = rig.dx || 0,
+    oy = rig.dy || 0
   const pot = layoutLayer(frame, 'pot'),
-    px = workSize(pot, 'x'),
-    py = workSize(pot, 'y')
+    px = workSize(pot, 'x') + ox,
+    py = workSize(pot, 'y') + oy
   const heads = frame.layers
-    .filter((l) => l.type === 'group')
+    .filter((l) => l.key.startsWith('bloom'))
     .map((l) => ({
       key: l.key,
-      x: workSize(l, 'x'),
-      y0: l.y + l.bind.dy[0],
-      y1: l.y + l.bind.dy[1],
+      x: workSize(l, 'x') + ox,
+      y0: l.y + l.bind.dy[0] + oy,
+      y1: l.y + l.bind.dy[1] + oy,
     }))
   if (control.key === 'pot') {
     const top = Math.max(...heads.map((h) => Math.max(h.y0, h.y1))) + 128
@@ -83,11 +96,15 @@ function gardenConstraint(frame, control, obstacles) {
     if (x < 64 || x > frame.width - 64 || Math.min(start, end) < 64 || Math.max(start, end) > py - 128)
       return false
     for (const a of obstacles) {
-      const xGap = Math.max(0, Math.abs(x - a.x) - a.width / 2)
+      if (a.parent === flower.key) continue
+      const group = a.parent && layoutLayer(frame, a.parent)
+      const ax = a.x + (group?.dx || 0) + (group && group !== rig ? ox : 0)
+      const ay = a.y + (group?.dy || 0) + (group && group !== rig ? oy : 0)
+      const xGap = Math.max(0, Math.abs(x - ax) - a.width / 2)
       const yGap = Math.max(
         0,
-        Math.min(start, end) - a.y - a.height / 2,
-        a.y - a.height / 2 - Math.max(start, end)
+        Math.min(start, end) - ay - a.height / 2,
+        ay - a.height / 2 - Math.max(start, end)
       )
       if (xGap ** 2 + yGap ** 2 < 57 ** 2) return false
     }
@@ -134,10 +151,21 @@ function safeSlide(fits) {
 
 // Ask the connected engine about the current pose and both ends during
 // a drag. Check intermediate poses at release, including fast throws.
-function partConstraint(frame, original, source, resolved, value, obstacles) {
+function partConstraint(frame, original, source, resolved, value, obstacles, resize) {
   const baseline = structuredClone(frame)
   const slot = frame.layers.indexOf(source)
-  const problems = (f, v) => Playroom.resolveConnected(f, v, null, 1, obstacles).issues
+  // A petal's editing grip is smaller than the flower link in the saved site.
+  // Leave room for the full link when moving the entire garden.
+  function targets(f) {
+    if (source.key !== 'gardenRig') return f
+    return {
+      ...f,
+      layers: f.layers
+        .filter((l) => l.edit?.petal == null)
+        .map((l) => (l.type === 'control' ? { ...l, width: 114, height: 114 } : l)),
+    }
+  }
+  const problems = (f, v) => Playroom.resolveConnected(targets(f), v, null, 1, obstacles).issues
   const usable = (issue) => issue.code !== 'under-44px'
   const known = new Map()
   const collision = (issue, v) => {
@@ -151,16 +179,18 @@ function partConstraint(frame, original, source, resolved, value, obstacles) {
   let first = value
   const candidate = { ...frame, layers: structuredClone(frame.layers) }
   const tower = source.key.startsWith('tower')
-  const cog = source.key.startsWith('wheel') && layoutLayer(frame, 'cog' + source.key.slice(-1))
   function fits(x, y) {
-    const proposed = Playroom.moveLayer(source, resolved, x, y)
-    if (cog) {
-      const cx = workSize(proposed, 'x'),
-        cy = workSize(proposed, 'y'),
-        r = cog.width / 2
-      if (cx < r || cy < r || cx > frame.width - r || cy > frame.height - r) return false
+    if (resize) resize(candidate, x, y)
+    else candidate.layers[slot] = Playroom.moveLayer(source, resolved, x, y)
+    const rig = layoutLayer(candidate, 'gearRig')
+    if (rig) {
+      for (const wheel of candidate.layers.filter((l) => l.key.startsWith('wheel'))) {
+        const cx = workSize(wheel, 'x') + (rig.dx || 0),
+          cy = workSize(wheel, 'y') + (rig.dy || 0)
+        const r = layoutLayer(candidate, 'cog' + wheel.key.slice(-1)).width / 2
+        if (cx < r || cy < r || cx > frame.width - r || cy > frame.height - r) return false
+      }
     }
-    candidate.layers[slot] = proposed
     if (tower) rigLift(candidate, original)
     if (problems(candidate, first).some((i) => collision(i, first))) return false
     for (const v of poses)
@@ -173,7 +203,7 @@ function partConstraint(frame, original, source, resolved, value, obstacles) {
   const slide = safeSlide(fits)
   const constrain = (x, y) => slide(x, y)
   constrain.check = () => {
-    const bad = Playroom.inspectRange(frame, { obstacles }).issues.find(
+    const bad = Playroom.inspectRange(targets(frame), { obstacles }).issues.find(
       (i) => usable(i) && i.values.some((v) => collision(i, v))
     )
     if (!bad) return null
@@ -197,8 +227,18 @@ function moveParts(project, starter, onApply) {
     buttons: project.buttons,
     value: project.value,
     layout: project.layout || { wide: {}, tall: {} },
+    pins: project.pages[0].art.map((a) => a.pin || null),
   }
-  const art = project.pages[0].art
+  const art = project.pages[0].art.map((a) => ({ ...a }))
+  const wires = $('#wireCanvas'),
+    picture = $('#wirePicture'),
+    parent = $('#wireParent'),
+    overlay = $('#workOverlay')
+  const names = pinGroups[project.starter]
+  let wire = false,
+    plan,
+    previousPart,
+    previousWire
   const history = [],
     again = []
   let draft = structuredClone(initial),
@@ -212,7 +252,14 @@ function moveParts(project, starter, onApply) {
   const variant = () => size.value
   const frame = () => drawing[variant()]
   const report = () => model.report
-  const selected = () => report().controls.find((l) => l.key === active)
+  const selected = () => (wire ? plan.parts : report().controls).find((l) => l.key === active)
+  function display() {
+    art.forEach((a, i) => place(overlay.children[i], picturePosition(a, report())))
+    if (!wire) return
+    plan = wirePlan(project.starter, report())
+    paintWires(wires, plan, report(), active, art, picture.selectedIndex, variant())
+    parent.value = art[picture.selectedIndex]?.pin?.[variant()]?.group || ''
+  }
   const info = (text, warn = false) => {
     $('#workResult').textContent = text
     $('#workResult').toggleAttribute('data-warn', warn)
@@ -220,12 +267,20 @@ function moveParts(project, starter, onApply) {
   const picker = (key) => {
     active = key
     part.value = key
+    if (wire) display()
     for (const layer of board.querySelectorAll('[data-layer]'))
-      layer.toggleAttribute('data-chosen', layer.dataset.layer === key)
+      layer.toggleAttribute('data-chosen', !wire && layer.dataset.layer === key)
   }
   function status() {
     $('#workUndo').disabled = !history.length
     $('#workRedo').disabled = !again.length
+    if (wire && art.length) {
+      info(
+        (selected()?.edit?.name || selected()?.label) +
+          ' · Drag a picture’s badge onto a line to attach it.'
+      )
+      return
+    }
     info(
       (selected()?.edit?.name || selected()?.label || 'Pick a part') +
         ' · Use the arrows for small moves.'
@@ -234,12 +289,16 @@ function moveParts(project, starter, onApply) {
   function fitView() {
     const ratio = frame().width / frame().height
     const tools = dialog.scrollHeight - view.offsetHeight
-    const room = Math.max(Math.min(330, innerHeight * 0.5), Math.floor(innerHeight * 0.96) - tools - 14)
+    // Keep the bottom handle reachable above the dialog edge on short phones.
+    const available = Math.floor(innerHeight * 0.96) - 14
+    const minimum = Math.min(330, innerHeight * 0.5, Math.max(205, available - view.offsetTop - 8))
+    const room = Math.max(minimum, available - tools)
     view.style.maxWidth = Math.floor(room * ratio) + 4 + 'px'
     view.style.height = zoom ? Math.ceil(view.clientWidth / ratio) + 4 + 'px' : ''
     model.refresh()
   }
   function render() {
+    art.forEach((a, i) => (a.pin = draft.pins[i]))
     drawing = scene({ ...project, ...draft }, starter, null, true)
     dial.value = draft.value
     if (!model) model = Playroom.connected(board, drawing, { variant: variant(), mode: 'presentation' })
@@ -248,8 +307,9 @@ function moveParts(project, starter, onApply) {
     // The part picker is a single keyboard stop for up to 57 drawing targets.
     for (const hit of board.querySelectorAll('.pr-hit')) hit.tabIndex = -1
     markLinks(board, project)
-    const list = report().controls
-    if (project.starter === 'garden') {
+    display()
+    const list = wire ? plan.parts : report().controls
+    if (!wire && project.starter === 'garden') {
       const flowers = list.filter((l) => l.type === 'control')
       const groups = flowers.map((l) => {
         const group = document.createElement('optgroup')
@@ -263,7 +323,11 @@ function moveParts(project, starter, onApply) {
       part.replaceChildren(...groups, new Option('Planter', 'pot'))
     } else part.replaceChildren(...list.map((l) => new Option(l.edit?.name || l.label, l.key)))
     picker(
-      list.some((l) => l.key === active) ? active : list.find((l) => l.edit?.move)?.key || list[0].key
+      list.some((l) => l.key === active)
+        ? active
+        : wire
+        ? list[0].key
+        : list.find((l) => l.edit?.move)?.key || list[0].key
     )
     status()
   }
@@ -298,15 +362,21 @@ function moveParts(project, starter, onApply) {
   }
   function startMove() {
     const hit = selected(),
-      id = hit.edit?.move || hit.key
+      id = hit.axis ? 'ring' : hit.edit?.move || hit.key
     const layer = layoutLayer(frame(), id),
       resolved = layoutLayer(report(), id)
     const obstacles = pictureObstacles(frame(), art)
+    const base = draft.layout[variant()].ringSize || [0, 0]
+    const resize = hit.axis ? (f, x, y) => setRingSize(f, [base[0] + x, base[1] + y]) : null
     const constrain =
-      project.starter === 'garden'
-        ? gardenConstraint(frame(), hit, obstacles)
-        : partConstraint(frame(), starter[variant()], layer, resolved, draft.value, obstacles)
-    return { id, hit, layer, resolved, constrain, delta: [0, 0] }
+      project.starter === 'garden' && id !== 'gardenRig'
+        ? gardenConstraint(
+            frame(),
+            hit,
+            typeof obstacles === 'function' ? obstacles(frame(), draft.value) : obstacles
+          )
+        : partConstraint(frame(), starter[variant()], layer, resolved, draft.value, obstacles, resize)
+    return { id: resize ? 'ringSize' : id, hit, layer, resolved, constrain, resize, delta: [0, 0] }
   }
   function move(start, dx, dy, constrain = start.constrain) {
     const snap = grid.checked
@@ -328,12 +398,18 @@ function moveParts(project, starter, onApply) {
       )
     else
       info((start.hit.edit?.name || start.hit.label) + ' · ' + (snap ? 'Snapping on' : 'Moving freely'))
-    const shifted = Playroom.moveLayer(start.layer, start.resolved, x, y)
-    const shift = (l, k) => l.bind?.[k]?.[0] ?? l[k] ?? 0
-    start.delta = ['dx', 'dy'].map((k) => shift(shifted, k) - shift(start.layer, k))
-    frame().layers[frame().layers.indexOf(layoutLayer(frame(), start.id))] = shifted
+    if (start.resize) {
+      start.resize(frame(), x, y)
+      start.delta = [x, y]
+    } else {
+      const shifted = Playroom.moveLayer(start.layer, start.resolved, x, y)
+      const shift = (l, k) => l.bind?.[k]?.[0] ?? l[k] ?? 0
+      start.delta = ['dx', 'dy'].map((k) => shift(shifted, k) - shift(start.layer, k))
+      frame().layers[frame().layers.indexOf(layoutLayer(frame(), start.id))] = shifted
+    }
     if (project.starter === 'lift') rigLift(frame(), starter[variant()])
     model.update(drawing, variant())
+    display()
   }
   function settle(start) {
     let trimmed = false
@@ -403,7 +479,14 @@ function moveParts(project, starter, onApply) {
     if (!gesture?.started) return
     const { p, q } = gesture
     if (gesture.last?.x === q.x && gesture.last?.y === q.y) return
-    move(gesture.start, q.x - p.x, q.y - p.y)
+    const { start } = gesture
+    const dx = q.x - p.x,
+      dy = q.y - p.y
+    if (start.pin != null) movePin(start, dx, dy)
+    else if (start.resize) {
+      const local = start.resolved.space.inverse().transformPoint({ x: dx, y: dy, w: 0 })
+      move(start, start.hit.axis === 'x' ? local.x * 2 : 0, start.hit.axis === 'y' ? local.y * 2 : 0)
+    } else move(start, dx, dy)
     gesture.last = q
   }
   function finish(cancel = false) {
@@ -416,6 +499,7 @@ function moveParts(project, starter, onApply) {
     if (board.hasPointerCapture(last.id)) board.releasePointerCapture(last.id)
     if (!last.started) return
     if (cancel) render()
+    else if (last.start.pin != null) savePin(last.start.pin, last.start.next)
     else settle(last.start)
     board.removeAttribute('data-edge')
   }
@@ -424,7 +508,9 @@ function moveParts(project, starter, onApply) {
     const m = startMove(),
       [x, y] = workMoves[i]
     const amount = grid.checked ? 10 : m.hit.edit?.petal != null ? 3 : 6
-    move(m, x * amount, y * amount)
+    if (m.resize)
+      move(m, m.hit.axis === 'x' ? (x || y) * amount : 0, m.hit.axis === 'y' ? (y || x) * amount : 0)
+    else move(m, x * amount, y * amount)
     settle(m)
     board.removeAttribute('data-edge')
   }
@@ -464,19 +550,88 @@ function moveParts(project, starter, onApply) {
           (report().issues.some((i) => i.code === 'under-44px') ? ' Try 2× Zoom for small parts.' : '')
       )
   }
+  function savePin(i, pin) {
+    const next = structuredClone(draft)
+    next.pins[i] = { ...next.pins[i], [variant()]: pin }
+    commit(next)
+    info(
+      pin.group
+        ? 'Attached to ' + names[pin.group] + '. Drag the frame to try it.'
+        : 'Loose on the page. It stays here when the frame moves.'
+    )
+  }
+  function movePin(start, dx, dy) {
+    const i = start.pin,
+      a = art[i]
+    const x = clamp(start.pos.x + (dx * 100) / frame().width, a.size / 2, 100 - a.size / 2)
+    const edge = (Math.min(29, a.size / 2) * frame().width) / frame().height
+    const y = clamp(start.pos.y + (dy * 100) / frame().height, edge, 100 - edge)
+    start.next = wireDrop(
+      wires,
+      plan,
+      report(),
+      gesture.q,
+      { x: (x * frame().width) / 100, y: (y * frame().height) / 100 },
+      names
+    )
+    const group = start.next.group
+    art[i].pin = { ...draft.pins[i], [variant()]: start.next }
+    display()
+    info(
+      group
+        ? 'Release to attach to ' + names[group] + '.'
+        : 'Move the picture over a line or handle to attach it.'
+    )
+  }
+  function setMode(on) {
+    finish(true)
+    if (wire) previousWire = active
+    else previousPart = active
+    wire = on
+    active = wire ? previousWire : previousPart
+    dialog.toggleAttribute('data-wires', wire)
+    $('#partsMode').setAttribute('aria-pressed', !wire)
+    $('#wiresMode').setAttribute('aria-pressed', wire)
+    $('#workGuide').textContent = (wire ? wireHints : partHints)[project.starter]
+    $('#wirePins').hidden = !wire || !art.length
+    board.setAttribute(
+      'aria-label',
+      wire ? 'Move the wireframe with arrow keys' : 'Move the selected part with arrow keys'
+    )
+    if (!wire) wires.replaceChildren()
+    render()
+    centerView()
+  }
   dialog.dataset.theme = project.theme
   dialog.dataset.starter = project.starter
   $('#workTitle').textContent = starter.title
-  $('#workGuide').textContent =
-    partHints[project.starter] || 'Drag a part. Check both layouts before you finish.'
   $('#workMotion').textContent = starter.parameter
   size.value = innerWidth < 650 ? 'tall' : 'wide'
   grid.checked = !!project.pages[0].grid
-  artwork($('#workOverlay'), project, project.pages[0])
-  $('#workOverlay').inert = true
+  artwork(overlay, project, project.pages[0])
+  overlay.inert = true
+  picture.replaceChildren(...art.map((a, i) => new Option(pieceName(a, i), i)))
+  parent.replaceChildren(
+    new Option('Nothing · loose', ''),
+    ...Object.entries(names).map(([k, name]) => new Option(name, k))
+  )
+  if (project.starter === 'garden') {
+    for (const [k, b] of Object.entries(project.buttons)) {
+      const option = parent.querySelector('[value="bloom' + k.slice(4) + '"]')
+      if (option) option.textContent = labelFor(project, k, controls(starter).get(k)) + ' flower'
+    }
+  }
   dialog.showModal()
-  render()
+  setMode(false)
   resetZoom()
+  listen($('#wiresMode'), 'click', () => setMode(true))
+  listen($('#partsMode'), 'click', () => setMode(false))
+  listen(picture, 'change', display)
+  listen(parent, 'change', () => {
+    const i = picture.selectedIndex
+    const pos = picturePosition(art[i], report())
+    savePin(i, pinAt(report(), parent.value, pos.x, pos.y))
+  })
   listen(size, 'change', () => {
     finish(true)
     render()
@@ -495,6 +650,7 @@ function moveParts(project, starter, onApply) {
     draft.value = dial.valueAsNumber
     drawing.value = draft.value
     model.set(draft.value)
+    display()
   })
   listen(dial, 'change', () => {
     tuning = false
@@ -512,20 +668,27 @@ function moveParts(project, starter, onApply) {
   listen($('#useLayout'), 'click', () => {
     finish(false)
     dialog.close()
-    if (JSON.stringify(draft) !== JSON.stringify(initial)) onApply(draft)
+    const { pins, ...changes } = draft
+    if (JSON.stringify(draft) !== JSON.stringify(initial)) onApply(changes, pins)
   })
   for (const [i, b] of [...$('#workArrows').children].entries()) listen(b, 'click', () => nudge(i))
-  listen(board, 'pointerdown', (e) => {
+  listen($('#workSheet'), 'pointerdown', (e) => {
     if (e.button || gesture || !e.isPrimary) return
-    const p = point(e),
-      key = nearest(e, p)
+    const p = point(e)
+    const pin = wire ? e.target.closest('[data-pin]')?.dataset.pin : undefined
+    const key = wire
+      ? e.target.closest('[data-wire]')?.dataset.wire ||
+        (pin != null ? active : !zoom && plan.parts[0].key)
+      : nearest(e, p)
     if (!key) return
     e.preventDefault()
     board.focus({ preventScroll: true })
     board.setPointerCapture(e.pointerId)
+    if (pin != null) picture.selectedIndex = Number(pin)
     picker(key)
     status()
-    gesture = { id: e.pointerId, p, q: p, x: e.clientX, y: e.clientY }
+    if (pin != null) info('Drag this badge onto a line, or choose what the picture moves with.')
+    gesture = { id: e.pointerId, p, q: p, x: e.clientX, y: e.clientY, pin }
   })
   listen(board, 'pointermove', (e) => {
     if (!gesture || gesture.id !== e.pointerId) return
@@ -533,7 +696,10 @@ function moveParts(project, starter, onApply) {
       if (Math.hypot(e.clientX - gesture.x, e.clientY - gesture.y) < (e.pointerType === 'touch' ? 5 : 3))
         return
       gesture.started = true
-      gesture.start = startMove()
+      gesture.start =
+        gesture.pin == null
+          ? startMove()
+          : { pin: Number(gesture.pin), pos: picturePosition(art[gesture.pin], report()) }
       board.classList.add('grabbing')
     }
     gesture.q = point(e)
@@ -552,6 +718,7 @@ function moveParts(project, starter, onApply) {
   listen(window, 'resize', () => {
     finish(true)
     fitView()
+    display()
   })
   listen(board, 'focusin', (e) => {
     if (e.target.dataset.key) {

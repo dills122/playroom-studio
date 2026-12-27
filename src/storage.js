@@ -64,6 +64,27 @@ function validate(p) {
     ids.add(page.id)
     const pieceIds = new Set()
     for (const item of page.art) {
+      if (item.pin !== undefined) {
+        check(page.id === 'home' && item.pin && typeof item.pin === 'object' && !Array.isArray(item.pin))
+        for (const [v, pin] of Object.entries(item.pin)) {
+          check(
+            ['wide', 'tall'].includes(v) &&
+              pin &&
+              typeof pin.group === 'string' &&
+              (pin.group === '' || Object.hasOwn(pinGroups[p.starter], pin.group)) &&
+              within(pin.x, -5000, 5000) &&
+              within(pin.y, -5000, 5000)
+          )
+          if (pin.path !== undefined)
+            check(
+              pin.group &&
+                within(pin.t, 0, 1) &&
+                PlayroomStarters[p.starter][v].layers.some(
+                  (l) => l.key === pin.path && ['track', 'connector'].includes(l.type)
+                )
+            )
+        }
+      }
       check(
         within(item.size, 10, 66) &&
           within(item.x, 0, 100) &&
