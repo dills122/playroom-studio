@@ -436,10 +436,10 @@ select {
 }
 #selectedName,
 #linkShortcut,
-#nearby {
+#nearbyChoice {
   display: none;
 }
-#artLink {
+#artLinkChoice {
   margin-bottom: 8px;
 }
 @media (max-width: 850px) {
@@ -462,11 +462,11 @@ select {
     overflow-wrap: anywhere;
   }
   #linkShortcut,
-  #nearby {
-    display: inline-block;
+  #nearbyChoice {
+    display: inline-flex;
     margin-top: 10px;
   }
-  #nearby {
+  #nearbyChoice {
     max-width: 300px;
   }
   #sizeControl:not([hidden]) {

@@ -1,3 +1,4 @@
+import { choose } from './choose.mjs'
 // Reproduce the issues from the guided Studio walkthroughs in isolated profiles.
 import assert from 'node:assert/strict'
 import { createRequire } from 'node:module'
@@ -113,7 +114,7 @@ async function touch(width, height) {
   const stamp = p.locator('#pieces .piece').first()
   const pos = await visible(p, stamp)
   await visible(p, p.locator('#arrows'))
-  await tap('[aria-label="Move right"]')
+  await tap('#arrows [aria-label="Move right"]')
   await p.waitForFunction(
     (x) => document.querySelector('#pieces .piece').getBoundingClientRect().x > x + 2,
     pos.x
@@ -131,8 +132,8 @@ async function touch(width, height) {
   await visible(p, stamp)
   await tap('#arrows [aria-label="Move right"]')
   await visible(p, stamp)
-  await visible(p, p.locator('#nearby'))
-  await p.selectOption('#nearby', '+')
+  await visible(p, p.locator('#nearbyChoice'))
+  await choose(p, '#nearby', '+')
   await p.fill('#newName', 'Shop')
   await tap('#newForm .green')
   assert.equal(await p.locator('#pages button').nth(2).textContent(), 'Shop (2)')
@@ -272,7 +273,7 @@ async function collage() {
   await p.click('#edit')
   for (let n = 0; n < 3; n++) await p.click('#remove')
   await p.getByRole('button', { name: 'Add Flower', exact: true }).click()
-  await p.locator('#artLink').press('Control+z')
+  await p.locator('#artLinkChoice').press('Control+z')
   assert.ok(await p.locator('#redo').evaluate((el) => document.activeElement === el))
   await p.close()
 }

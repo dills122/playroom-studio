@@ -1,3 +1,4 @@
+import { choose } from './choose.mjs'
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -43,7 +44,7 @@ async function drag(p, selector, dx, dy, cancel = false) {
 }
 async function check(p) {
   await p.click('#workCheck')
-  assert.match(await p.innerText('#workResult'), /Both layouts fit at all 101 settings/)
+  assert.match(await p.innerText('#workResult'), /Your buttons fit on both screens/)
 }
 async function download(p, id) {
   const [file] = await Promise.all([p.waitForEvent('download'), p.click(id)])
@@ -75,7 +76,7 @@ async function orbit() {
     assert.deepEqual(issues, [])
   }
   for (const size of ['wide', 'tall']) {
-    await p.selectOption('#workSize', size)
+    await choose(p, '#workSize', size)
     const origin = await center(p, picture)
     const before = await center(p, dot('planet0'))
     await drag(p, grip('solar'), -16, 0, true)
@@ -90,7 +91,7 @@ async function orbit() {
       'Planet drifted'
     )
     close(await center(p, dot('globe')), after, 'Center detached')
-    await p.selectOption('#wireParent', '')
+    await choose(p, '#wireParent', '')
     await drag(p, grip('solar'), 12, 0)
     close(await center(p, picture), after, 'Loose art moved')
     await p.click('#workUndo')
@@ -165,7 +166,7 @@ async function others() {
     close(loose, await center(p, picture), key + ' loose piece shifted')
     await check(p)
     await p.click('#workUndo')
-    await p.selectOption('#wireParent', group)
+    await choose(p, '#wireParent', group)
     await drag(p, grip(group), 11, 7)
     assert.ok(dist(loose, await center(p, picture)) > 3, key + ' attached piece stayed put')
     await p.click('#workUndo')

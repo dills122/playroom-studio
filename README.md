@@ -12,28 +12,32 @@ For a consistent local address, run `npm start` with Node.js 22 from the reposit
 
 Pick **Move parts** on a gallery card to get your own copy. You can also start with a plain drawing below, or choose **Move parts** on the Home page of an existing project.
 
+**Move pieces** lets you grab one part. **Move together** shows the lines that hold the drawing together. Switch between them whenever you like. The yellow or blue button shows which one is on.
+
+Try [Burp Buddies](index.html#layout/garden). Under **What do you want to move?** tap the picture, choose **Pip**, then pick the highlighted petal you want. Tap an arrow and try **Undo**. You can also drag the petal directly. In a picture menu, use arrow keys and Enter to choose. **Back** or Escape takes you up one level. The × closes the menu without changing anything.
+
 | Open a starter | Try this | Open a gallery copy |
 | --- | --- | --- |
 | [Planet Play](index.html#parts/orbit) | Tug a small planet. Shift the whole orbit by its center and try **Tilt**. | [Moon Mail](index.html#layout/orbit) |
-| [Sky Lift](index.html#parts/lift) | Pull one tower down and lift a car. Watch the cable and hangers as you change **Sag**. | [The Moon Bun Caper](index.html#layout/lift) |
-| [Clockwork](index.html#parts/gears) | Drag a wheel by its hub, then move one of its small buttons. Try **Turn**. | [The Crumbworks](index.html#layout/gears) |
+| [Sky Lift](index.html#parts/lift) | Pull one tower down and lift a car. Watch the cable and hangers as you change **Bend cable**. | [The Moon Bun Caper](index.html#layout/lift) |
+| [Clockwork](index.html#parts/gears) | Drag a wheel by its hub, then move one of its small buttons. Try **Spin**. | [The Crumbworks](index.html#layout/gears) |
 | [Bloom Box](index.html#parts/garden) | Tug a petal, move the whole flower by its yellow center and slide the planter. Try **Grow**. | [Burp Buddies](index.html#layout/garden) |
-| [Hive Mind](index.html#parts/hive) | Drag the title to shift the hive. Move a cell, the bee or its dotted trail and try **Spacing**. | [The Secret Swarm](index.html#layout/hive) |
-| [Idea Tree](index.html#parts/tree) | Move the tree by the bottom oval. Take a branch by its label or move one leaf. Try **Reach**. | [Reef Revue](index.html#layout/tree) |
+| [Hive Mind](index.html#parts/hive) | Drag the title to shift the hive. Move a cell, the bee or its dotted trail and try **Spread out**. | [The Secret Swarm](index.html#layout/hive) |
+| [Idea Tree](index.html#parts/tree) | Move the tree by the bottom oval. Take a branch by its label or move one leaf. Try **Stretch**. | [Reef Revue](index.html#layout/tree) |
 
-Use **2× Zoom** or choose a part from the list and tap the arrows. With a keyboard, focus the drawing and press an arrow key. **Snap** moves in steps. Petals stay attached to their flowers. The faded pictures show where your game pieces sit.
+Use **Zoom in** to work on a small detail. With a keyboard, focus the drawing and press an arrow key. Turn on **Move in steps** to line things up. Petals stay attached to their flowers. The faded pictures show where your game pieces sit.
 
 ### Move the drawing underneath
 
-1. Open [Moon Mail’s wireframe](index.html#wireframe/orbit) or choose **Move parts → Wireframe** on any illustrated Home page.
-2. Drag the dotted orbit or its yellow handle. The planets and the mail carrier travel with it. Pull a peach diamond to change the orbit’s width or height. Try **Tilt**, then switch to **Parts** to change a single planet.
-3. Add a sticker, picture or words in the main editor. In **Wireframe**, drag its corner badge onto a line. Try following the cable in [Sky Lift](index.html#wireframe/lift) as you change **Sag**. Pictures pinned near an edge can shrink to stay on the line.
-4. To attach something in place, select it below the drawing and choose **Moves with**. Choose **Nothing · loose** to let the drawing move without it. The green check means the picture is attached. **Snap** only controls the step size of a move.
-5. Try **Wide** and **Tall**. Each keeps its own attachments. Finish with **Use layout**, then **Preview**. Visitors can still pick up and play with game pieces. **Reset pieces** returns them to their saved spots.
+1. Open [Moon Mail](index.html#wireframe/orbit) or choose **Move parts → Move together** on any illustrated Home page.
+2. Drag the dotted orbit or its yellow handle. The planets and the mail carrier travel with it. Pull an orange diamond to stretch the ring, or choose **Orbit width** and tap **Wider**. Try **Tilt**, then switch to **Move pieces** to change a single planet.
+3. Add a sticker, picture or words in the main editor. In **Move together**, drag its corner badge onto a line. Try following the cable in [Sky Lift](index.html#wireframe/lift) as you move **Bend cable**. Pictures pinned near an edge can shrink to stay on the line.
+4. To attach something where it sits, choose **My picture** and pick what it **Moves with**. The green check means the picture is attached. Choose **Stay here** to let the drawing move without it. When you copy a picture, the new copy starts unattached.
+5. Try **Wide** and **Tall**. Each keeps its own attachments. Finish with **Done**, then **Preview**. Visitors can still pick up and play with game pieces. **Reset pieces** returns them to their saved spots.
 
 **Wide** and **Tall** keep separate arrangements. Petal shapes carry over to both. **Check fit** checks picture buttons against one another, the frame and linked or playable pieces at every slider setting in both sizes. Decorative artwork and labels can still overlap, so try **Preview** too. The menu of picture buttons includes the extra wide gear button and the four extra tall hive cells.
 
-**Escape** cancels a drag. **Reset** takes you back to the layout you opened. **Cancel** discards this round of changes. **Use layout** saves it to the editor as one undoable change. Apply it before refreshing or leaving the page. A saved project keeps these adjustments and its downloaded website plays them offline.
+**Escape** cancels a drag. **Reset** takes you back to the layout you opened. **Cancel** discards this round of changes. **Done** saves it to the editor as one undoable change. Apply it before refreshing or leaving the page. A saved project keeps these adjustments and its downloaded website plays them offline.
 
 ## Make a game with two pieces
 
@@ -121,6 +125,8 @@ npm test
 [The layout checks](test/workshop.mjs) exercise all six copies in both shapes, including group and child movement, cancelled gestures, slider changes, fit checks, undo, reload, project import, preview links and offline navigation. Run just these with `node test/workshop.mjs` after building. For example, use `BROWSER=webkit STUDIO_URL=http://127.0.0.1:4178/ node test/workshop.mjs` with the local server running.
 
 [The wireframe tests](test/wires.mjs) move all six structures, compare loose and attached pictures, snap stickers to paths and check that Moon Mail still plays after an offline export. Run them with `node test/wires.mjs`.
+
+[The picture menu tests](test/choices.mjs) use the same controls a maker sees. They check Bloom Box flower and petal choices from 320 to 1280 pixels, keyboard focus, Undo, duplicate pictures, page links, play rules and Moon Mail’s attachment and resize controls. Run `node test/choices.mjs` after building or open the [control preview](test/choices.preview.html) to inspect the button states.
 
 To update a gallery project, open its `.playroom` file in Studio, edit it and use **Save project**. Replace the corresponding file in `gallery/`. Update its cover page ID, picture index, description and remix tip in [src/collection.json](src/collection.json) as needed. Rebuild to pack the projects into `gallery/collection.js` for offline loading. The starter shelf only loads this script when you open a remix. The [gallery checks](test/gallery.mjs) exercise all six routes, phone-sized touch input, remix isolation, saving, reopening and an offline export.
 

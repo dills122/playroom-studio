@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playroom Studio picture choices</title>
+<link rel="stylesheet" href="../src/site.css">
+<link rel="stylesheet" href="../src/desk.css">
+<link rel="stylesheet" href="../src/choices.css">
+<style>
+  @font-face {font-family:Fredoka;font-weight:700;src:url(../fonts/fredoka-700.woff2)}
+  @font-face {font-family:Nunito;font-weight:700;src:url(../fonts/nunito-700.woff2)}
+  body {display:grid;place-items:center;padding:16px;background:var(--wash)}
+  main {width:min(100%,440px);min-width:0;padding:20px;display:grid;gap:18px}
+  section {display:grid;grid-template-columns:80px minmax(0,1fr);gap:10px;align-items:center}
+</style>
+<body data-theme="Lagoon">
+<main class="slab">
+  <h1>Picture choices</h1>
+  <template>
+    <section>
+      <strong></strong>
+      <button type="button" class="choose">
+        <span class="choiceIcon" aria-hidden="true">
+          <svg viewBox="0 0 40 40" stroke="currentColor" stroke-width="2.6" fill="none">
+            <circle cx="20" cy="20" r="10" fill="var(--sky)"/>
+            <ellipse cx="20" cy="20" rx="19" ry="6" transform="rotate(-28 20 20)"/>
+            <circle cx="32" cy="9" r="4" fill="var(--gold)"/>
+          </svg>
+        </span>
+        <span class="choiceName">Orbit</span>
+      </button>
+    </section>
+  </template>
+</main>
+<script>
+  for (const state of ['Default','Hover','Focus','Active','Disabled','Loading','Error','Success']) {
+    const row = document.querySelector('template').content.cloneNode(true)
+    row.querySelector('strong').textContent = state
+    const button = row.querySelector('button')
+    const label = row.querySelector('.choiceName')
+    button.classList.add('is-' + state.toLowerCase())
+    button.disabled = state === 'Disabled'
+    if (state === 'Loading') {
+      button.setAttribute('aria-busy', 'true')
+      label.textContent = 'Finding pictures…'
+    }
+    if (state === 'Error') {
+      button.setAttribute('aria-invalid', 'true')
+      label.textContent = 'Pick again'
+    }
+    if (state === 'Success') button.dataset.state = 'success'
+    document.querySelector('main').append(row)
+  }
+</script>
+</body>
+</html>

@@ -1,3 +1,4 @@
+import { choose } from './choose.mjs'
 import assert from 'node:assert/strict'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { createRequire } from 'node:module'
@@ -47,7 +48,7 @@ const delta = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 async function check(p) {
   await p.click('#workCheck')
   const result = await p.innerText('#workResult')
-  assert.match(result, /Both layouts fit at all 101 settings/)
+  assert.match(result, /Your buttons fit on both screens/)
 }
 async function download(p, id) {
   const [file] = await Promise.all([p.waitForEvent('download'), p.click(id)])
@@ -85,7 +86,7 @@ async function journey(key, [handle, follower, dx, dy, detail, mx, my]) {
   await audit(p, key)
   await check(p)
   for (const size of ['wide', 'tall']) {
-    await p.selectOption('#workSize', size)
+    await choose(p, '#workSize', size)
     const first = await at(p, handle),
       other = await at(p, follower)
     await drag(p, handle, dx, dy, true)
@@ -112,7 +113,7 @@ async function journey(key, [handle, follower, dx, dy, detail, mx, my]) {
     assert.equal(await p.inputValue('#workDial'), '100')
     await p.click('#workRedo')
     assert.equal(await p.inputValue('#workDial'), '0')
-    await p.selectOption('#workPart', handle)
+    await choose(p, '#workPart', handle)
     await p.locator('#workBoard').press('ArrowDown')
     assert.equal(await p.isEnabled('#workUndo'), true)
     await check(p)

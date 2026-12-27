@@ -1,3 +1,4 @@
+import { choose } from './choose.mjs'
 import { strict as assert } from 'node:assert'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -151,7 +152,7 @@ async function run() {
     await p.locator('#pages button').first().click()
     if (i % 2) {
       await at(key).click()
-      await p.selectOption('#go', { label: 'My drawings' })
+      await choose(p, '#go', { label: 'My drawings' })
     }
     await p.click('#preview')
     await wide(preview)

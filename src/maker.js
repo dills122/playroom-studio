@@ -137,6 +137,7 @@ function loadRule() {
     options.push([value, label])
     const pick = button('', () => {
       $('#target').value = value
+      updateChoice($('#target'))
       showRuleOptions()
     })
     pick.value = value
@@ -278,6 +279,7 @@ function setupMaker() {
   $('#duplicate').onclick = () => {
     const copy = { ...item() }
     delete copy.id
+    delete copy.pin
     addArt(copy)
   }
   $('#front').onclick = () => {

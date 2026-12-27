@@ -1,7 +1,7 @@
 // The guides come from Connected's resolved paths and matrices. They are
 // editor-only. No extra stops are added to a track by attaching a picture.
 const wireHints = {
-  orbit: 'Drag the orbit to move everything on it. Pull a diamond to stretch the ring.',
+  orbit: 'Drag the dotted ring to move the planets together. Pull an orange diamond to stretch it.',
   lift: 'Drag the cable to move the whole lift. Pull either end to change its slope.',
   gears: 'Drag a circle to move one wheel. Drag the middle handle to move all three.',
   tree: 'Drag a branch to move its leaves. Grab the trunk to move the tree.',

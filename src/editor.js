@@ -205,6 +205,7 @@ function input(id, change) {
 function fill(select, pairs, value) {
   select.replaceChildren(...pairs.map(([id, label]) => new Option(label, id)))
   select.value = value
+  updateChoice(select)
 }
 function pageTabs() {
   const links = project.pages.map((target) => {
@@ -238,7 +239,7 @@ function turn(id, state = {}) {
   $('#grid').checked = $('#paper').classList.toggle('gridOn', !!page().grid)
   $('#dial').value = project.value
   $('output').value = project.value
-  $('#drive label').textContent = starter().parameter
+  $('#drive label').textContent = motionNames[project.starter]
   $('#hint').textContent = hasDrawing()
     ? 'Drag a ' + scenes[project.starter][2] + ' to move it. Add a sticker and try Play rules.'
     : 'Drag pieces into place. Use Play rules to let visitors move them.'
@@ -521,7 +522,11 @@ input('size', (el) => {
   item().size = el.valueAsNumber
   moveArt(item().x, item().y, true)
 })
-input('description', (el) => (item().alt = el.value))
+input('description', (el) => {
+  item().alt = el.value
+  $('#piece').options[artIndex].textContent = pieceName(item(), artIndex)
+  updateChoice($('#piece'))
+})
 $('#removePage').onclick = () => {
   if (home()) return
   begin()
@@ -877,6 +882,7 @@ async function openRemixLink() {
   if (location.hash !== '#remix-garden' && !match && !blank) return
   history.replaceState(null, '', location.href.split('#')[0])
   if (!$('#shelf').hidden || (await canLeave())) {
+    $('#choicesDialog').close()
     $('dialog[open]')?.close()
     $('iframe').removeAttribute('srcdoc')
     if (blank) return start('orbit', true)

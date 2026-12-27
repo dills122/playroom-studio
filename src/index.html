@@ -7,6 +7,7 @@
 <style id="runtime">@@runtime@@</style>
 <link rel="stylesheet" href="src/desk.css">
 <link rel="stylesheet" href="src/workshop.css">
+<link rel="stylesheet" href="src/choices.css">
 <script id="engine">@@engine@@</script>
 <script id="common">@@common@@</script>
 <script type="text/plain" id="notices">@@notices@@</script>
@@ -99,6 +100,14 @@
 </main>
 
 @@workshop@@
+<dialog id="choicesDialog" aria-labelledby="choiceTitle">
+ <div class="choiceHead">
+  <button id="choiceBack" hidden>‹ Back</button>
+  <h2 id="choiceTitle">Choose</h2>
+  <button id="choiceClose" aria-label="Close without changing" title="Close">×</button>
+ </div>
+ <div id="choiceList"></div>
+</dialog>
 <dialog id="firstRule" aria-labelledby="firstTitle">
  <h2 id="firstTitle">Give a piece a job</h2>
  <div id="catDemo" aria-hidden="true"></div>
@@ -163,6 +172,7 @@
 </section>
 <input type="file" hidden id="import" accept=".playroom"><input type="file" hidden id="photo" accept="image/png,image/jpeg,image/webp">
 <script src="src/storage.js"></script>
+<script src="src/choices.js"></script>
 <script src="src/wires.js"></script>
 <script src="src/workshop.js"></script>
 <script src="src/maker.js"></script>

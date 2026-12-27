@@ -2,37 +2,57 @@
   <div class="workTop">
     <button id="cancelLayout">Cancel</button>
     <h2 id="workTitle">Move parts</h2>
-    <div id="workMode" role="group" aria-label="Editing layer">
-      <button id="partsMode" aria-pressed="true">Parts</button>
-      <button id="wiresMode" aria-pressed="false"><svg width="22" height="18" viewBox="0 0 24 20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 16Q5 1 21 4"/><path fill="white" d="M1 13h5v5H1zM18 1h5v5h-5zM7 4h5v5H7z"/></svg>Wireframe</button>
+    <div id="workMode" role="group" aria-label="What do you want to move?">
+      <button id="partsMode" aria-pressed="true"><svg viewBox="0 0 26 24" aria-hidden="true"><path fill="var(--coral)" d="M9 2l2.7 5.5 6 1-4.4 4.4 1 6-5.3-3-5.3 3 1-6-4-4.4 5.8-1z"/><path fill="var(--white)" d="M15 11l9 5-4 1 2 5-3 1-2-5-3 2z"/></svg>Move pieces</button>
+      <button id="wiresMode" aria-pressed="false"><svg viewBox="0 0 26 24" aria-hidden="true"><path d="M5 6L21 9 10 19Z" fill="none"/><circle cx="5" cy="6" r="4" fill="var(--gold)"/><circle cx="21" cy="9" r="4" fill="var(--coral)"/><circle cx="10" cy="19" r="4" fill="var(--mint)"/></svg>Move together</button>
     </div>
-    <button id="useLayout" class="green">Use layout</button>
+    <button id="useLayout" class="green">✓ Done</button>
   </div>
   <p id="workGuide"></p>
-  <div class="workRow">
-    <label class="motion"><span id="workMotion"></span><input id="workDial" type="range" min="0" max="100"></label>
-    <select id="workSize" aria-label="Layout to edit"><option value="wide">Wide</option><option value="tall">Tall</option></select>
-    <button id="zoom" aria-pressed="false" title="Make small details easier to grab">2× Zoom</button>
-    <label><input type="checkbox" id="workGrid"> Snap</label>
-    <button id="workUndo">Undo</button><button id="workRedo">Redo</button>
-  </div>
-  <div id="workView"><div id="workSheet">
-    <div id="workBoard" tabindex="0" role="group" aria-label="Move the selected part with arrow keys"></div>
-    <div id="workOverlay" aria-hidden="true"></div>
-    <svg id="wireCanvas" aria-hidden="true"></svg>
-  </div></div>
-  <div class="workRow">
-    <select id="workPart" aria-label="Part to move"></select>
-    <div id="workArrows">
-      <button aria-label="Nudge left">←</button><button aria-label="Nudge up">↑</button>
-      <button aria-label="Nudge down">↓</button><button aria-label="Nudge right">→</button>
+  <div class="workBody">
+    <section class="workDrawing" aria-label="Try your drawing">
+      <div class="workTools">
+        <div class="workHistory">
+          <button id="workUndo" aria-label="Undo" title="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4L3 10l6 6M4 10h11a6 6 0 0 1 0 12h-3"/></svg><span>Undo</span></button>
+          <button id="workRedo" aria-label="Redo" title="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l6 6-6 6M20 10H9a6 6 0 0 0 0 12h3"/></svg><span>Redo</span></button>
+        </div>
+        <div class="screenChoice" role="group" aria-label="Screen to change">
+          <select id="workSize" hidden><option value="wide">Wide</option><option value="tall">Tall</option></select>
+          <button data-screen="wide" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1.5" y="3" width="21" height="14" rx="2"/><path d="M12 17v4m-6 0h12"/></svg>Wide</button>
+          <button data-screen="tall" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="1.5" width="14" height="21" rx="3"/><path d="M11 19h2"/></svg>Tall</button>
+        </div>
+        <button id="zoom" aria-pressed="false" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M16 16l6 6M6 10h8"/><path class="plus" d="M10 6v8"/></svg><span>Zoom in</span></button>
+      </div>
+      <div id="workView"><div id="workSheet">
+        <div id="workBoard" tabindex="0" role="group" aria-label="Move the selected part with arrow keys"></div>
+        <div id="workOverlay" aria-hidden="true"></div>
+        <svg id="wireCanvas" aria-hidden="true"></svg>
+      </div></div>
+      <div class="workMotionRow">
+        <label class="motion"><span id="workMotion"></span><input id="workDial" type="range" min="0" max="100"></label>
+        <label title="Line things up as you drag"><input type="checkbox" id="workGrid"> Move in steps</label>
+      </div>
+    </section>
+    <div class="workControls">
+      <div class="moveControls">
+        <label for="workPart">What do you want to move?</label>
+        <select id="workPart" aria-label="What do you want to move?"></select>
+        <div id="workArrows">
+          <button aria-label="Move left">←</button><button aria-label="Move up">↑</button>
+          <button aria-label="Move down">↓</button><button aria-label="Move right">→</button>
+        </div>
+      </div>
+      <div id="wirePins" hidden>
+        <label for="wirePicture">My picture</label>
+        <select id="wirePicture" aria-label="Choose a picture"></select>
+        <label for="wireParent">Moves with</label>
+        <select id="wireParent"></select>
+      </div>
+      <div class="workActions">
+        <button id="workReset" title="Put everything back where it started">Reset</button>
+        <button id="workCheck" class="gold" title="Check that buttons have enough room">Check fit</button>
+      </div>
+      <p id="workResult" role="status"></p>
     </div>
-    <button id="workReset" title="Restore the starting layout">Reset</button>
-    <button id="workCheck" class="gold">Check fit</button>
   </div>
-  <div id="wirePins" class="workRow" hidden>
-    <select id="wirePicture" aria-label="Picture, sticker or words"></select>
-    <label for="wireParent">Moves with</label><select id="wireParent"></select>
-  </div>
-  <p id="workResult" role="status"></p>
 </dialog>

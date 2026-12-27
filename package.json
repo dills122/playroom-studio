@@ -6,7 +6,7 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node server.mjs",
-    "test": "npm run build && node test/journey.mjs && node test/usability.mjs && node test/pieces.mjs && node test/gallery.mjs && node test/workshop.mjs && node test/wires.mjs"
+    "test": "npm run build && node test/journey.mjs && node test/usability.mjs && node test/pieces.mjs && node test/gallery.mjs && node test/workshop.mjs && node test/wires.mjs && node test/choices.mjs"
   },
   "dependencies": {
     "playroom-theme": "0.14.0"

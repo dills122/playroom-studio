@@ -1,3 +1,4 @@
+import { choose } from './choose.mjs'
 import { strict as assert } from 'node:assert'
 import { createRequire } from 'node:module'
 import { mkdtemp, rm } from 'node:fs/promises'
@@ -90,7 +91,7 @@ async function maker() {
   await p.fill('#signText', 'Treasure!')
   assert.equal(await piece(p, 1).innerText(), 'Treasure!')
   await p.locator('#playRule').click()
-  await p.selectOption('#actor', '0')
+  await choose(p, '#actor', '0')
   await mode(p, 'drop').check()
   await p.locator('#targetPics button').click()
   await p.fill('#ruleText', 'You found it!')
@@ -146,7 +147,7 @@ async function maker() {
   // Free movement and snapping are separate from the maker grid.
   for (const m of ['free', 'grid']) {
     await p.click('#playRule')
-    await p.selectOption('#actor', '1')
+    await choose(p, '#actor', '1')
     await mode(p, m).check()
     await p.click('#applyPlay')
     await p.click('#preview')
@@ -163,9 +164,9 @@ async function maker() {
     await p.click('#edit')
   }
   await p.click('#playRule')
-  await p.selectOption('#actor', '1')
+  await choose(p, '#actor', '1')
   await mode(p, 'drop').check()
-  await p.selectOption('#afterDrop', '+')
+  await choose(p, '#afterDrop', '+')
   await p.fill('#resultName', 'Secret cave')
   await p.click('#applyPlay')
   assert.equal(await p.inputValue('#heading'), 'Secret cave')

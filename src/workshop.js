@@ -1,8 +1,16 @@
 // Work on a small copy of the layout. The editor commits the result in one undo step.
+const motionNames = {
+  orbit: 'Tilt',
+  garden: 'Grow',
+  lift: 'Bend cable',
+  gears: 'Spin',
+  hive: 'Spread out',
+  tree: 'Stretch',
+}
 const partHints = {
-  orbit: 'Tug a small planet or drag the big planet to shift the whole orbit.',
+  orbit: 'Drag a small planet to move it. Drag the big one to move them all.',
   lift: 'Drag a tower to bend the cable. Pull on any car to move it.',
-  gears: 'Drag a hub to move the wheel. Move the little buttons one at a time.',
+  gears: 'Drag the middle of a wheel or move one of its little buttons.',
   hive: 'Drag the title to move the hive. Try a single cell, the bee or the dotted trail.',
   tree: 'Move a leaf, tug a branch label or drag the bottom oval to move the tree.',
   garden: 'Drag a yellow center, tug a petal or move the planter. The stems follow.',
@@ -253,20 +261,43 @@ function moveParts(project, starter, onApply) {
   const frame = () => drawing[variant()]
   const report = () => model.report
   const selected = () => (wire ? plan.parts : report().controls).find((l) => l.key === active)
+  const screens = [...dialog.querySelectorAll('[data-screen]')]
+  let shownPin
   function display() {
     art.forEach((a, i) => place(overlay.children[i], picturePosition(a, report())))
     if (!wire) return
     plan = wirePlan(project.starter, report())
     paintWires(wires, plan, report(), active, art, picture.selectedIndex, variant())
     parent.value = art[picture.selectedIndex]?.pin?.[variant()]?.group || ''
+    const pin = picture.value + '/' + parent.value
+    if (pin !== shownPin) {
+      updateChoice(picture)
+      updateChoice(parent)
+      shownPin = pin
+    }
   }
   const info = (text, warn = false) => {
     $('#workResult').textContent = text
     $('#workResult').toggleAttribute('data-warn', warn)
+    $('#workResult').removeAttribute('data-good')
   }
   const picker = (key) => {
     active = key
     part.value = key
+    updateChoice(part)
+    const axis = selected()?.axis
+    $('#workArrows').classList.toggle('resize', !!axis)
+    const directions =
+      axis === 'x'
+        ? ['Narrower', '', '', 'Wider']
+        : axis === 'y'
+        ? ['', 'Shorter', 'Taller', '']
+        : ['←', '↑', '↓', '→']
+    for (const [i, b] of [...$('#workArrows').children].entries()) {
+      b.hidden = !directions[i]
+      b.textContent = directions[i]
+      b.setAttribute('aria-label', axis ? directions[i] : 'Move ' + ['left', 'up', 'down', 'right'][i])
+    }
     if (wire) display()
     for (const layer of board.querySelectorAll('[data-layer]'))
       layer.toggleAttribute('data-chosen', !wire && layer.dataset.layer === key)
@@ -274,30 +305,34 @@ function moveParts(project, starter, onApply) {
   function status() {
     $('#workUndo').disabled = !history.length
     $('#workRedo').disabled = !again.length
-    if (wire && art.length) {
-      info(
-        (selected()?.edit?.name || selected()?.label) +
-          ' · Drag a picture’s badge onto a line to attach it.'
+    if (selected()?.axis) return info('Pull the orange diamond or try the two buttons.')
+    if (wire && art.length)
+      return info(
+        parent.value
+          ? 'The green check means your picture will come along.'
+          : 'Drag the + on your picture to a line to pin it there.'
       )
-      return
-    }
-    info(
-      (selected()?.edit?.name || selected()?.label || 'Pick a part') +
-        ' · Use the arrows for small moves.'
-    )
+    info('Tap the arrows for tiny moves.')
   }
   function fitView() {
     const ratio = frame().width / frame().height
-    const tools = dialog.scrollHeight - view.offsetHeight
-    // Keep the bottom handle reachable above the dialog edge on short phones.
-    const available = Math.floor(innerHeight * 0.96) - 14
-    const minimum = Math.min(330, innerHeight * 0.5, Math.max(205, available - view.offsetTop - 8))
-    const room = Math.max(minimum, available - tools)
+    const drawingRoom =
+      Math.floor(innerHeight * 0.96) -
+      $('#workGuide').offsetHeight -
+      $('.workTop').offsetHeight -
+      $('.workTools').offsetHeight -
+      $('.workMotionRow').offsetHeight -
+      108
+    const room = Math.max(
+      220,
+      Math.min(drawingRoom, innerWidth <= 820 ? innerHeight * 0.54 : innerHeight)
+    )
     view.style.maxWidth = Math.floor(room * ratio) + 4 + 'px'
     view.style.height = zoom ? Math.ceil(view.clientWidth / ratio) + 4 + 'px' : ''
     model.refresh()
   }
   function render() {
+    for (const b of screens) b.setAttribute('aria-pressed', b.dataset.screen === variant())
     art.forEach((a, i) => (a.pin = draft.pins[i]))
     drawing = scene({ ...project, ...draft }, starter, null, true)
     dial.value = draft.value
@@ -340,8 +375,13 @@ function moveParts(project, starter, onApply) {
   function resetZoom() {
     view.classList.toggle('zoomed', zoom)
     $('#zoom').setAttribute('aria-pressed', zoom)
+    const name = zoom ? 'Zoom out' : 'Zoom in'
+    $('#zoom span').textContent = name
+    $('#zoom').title = name
+    $('#zoom').setAttribute('aria-label', name)
     if (!zoom) view.style.height = ''
     fitView()
+    display()
     centerView()
   }
   function step(from, to) {
@@ -524,31 +564,34 @@ function moveParts(project, starter, onApply) {
     const { wideOnly, tallOnly } = Playroom.compareFrames(site)
     const n = wideOnly.length + tallOnly.length
     if (issues.length) {
-      const { v, keys, code, values } = issues[0]
+      const { v, keys, code } = issues[0]
       const names = keys
         .map((k) => layoutLayer(site[v], k)?.label || k.replace('picture', 'picture '))
         .join(' and ')
+      const screen = v === 'wide' ? 'Wide' : 'Tall'
       info(
-        names +
-          ' · ' +
-          (['overlap', 'obstructed'].includes(code) ? 'overlap' : 'check placement') +
-          ' at ' +
-          starter.parameter +
-          ' ' +
-          values[0] +
-          ' (' +
-          v +
-          ').',
+        'On ' +
+          screen +
+          ', ' +
+          (['overlap', 'obstructed'].includes(code)
+            ? 'move ' + names + ' apart.'
+            : 'move ' + names + ' closer to the middle.'),
         true
       )
-    } else
+    } else {
       info(
-        'Both layouts fit at all 101 settings.' +
+        '✓ Your buttons fit on both screens!' +
           (n
-            ? ' ' + n + (n === 1 ? ' button appears' : ' buttons appear') + ' in one layout only.'
-            : '') +
-          (report().issues.some((i) => i.code === 'under-44px') ? ' Try 2× Zoom for small parts.' : '')
+            ? ' ' +
+              n +
+              (n === 1 ? ' extra button is' : ' extra buttons are') +
+              ' on ' +
+              (wideOnly.length ? 'Wide' : 'Tall') +
+              '.'
+            : '')
       )
+      $('#workResult').setAttribute('data-good', '')
+    }
   }
   function savePin(i, pin) {
     const next = structuredClone(draft)
@@ -556,8 +599,8 @@ function moveParts(project, starter, onApply) {
     commit(next)
     info(
       pin.group
-        ? 'Attached to ' + names[pin.group] + '. Drag the frame to try it.'
-        : 'Loose on the page. It stays here when the frame moves.'
+        ? 'Pinned! Drag the drawing to see your picture move.'
+        : 'Your picture stays here when the drawing moves.'
     )
   }
   function movePin(start, dx, dy) {
@@ -588,6 +631,7 @@ function moveParts(project, starter, onApply) {
     if (wire) previousWire = active
     else previousPart = active
     wire = on
+    shownPin = null
     active = wire ? previousWire : previousPart
     dialog.toggleAttribute('data-wires', wire)
     $('#partsMode').setAttribute('aria-pressed', !wire)
@@ -596,7 +640,7 @@ function moveParts(project, starter, onApply) {
     $('#wirePins').hidden = !wire || !art.length
     board.setAttribute(
       'aria-label',
-      wire ? 'Move the wireframe with arrow keys' : 'Move the selected part with arrow keys'
+      wire ? 'Move the group with arrow keys' : 'Move the selected part with arrow keys'
     )
     if (!wire) wires.replaceChildren()
     render()
@@ -604,15 +648,15 @@ function moveParts(project, starter, onApply) {
   }
   dialog.dataset.theme = project.theme
   dialog.dataset.starter = project.starter
-  $('#workTitle').textContent = starter.title
-  $('#workMotion').textContent = starter.parameter
+  $('#workTitle').textContent = project.pages[0].title.trim() || starter.title
+  $('#workMotion').textContent = motionNames[project.starter]
   size.value = innerWidth < 650 ? 'tall' : 'wide'
   grid.checked = !!project.pages[0].grid
   artwork(overlay, project, project.pages[0])
   overlay.inert = true
   picture.replaceChildren(...art.map((a, i) => new Option(pieceName(a, i), i)))
   parent.replaceChildren(
-    new Option('Nothing · loose', ''),
+    new Option('Stay here', ''),
     ...Object.entries(names).map(([k, name]) => new Option(name, k))
   )
   if (project.starter === 'garden') {
@@ -627,6 +671,11 @@ function moveParts(project, starter, onApply) {
   listen($('#wiresMode'), 'click', () => setMode(true))
   listen($('#partsMode'), 'click', () => setMode(false))
   listen(picture, 'change', display)
+  for (const b of screens)
+    listen(b, 'click', () => {
+      size.value = b.dataset.screen
+      size.dispatchEvent(new Event('change'))
+    })
   listen(parent, 'change', () => {
     const i = picture.selectedIndex
     const pos = picturePosition(art[i], report())
@@ -662,7 +711,10 @@ function moveParts(project, starter, onApply) {
   })
   listen($('#workUndo'), 'click', () => step(history, again))
   listen($('#workRedo'), 'click', () => step(again, history))
-  listen($('#workReset'), 'click', () => commit(structuredClone(initial)))
+  listen($('#workReset'), 'click', () => {
+    commit(structuredClone(initial))
+    info('Back to the start. Tap Undo to get your changes back.')
+  })
   listen($('#workCheck'), 'click', check)
   listen($('#cancelLayout'), 'click', () => dialog.close())
   listen($('#useLayout'), 'click', () => {
