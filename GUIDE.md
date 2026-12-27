@@ -1,0 +1,158 @@
+# Playroom Studio maker’s guide
+
+Build a small website on a blank canvas or inside a moving picture. Drag in stickers, words and drawings. Decide what happens when somebody plays with them. Studio keeps your work in this browser. You don’t need an account or a connection.
+
+## Open the studio
+
+**[Open Studio](https://dills122.github.io/playroom-studio/)** or try [The Secret Door](https://dills122.github.io/playroom-studio/learn/), a short activity about how a link works.
+
+For offline use, [download the classroom ZIP](https://github.com/dills122/playroom-studio/releases/latest/download/Playroom-Studio.zip). Unzip it and open **index.html** in a browser. Keep the other files beside it. No install or build is required. Links in this guide open the hosted version.
+
+For a consistent local address, run `npm start` with Node.js 22 from the repository root. Visit [Studio](http://127.0.0.1:4178/), [the field guide](http://127.0.0.1:4178/research/) or [Nova’s Sketchbook](http://127.0.0.1:4178/examples/Novas-Sketchbook.html). The server listens only on this computer and serves static files. Stop it with Ctrl+C.
+
+## Move the parts of a drawing
+
+Pick **Move parts** on a gallery card to get your own copy. You can also start with a plain drawing below, or choose **Move parts** on the Home page of an existing project.
+
+**Move pieces** lets you grab one part. **Move together** shows the lines that hold the drawing together. Switch between them whenever you like. The yellow or blue button shows which one is on.
+
+Try [Burp Buddies](https://dills122.github.io/playroom-studio/index.html#layout/garden). Under **What do you want to move?** tap the picture, choose **Pip**, then pick the highlighted petal you want. Tap an arrow and try **Undo**. You can also drag the petal directly. In a picture menu, use arrow keys and Enter to choose. **Back** or Escape takes you up one level. The × closes the menu without changing anything.
+
+| Open a starter | Try this | Open a gallery copy |
+| --- | --- | --- |
+| [Planet Play](https://dills122.github.io/playroom-studio/index.html#parts/orbit) | Tug a small planet. Shift the whole orbit by its center and try **Tilt**. | [Moon Mail](https://dills122.github.io/playroom-studio/index.html#layout/orbit) |
+| [Sky Lift](https://dills122.github.io/playroom-studio/index.html#parts/lift) | Pull one tower down and lift a car. Watch the cable and hangers as you change **Bend cable**. | [The Moon Bun Caper](https://dills122.github.io/playroom-studio/index.html#layout/lift) |
+| [Clockwork](https://dills122.github.io/playroom-studio/index.html#parts/gears) | Drag a wheel by its hub, then move one of its small buttons. Try **Spin**. | [The Crumbworks](https://dills122.github.io/playroom-studio/index.html#layout/gears) |
+| [Bloom Box](https://dills122.github.io/playroom-studio/index.html#parts/garden) | Tug a petal, move the whole flower by its yellow center and slide the planter. Try **Grow**. | [Burp Buddies](https://dills122.github.io/playroom-studio/index.html#layout/garden) |
+| [Hive Mind](https://dills122.github.io/playroom-studio/index.html#parts/hive) | Drag the title to shift the hive. Move a cell, the bee or its dotted trail and try **Spread out**. | [The Secret Swarm](https://dills122.github.io/playroom-studio/index.html#layout/hive) |
+| [Idea Tree](https://dills122.github.io/playroom-studio/index.html#parts/tree) | Move the tree by the bottom oval. Take a branch by its label or move one leaf. Try **Stretch**. | [Reef Revue](https://dills122.github.io/playroom-studio/index.html#layout/tree) |
+
+Use **Zoom in** to work on a small detail. With a keyboard, focus the drawing and press an arrow key. Turn on **Move in steps** to line things up. Petals stay attached to their flowers. The faded pictures show where your game pieces sit.
+
+### Move the drawing underneath
+
+1. Open [Moon Mail](https://dills122.github.io/playroom-studio/index.html#wireframe/orbit) or choose **Move parts → Move together** on any illustrated Home page.
+2. Drag the dotted orbit or its yellow handle. The planets and the mail carrier travel with it. Pull an orange diamond to stretch the ring, or choose **Orbit width** and tap **Wider**. Try **Tilt**, then switch to **Move pieces** to change a single planet.
+3. Add a sticker, picture or words in the main editor. Choose **Pin to drawing**. Tap the **+** on the picture and tap a green part or a dotted line. You can also drag the **+** to the drawing. Drag the picture itself in the main editor to reposition it while keeping its pin.
+4. You can also use **My picture** and **Moves with**. In [Sky Lift](https://dills122.github.io/playroom-studio/index.html#wireframe/lift) choose **Ride the cable** to follow the bend, or **Cable and cars** to follow the whole lift. A green check means the picture is attached. A purple dotted line helps trace a faraway attachment. **Stay here** releases the picture. A duplicate starts unattached.
+5. **Move parts** opens on the layout you were editing. Choose **Also pin on Tall** or **Also pin on Wide** to attach the picture on the other layout and switch to it. If a different pin exists, Studio offers to replace it. You can undo the copy. Finish with **Done**, then **Preview**. Visitors can still pick up and play with game pieces. **Reset pieces** returns them to their saved spots.
+
+**Wide** and **Tall** keep separate arrangements. Petal shapes carry over to both. **Check fit** checks picture buttons against one another, the frame and linked or playable pieces at all 101 slider settings on both screens. It also flags stickers covering a button center and pictures that shrink too much at an edge. **Find a clear spot** looks for room on the named screen. If it offers to shrink a picture, the size changes on both screens. Decorative edges and labels can still overlap, so try **Preview** too. **All picture buttons** includes the extra Wide gear and the four extra Tall hive cells.
+
+**Escape** cancels a drag. **Reset** takes you back to the layout you opened. **Cancel** discards this round of changes. **Done** saves it to the editor as one undoable change. Apply it before refreshing or leaving the page. A saved project keeps these adjustments and its downloaded website plays them offline.
+
+## Make a game with two pieces
+
+1. Choose [Start blank](https://dills122.github.io/playroom-studio/index.html#blank). Drag the heart and cat from the paint box onto the paper. You can also tap to add each sticker. Pull the yellow corner to resize one.
+2. Select the heart and choose **Play rules → Drop on a target**. Pick the cat.
+3. Keep **Stay on this page** and write what the cat should say. Or pick **Make a new page** to reveal a surprise.
+4. Go to **Home → Preview**. Drag the heart onto the cat. Try a miss, then change the rule and try again.
+
+For a shortcut, choose **Play rules** on an empty page and use **Add cat game**. Everything it adds is editable.
+
+**Snap to grid** above the paper helps you arrange a page. **Play rules** lets you decide separately how each sticker, picture or word tile behaves for visitors.
+
+| Rule | What happens |
+| --- | --- |
+| Stay put | Leave a decoration in place or make it a link. |
+| Drag anywhere | Move a piece around to dress a character or arrange a scene. |
+| Snap to grid | Line up letters or lay out a puzzle. |
+| Drop on a target | Choose another piece or a starter button. A match can show a message or open a page. Choose **Any piece with a page link** to let the player decide which ending to open. |
+
+During play, tap a piece and then its destination, or use Enter on each. Arrow keys move a piece and Enter puts it down. Escape cancels a move. **Reset pieces** restores the starting layout. Moving pieces during a visit never edits the project. Leaving the page clears the moves. Only buttons present in both screen layouts can be targets. Turning off **Starter drawing** pauses those targets.
+
+## Play and remix
+
+Choose **★ Play & remix** in Studio, visit the [gallery](https://dills122.github.io/playroom-studio/gallery/index.html) or open **gallery/index.html** from disk. Click a cover and drag a piece with a green handle. Look for a highlighted target. Use **All pages** to skip around. Press Escape or **‹ Gallery** to leave.
+
+| Try a site | First move | An idea for your copy |
+| --- | --- | --- |
+| [Moon Mail](https://dills122.github.io/playroom-studio/gallery/index.html#orbit) · Planet Play | Find Pip and deliver three letters by matching odd addresses to aliens. | Change an address and swap the two aliens’ links. |
+| [The Moon Bun Caper](https://dills122.github.io/playroom-studio/gallery/index.html#lift) · Sky Lift | Ride to the bakery and look for clues in the snow. | Write a new ending for a different suspect. |
+| [The Crumbworks](https://dills122.github.io/playroom-studio/gallery/index.html#gears) · Clockwork | Choose T or E, remember the number and bolt feet onto breakfast. Grab paper for the drawing dare. | Give a robot its own comic strip. |
+| [Burp Buddies](https://dills122.github.io/playroom-studio/gallery/index.html#garden) · Bloom Box | Drag the pink dragon to Pip, then feed Pip a snack. | Choose a snack and change the page it opens after a match. |
+| [The Secret Swarm](https://dills122.github.io/playroom-studio/gallery/index.html#hive) · Hive Mind | Call 07 and follow the pattern to learn the password. | Change the two lock pictures and where they lead. |
+| [Reef Revue](https://dills122.github.io/playroom-studio/gallery/index.html#tree) · Idea Tree | Drag Octo to Showtime, award stars and arrange the curtain call. | Change the opening act and write new jokes. |
+
+**Remix** starts a fresh editable copy in **My sites** with a suggestion for your first change. The original stays in the gallery. Choose a picture to move, resize or relink it. Use **Add a picture** for your own drawing. Use **Preview** to try your changes. Stories use regular page links, so you can explore freely. Any clues or scores are yours to remember.
+
+## Try a first site
+
+1. Pick **Planet Play**. Type over the title and greeting. Try **Tilt**. See how the planets move together.
+2. In **Paint box**, choose a color. Tap a sticker and drag it. Try **Undo** and **Redo**. Pick a sticker or picture in the list to resize or remove it.
+3. Pick **Draw** on the picture, then **Make & link a page**. Name it **Drawings**. Write a line, add a picture and describe it. You can also make a page with **＋ Page** first and choose it later under **Buttons**.
+4. Choose **Home**, then **Preview**. Follow the planet, return home and try **Phone view**. The visitor menu includes every listed page. **All picture buttons** offers a larger alternative to the drawing.
+5. Choose **Back to editor**. Wait for **Saved here**, refresh the browser and open your site from **My sites**. Choose **Save** to get a copy you can keep.
+
+For a surprise, choose **Leave this page out of the visitor menu** and give visitors a link or play rule that leads there. Test the route from Home in Preview. You can always reach the page from the editor. This hides the shortcut and the destination name in automatic link labels. Anyone with a copy of the site can still read its contents.
+
+Want to explore an example?
+
+- [Where’s Miso?](https://dills122.github.io/playroom-studio/examples/Secret-Door.html) is a two-page mystery. [Remix the example](https://dills122.github.io/playroom-studio/index.html#remix-door), rename the attic and see whether the link changes. [Print the activity](https://dills122.github.io/playroom-studio/learn/Secret-Door.pdf).
+- [The Midnight Garden](https://dills122.github.io/playroom-studio/examples/Midnight-Garden.html) is a branching story. Choose a comet or a rainbow, then [remix your own copy](https://dills122.github.io/playroom-studio/index.html#remix-garden). You can also choose **Remix Midnight Garden** on the starter shelf. The original story stays intact.
+- [Nova’s Sketchbook](https://dills122.github.io/playroom-studio/examples/Novas-Sketchbook.html) is a tiny gallery. Follow Drawings. To change it, use **Open a project** on the starter shelf and pick [the editable copy](examples/Novas-Sketchbook.playroom).
+
+**Try a story link.** Add a sticker or picture to any page, select it and choose **Open a page when tapped**. Pick a destination or make a new page. On a phone, look just below the picture. Start **Preview** to try the link. Preview opens the page you’re editing. The downloaded site starts at Home. Use Escape to return to the editor.
+
+Tap an illustrated button or choose its name under **Buttons**. Drag to move, use the four arrow buttons, or press arrow keys while the drawing button or sticker has focus. Enter opens the selected drawing button’s words. Escape returns from the tools to the drawing. Undo is Ctrl/⌘ Z, redo adds Shift. The slider moves only when you change it.
+
+## Which copy do I keep?
+
+| Choice | What happens |
+| --- | --- |
+| **Saved here** | IndexedDB stores the project in this browser profile. People using the same profile can open it. Clearing site data or closing a private session can erase it. File URLs and local servers can have different storage. Use the same browser and address when you return. |
+| **Save project** | A local `.playroom` file reopens as a separate editable project. Use this for backups or when storage is blocked. Undo history lasts only for the current editing session. |
+| **Download website** | One HTML file contains all pages, pictures, fonts, scripts and notices. It includes the starter drawing only when turned on. It works offline with JavaScript enabled. Open it in a browser. To make changes, edit the project and download again. |
+| **Preview** | Runs the visitor document in a sandboxed frame. Show someone on the same device. A downloaded copy can be forwarded by anyone who receives it. No publication, account, remote image fetch or analytics is built in. |
+
+Keep personal details out of your site. **Save → Delete from My sites** deletes the browser copy after confirmation. Files already downloaded remain on disk. Save an editable copy before switching devices.
+
+## Research and scope
+
+[The Make-It-Yourself Web](https://dills122.github.io/playroom-studio/research/index.html) compares nine tools. It includes original sketches, activity filters and links to period screenshots, manuals, maker accounts and studies. The guide works locally. External references require a connection. Read [the design decisions and proposed trial](research/decisions.md) and [library feedback](research/library-feedback.md).
+
+Read [the three simulated walkthroughs and the next human trial](research/usability.md). This prototype aims at a 10–14-year-old making a site in about 15 minutes. That is an untested design goal. There have been no sessions with children. One illustrated home scene connects to text and art pages. Stickers and pictures can connect any two pages. A page list connects the whole site. The editor has no freeform scripts, arbitrary web links, cloud sync, collaboration or hosting.
+
+Positions of illustrated buttons belong to the current wide or tall drawing. Their words and destinations are shared. Moving buttons far or placing pictures over them can make the drawing crowded. Check both views. The button list stays available. Pictures are resized locally to a maximum long edge of 1080 pixels. Storage limits vary by browser. Avoid editing the same project in two tabs.
+
+## Build and check
+
+The built entry point is committed for offline use. [The classroom test](test/lesson.mjs) opens the activity, renames the destination, follows it and checks the saved link. [The interaction tests](test/pieces.mjs) cover dragging from the paint box, resizing, snapping, matching, keyboard operation, touch, undo, standalone export and project recovery. With Node.js 22 and npm, run
+
+```sh
+npm ci
+npx playwright install chromium
+npm test
+```
+
+`npm run build` regenerates the Studio and gallery HTML from the templates in `src/`, the pinned **playroom-theme@0.14.0** connected runtime, the shared visitor code, fonts and notices. The editor loads its own files and the six portable starter drawings locally. The build needs no library checkout.
+
+[The layout checks](test/workshop.mjs) exercise all six copies in both shapes, including group and child movement, cancelled gestures, slider changes, fit checks, undo, reload, project import, preview links and offline navigation. Run just these with `node test/workshop.mjs` after building. For example, use `BROWSER=webkit STUDIO_URL=http://127.0.0.1:4178/ node test/workshop.mjs` with the local server running.
+
+[The wireframe tests](test/wires.mjs) move all six structures, compare loose and attached pictures, snap stickers to paths and check that Moon Mail still plays after an offline export. Run them with `node test/wires.mjs`.
+
+[The picture menu tests](test/choices.mjs) use the same controls a maker sees. They check Bloom Box flower and petal choices from 320 to 1280 pixels, keyboard focus, Undo, duplicate pictures, page links, play rules and Moon Mail’s attachment and resize controls. Run `node test/choices.mjs` after building or open the [control preview](https://dills122.github.io/playroom-studio/test/choices.preview.html) to inspect the button states.
+
+[First-use walkthroughs](https://dills122.github.io/playroom-studio/research/first-use.html) follow six independent AI testers through the picture controls. Compare two ways to attach a sticker to Sky Lift and see where Wide and Tall gave different results.
+
+[Six follow-up walkthroughs](https://dills122.github.io/playroom-studio/research/retest.html) show the fixes, what the next testers found and the gestures that needed another try. Run `node test/first-use.mjs` to check screen selection, tap-to-pin, copying, motion, collision recovery, surprise pages and short screens.
+
+To update a gallery project, open its `.playroom` file in Studio, edit it and use **Save project**. Replace the corresponding file in `gallery/`. Update its cover page ID, picture index, description and remix tip in [src/collection.json](src/collection.json) as needed. Rebuild to pack the projects into `gallery/collection.js` for offline loading. The starter shelf only loads this script when you open a remix. The [gallery checks](test/gallery.mjs) exercise all six routes, phone-sized touch input, remix isolation, saving, reopening and an offline export.
+
+[The browser suite](test/journey.mjs) defaults to opening the studio from disk. It exercises each scene, movements, title and color changes, adding and linking pages in either order, preview, reload, project import, offline files, picture descriptions, blocked storage and recovery. It also checks layout at narrow widths and exercises the guide. `npm test` also runs [the Chromium usability checks](test/usability.mjs), including axe-core scans, continuous touch gestures and keyboard-only navigation. With the local server running, other engines can use
+
+```sh
+npx playwright install webkit firefox
+BROWSER=webkit STUDIO_URL=http://127.0.0.1:4178/ node test/journey.mjs
+BROWSER=firefox STUDIO_URL=http://127.0.0.1:4178/ node test/journey.mjs
+BROWSER=webkit STUDIO_URL=http://127.0.0.1:4178/ node test/gallery.mjs
+BROWSER=firefox STUDIO_URL=http://127.0.0.1:4178/ node test/gallery.mjs
+```
+
+These checks passed in Chromium from disk and WebKit and Firefox via the local server, including opening visitor files offline. Touch input was emulated. Physical devices and screen readers still need testing.
+
+## License
+
+The [MIT License](LICENSE) covers Studio’s original code, artwork, stickers, gallery projects, examples and research. Keep the notice when you share copies. Your own words, pictures and other contributions to a site stay yours.
+
+Playroom’s six starter drawings and branding have [separate terms](ASSETS.md), as do the bundled fonts. To download a site without the Playroom drawing, choose **Start blank** or turn off **Starter drawing** on Home before downloading.

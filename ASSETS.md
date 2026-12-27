@@ -6,7 +6,7 @@ The [MIT License](LICENSE) covers all original material created for this reposit
 
 - The editor, visitor runtime, tools, tests and documentation.
 - The desk background, stickers, icons, gallery covers, characters, stories and other Studio artwork.
-- The original parts of the six gallery projects and two example sites, including pictures embedded in project files.
+- The original parts of the six gallery projects and three example sites, including pictures embedded in project files, plus the classroom activity and printable handout.
 - The research text, sketches and Studio screenshots, subject to the separate rights in any material shown in them.
 
 You can use, change and share these materials, including in commercial work. Keep the [copyright and permission notice](LICENSE) with copies or substantial portions. Some Studio artwork was made with AI tools, including the desk background and pictures created for the gallery.

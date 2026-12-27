@@ -1030,14 +1030,16 @@ async function galleryCopy(key) {
 }
 async function openRemixLink() {
   const blank = location.hash === '#blank'
+  const door = location.hash === '#remix-door'
   const match = location.hash.match(/^#(remix|layout|parts|wireframe)\/([a-z]+)$/)
-  if (location.hash !== '#remix-garden' && !match && !blank) return
+  if (location.hash !== '#remix-garden' && !match && !blank && !door) return
   history.replaceState(null, '', location.href.split('#')[0])
   if (!$('#shelf').hidden || (await canLeave())) {
     $('#choicesDialog').close()
     $('dialog[open]')?.close()
     $('iframe').removeAttribute('srcdoc')
     if (blank) return start('orbit', true)
+    if (door) return openSite(validate(JSON.parse($('#doorExample').textContent)))
     if (!match) return remix()
     try {
       if (!Object.hasOwn(PlayroomStarters, match[2])) throw Error('Unknown starter')

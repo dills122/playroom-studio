@@ -24,6 +24,7 @@ const notices = [
   read('fonts/nunito-OFL.txt'),
 ].join('\n')
 const blocks = {
+  door: JSON.stringify(JSON.parse(read('examples/Secret-Door.playroom'))).replaceAll('<', '\\u003c'),
   story: JSON.stringify(JSON.parse(read('examples/Midnight-Garden.playroom'))).replaceAll('<', '\\u003c'),
   runtime: [
     ...faces,
