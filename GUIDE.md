@@ -107,15 +107,42 @@ Tap an illustrated button or choose its name under **Buttons**. Drag to move, us
 
 Keep personal details out of your site. **Save → Delete from My sites** deletes the browser copy after confirmation. Files already downloaded remain on disk. Save an editable copy before switching devices.
 
+The hosted version runs on GitHub Pages, which [logs visitors’ IP addresses](https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection). To work offline, unzip the [classroom download](https://github.com/dills122/playroom-studio/releases/latest/download/Playroom-Studio.zip) and open **index.html**.
+
 ## Research and scope
 
 [The Make-It-Yourself Web](https://dills122.github.io/playroom-studio/research/index.html) compares nine tools. It includes original sketches, activity filters and links to period screenshots, manuals, maker accounts and studies. The guide works locally. External references require a connection. Read [the design decisions and proposed trial](research/decisions.md) and [library feedback](research/library-feedback.md).
 
-Read [the three simulated walkthroughs and the next human trial](research/usability.md). This prototype aims at a 10–14-year-old making a site in about 15 minutes. That is an untested design goal. There have been no sessions with children. One illustrated home scene connects to text and art pages. Stickers and pictures can connect any two pages. A page list connects the whole site. The editor has no freeform scripts, arbitrary web links, cloud sync, collaboration or hosting.
+The [first-use walkthroughs](https://dills122.github.io/playroom-studio/research/first-use.html) and [follow-up checks](https://dills122.github.io/playroom-studio/research/retest.html) used simulated sessions. We haven’t tested Studio with children yet. The [15-minute kit](README.md#for-educators) asks whether first-time makers aged 10–14 can create a working surprise without hints and whether they’d want to show it to someone. [Read the earlier test plan](research/usability.md).
+
+**Current limits.** One illustrated home scene connects to text and art pages. Stickers and pictures can connect any two pages. A page list connects the whole site. The editor has no freeform scripts, arbitrary web links, cloud sync, collaboration or hosting.
 
 Positions of illustrated buttons belong to the current wide or tall drawing. Their words and destinations are shared. Moving buttons far or placing pictures over them can make the drawing crowded. Check both views. The button list stays available. Pictures are resized locally to a maximum long edge of 1080 pixels. Storage limits vary by browser. Avoid editing the same project in two tabs.
 
+## Look inside the machine
+
+Try [the interactive lesson](https://dills122.github.io/playroom-studio/learn/#inside), then open a copy of the [Secret Door project](examples/Secret-Door.playroom) in a text editor. It’s JSON. These two excerpts explain why the star still works after you change the title.
+
+```json
+{ "kind": "Star", "page": "attic" }
+```
+
+```json
+{ "id": "attic", "title": "The attic" }
+```
+
+The sticker points to the page’s **ID**. The title is what a visitor reads. Try changing just the title in Studio, saving a second copy and comparing the files.
+
+| If you’re curious about… | Follow the code |
+| --- | --- |
+| How a click turns into a different page | [`visit` and `openPage`](src/site.js) |
+| Why a planet moves when you drag the orbit | [Drawing groups](src/parts.js) and [picture pins](src/wires.js) |
+| How dropping a snack on a flower triggers a surprise | [Play rules](src/play.js) |
+| How an entire website fits in one file | [`visitorFile`](src/storage.js) and [the build](build.mjs) |
+
 ## Build and check
+
+Studio uses plain HTML, CSS and JavaScript with the [Playroom](https://github.com/dills122/playroom) connected layout engine.
 
 The built entry point is committed for offline use. [The classroom test](test/lesson.mjs) opens the activity, renames the destination, follows it and checks the saved link. [The interaction tests](test/pieces.mjs) cover dragging from the paint box, resizing, snapping, matching, keyboard operation, touch, undo, standalone export and project recovery. With Node.js 22 and npm, run
 

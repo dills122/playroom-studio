@@ -10,6 +10,7 @@ const types = {
   jpg: 'image/jpeg',
   svg: 'image/svg+xml',
   pdf: 'application/pdf',
+  zip: 'application/zip',
   png: 'image/png',
   txt: 'text/plain',
   playroom: 'application/octet-stream',
@@ -20,7 +21,7 @@ createServer(async (req, res) => {
     let path = new URL(req.url, 'http://localhost').pathname
     if (path.endsWith('/')) path += 'index.html'
     const type = types[path.split('.').pop()]
-    if (!type || !/^\/(index\.html|(src|research|fonts|examples|gallery|media|learn)\/[\w.-]+|research\/checks\/[\w.-]+)$/.test(path)) throw Error()
+    if (!type || !/^\/(index\.html|(src|research|research\/checks|fonts|examples|gallery|media|learn|learn\/pilot)\/[\w.-]+)$/.test(path)) throw Error()
     const data = await readFile(new URL('.' + path, import.meta.url))
     res
       .writeHead(200, {

@@ -1,0 +1,126 @@
+PLAYROOM STUDIO  /  MAKE A SURPRISE
+A 15-minute first visit for ages 10 to 14
+
+Thanks for trying this with your students. We want to see what they can make
+before anyone teaches them Studio. There is no right topic or visual style.
+
+WHAT TO OPEN
+
+1. Educator kit. Read page 1 first. Print page 2 once per maker, or use a
+   fresh local copy of the fillable PDF for each turn. Have a timer ready.
+2. Student challenge. This is the only sheet students should see. Print or
+   display it. The plain text below is also fine to read aloud.
+3. Group reply. After the last turn, return this one page privately to the
+   person who sent the kit, or paste the summary below into a private reply.
+   Type counts manually. If you use a PDF reader, save a copy and reopen
+   it to check that the answers are visible.
+
+Plan for 3 to 5 volunteers who have never used Studio. One turn is roughly
+20 minutes. You can spread the turns across several days. If you have a
+whole class, observe a few volunteers individually before the group lesson.
+Keep later testers from seeing earlier attempts.
+
+BEFORE THE CLOCK
+
+Follow your school's permission and family notification process. Have
+another activity available. Set up the student's usual access tools.
+On the school device, start with a fresh temporary browser profile and
+Studio's ordinary home screen. No sign-in. Skip the demos and examples.
+
+Open https://dills122.github.io/playroom-studio/
+For offline use, download the ZIP in advance, extract the whole folder
+and open index.html. Skip the QR code when working offline.
+https://github.com/dills122/playroom-studio/releases/download/v0.1.0/Playroom-Studio.zip
+
+Ask first. “We’re trying out Studio. There’s no grade. I’ll jot down what
+the app makes easy or hard and share group feedback with its makers.
+We won’t send your work or your name. You can skip this or stop any time.
+Would you like to try?”
+
+IF YES, READ ONLY THIS CHALLENGE
+
+Make a surprise! You have 15 minutes.
+
+Make a tiny website about something you love or something you invent.
+Give a visitor something to do that reveals a surprise you made.
+Leave your site ready for them to try without your help.
+
+Work on your own. It’s fine if you don’t finish. You can stop whenever
+you want. Use made-up details. Leave out real names, schools, contact
+info and photos.
+
+OBSERVE
+
+Start the timer after the prompt, when the maker can use Studio.
+Watch quietly. If asked, try “What would you like to try next?”
+It's fine to reread the prompt. Offer to stop or help if needed.
+A request by itself, access support and built-in tooltips are fine.
+Mark any directions from a peer, adult or tutorial as help.
+At 13 minutes say “Two minutes left.”
+
+Keep a separate private note per turn. No names or recordings.
+- Device and input, starting point, time and nature of first edit
+- First snag, time, what they tried next and whether they recovered
+- Asked for help? Received a hint? When, what kind and what happened?
+- Time stopped, already in visitor view, found within 30 seconds
+- What the visitor did and what the maker contributed to the result
+- Would show it now? Yes / Maybe / No / Skipped
+- What felt like theirs, what was confusing, outcome below
+
+At 15 minutes or an earlier final “I’m done,” say “Please leave it as
+it is. Let me try.” Freeze the work. If Preview or the playable site is
+open, take 30 seconds to try it without directions. Otherwise skip that
+check. Then ask “Can you show me?” You may open Preview now to verify
+what works. No fixes count after time. No saving or exporting is required.
+
+Ask “Would you want to show someone what you made as it is now?”
+Then “What feels most like yours? Where, if anywhere, did you get stuck?”
+They can skip any question. Don't ask them to share their creation.
+
+COUNT ONCE
+
+A visitor must be able to do something that reveals or changes the
+maker's own content. A link to a new ending counts. Renaming a project
+while leaving a built-in surprise unchanged does not.
+
+Solo          Working original surprise ready in visitor view. No hints.
+Helped        Same result, with directions, a demo or a tutorial.
+Unfinished    Either part missing, regardless of help.
+Unclear       Interrupted or unable to verify. Count separately.
+
+If you missed a working surprise in 30 seconds, it can still count as
+Solo or Helped if it was ready and works when the maker shows you.
+If you had to open Preview yourself, mark Unfinished and note if it
+worked there. This helps distinguish creating from showing the result.
+
+Use the student's usual access support. If a session needs extra time,
+record what was ready at 15 minutes and let them continue afterward.
+This trial is about Studio. Please don't grade the student.
+
+AFTERWARD
+
+Studio autosaves locally. Offer a school-approved copy via Save > Save
+project before discarding the temporary browser profile. Anyone using
+the same profile can see projects. Leave declined or withdrawn turns
+out entirely. Discard withdrawn notes and handle remaining private notes
+according to school policy. Send only a group reply. Please omit names,
+quotes, titles, recordings, screenshots, projects and identifying details.
+
+PRIVATE REPLY TEMPLATE
+
+Studio first visit
+Solo ___    Helped ___    Unfinished ___    Unclear ___
+Assessed (Solo + Helped + Unfinished) ___
+Of Solo, would show it now (Yes) ___    Skipped the question ___
+Of Solo, educator found the surprise in 30 seconds ___
+Of Unfinished, worked when educator opened Preview ___
+What did makers want to show? What made it feel like theirs?
+Most common snag, how many hit it, what they expected and what helped?
+
+Thank you. Even a rough edge that came up twice is useful to hear about.
+
+Background for the organizer
+GOV.UK Service Manual, Using moderated usability testing
+https://www.gov.uk/service-manual/user-research/using-moderated-usability-testing
+GOV.UK Service Manual, Getting informed consent for user research
+https://www.gov.uk/service-manual/user-research/getting-users-consent-for-research
