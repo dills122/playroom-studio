@@ -1,0 +1,267 @@
+// Positions are fractions of the current paper. Both sides use the same grid.
+function gridFor(paper) {
+  return paper.clientWidth >= paper.clientHeight ? [12, 8] : [8, 12]
+}
+function gridPoint(x, y, paper) {
+  const [cols, rows] = gridFor(paper)
+  return [(Math.round((x * cols) / 100) * 100) / cols, (Math.round((y * rows) / 100) * 100) / rows]
+}
+function piecePoint(paper, size, x, y, snap) {
+  if (snap) [x, y] = gridPoint(x, y, paper)
+  const half = Math.min(29, size / 2)
+  const margin = Math.min(49, (half * paper.clientWidth) / paper.clientHeight)
+  return { x: clamp(x, half, 100 - half), y: clamp(y, margin, 100 - margin) }
+}
+function onPaper(paper, x, y) {
+  const r = paper.getBoundingClientRect()
+  return {
+    x: (100 * (x - r.left - paper.clientLeft)) / paper.clientWidth,
+    y: (100 * (y - r.top - paper.clientTop)) / paper.clientHeight,
+  }
+}
+function sharedKeys(starter) {
+  return [...controls(starter).keys()].filter((key) =>
+    [starter.wide, starter.tall].every((frame) =>
+      frame.layers.some((l) => l.type === 'control' && l.key === key)
+    )
+  )
+}
+function canOpen(item) {
+  return item.page && !item.play
+}
+function pieceName(item, i) {
+  return i + 1 + ' · ' + (item.alt || item.words || item.kind)
+}
+function dropSites(paper, page, source) {
+  const target = source.target
+  if (!target) return []
+  if (target.startsWith('button:'))
+    return Array.from(paper.querySelectorAll('.pr-hit')).filter(
+      (el) => el.dataset.key === target.slice(7)
+    )
+  return Array.from(paper.querySelectorAll('.piece')).filter((el) => {
+    const item = page.art[+el.dataset.index]
+    return (
+      item !== source && (target === 'links' ? canOpen(item) : item.id && target === 'art:' + item.id)
+    )
+  })
+}
+
+// Visitor positions live only in this page view. Closing it discards every move.
+function playBoard(paper, project, page, navigate) {
+  const bar = $('.playBar')
+  bar.hidden = !page.art.some((a) => a.play)
+  if (bar.hidden) return
+  paper.before(bar)
+  const notice = bar.querySelector('span')
+  const intro = 'Drag a piece or tap it, then tap where it goes.'
+  const nodes = Array.from(paper.querySelectorAll('.piece'))
+  const positions = page.art.map(({ x, y }) => ({ x, y }))
+  const resize = new ResizeObserver(() =>
+    paper.toggleAttribute('data-tall', paper.clientHeight > paper.clientWidth)
+  )
+  resize.observe(paper)
+  const listeners = new AbortController()
+  let active,
+    pointer,
+    ignoreClick = false
+  const listen = (target, type, fn) =>
+    target.addEventListener(type, fn, { capture: true, signal: listeners.signal })
+  function resetMarks() {
+    paper.classList.remove('gridOn')
+    for (const el of paper.querySelectorAll('.held,.landing,.aim')) {
+      el.classList.remove('held', 'landing', 'aim')
+    }
+    if (active) active.node.setAttribute('aria-pressed', 'false')
+    active = pointer = null
+  }
+  function restore() {
+    if (active) place(active.node, { ...active.item, ...positions[active.index] })
+    resetMarks()
+    notice.textContent = intro
+  }
+  function reset() {
+    restore()
+    nodes.forEach((node, i) => {
+      const a = page.art[i]
+      positions[i] = { x: a.x, y: a.y }
+      place(node, a)
+      node.classList.remove('landed')
+      if (a.play) node.setAttribute('aria-pressed', 'false')
+    })
+  }
+  function pickUp(node) {
+    restore()
+    const index = +node.dataset.index,
+      item = page.art[index]
+    const sites = dropSites(paper, page, item)
+    const r = node.getBoundingClientRect()
+    active = {
+      node,
+      index,
+      item,
+      sites,
+      point: onPaper(paper, r.left + r.width / 2, r.top + r.height / 2),
+    }
+    node.classList.remove('landed')
+    node.classList.add('held')
+    node.setAttribute('aria-pressed', 'true')
+    for (const site of sites) site.classList.add('landing')
+    paper.classList.toggle('gridOn', item.play === 'grid')
+    notice.textContent = sites.length
+      ? 'Drop on a highlighted spot. Escape cancels.'
+      : 'Choose a spot or use the arrow keys. Enter puts it down.'
+  }
+  function over(x, y) {
+    let closest = null,
+      best = Infinity
+    for (const site of active.sites) {
+      const r = site.getBoundingClientRect()
+      const dx = x - r.left - r.width / 2,
+        dy = y - r.top - r.height / 2
+      if (
+        Math.abs(dx) <= Math.max(21, r.width / 2 + 6) &&
+        Math.abs(dy) <= Math.max(21, r.height / 2 + 6) &&
+        dx * dx + dy * dy < best
+      ) {
+        best = dx * dx + dy * dy
+        closest = site
+      }
+      site.classList.remove('aim')
+    }
+    closest?.classList.add('aim')
+    return closest
+  }
+  function move(x, y) {
+    const { node, item } = active
+    active.point = piecePoint(paper, item.size, x, y, item.play === 'grid')
+    place(node, { ...item, ...active.point })
+  }
+  function putDown(site) {
+    const { node, item, index } = active
+    if (item.play === 'drop' && !site) {
+      restore()
+      notice.textContent = 'Almost! Try a highlighted spot.'
+      node.focus({ preventScroll: true })
+      return
+    }
+    if (site) {
+      const r = site.getBoundingClientRect()
+      const dest = onPaper(paper, r.left + r.width * 0.84, r.top + r.height * 0.22)
+      move(dest.x, dest.y)
+    }
+    positions[index] = active.point
+    const next =
+      item.target === 'links' ? page.art[site.dataset.index].page : item.play === 'drop' ? item.page : ''
+    resetMarks()
+    const dest = project.pages.find((q) => q.id === next)
+    if (dest) return navigate(dest)
+    node.classList.add('landed')
+    notice.textContent =
+      item.message || (site ? 'It fits!' : 'Placed! Move it again or reset the pieces.')
+    node.focus({ preventScroll: true })
+  }
+  const source = (e) => e.target.closest('.piece[data-play]')
+  // Wait for a real drag before capturing. Taps and keyboard clicks share a path.
+  listen(paper, 'pointerdown', (e) => {
+    if (!e.isPrimary || e.button) return
+    ignoreClick = false
+    const node = source(e)
+    if (!node || (active && node !== active.node)) return
+    const r = node.getBoundingClientRect()
+    pointer = {
+      node,
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      dx: r.left + r.width / 2 - e.clientX,
+      dy: r.top + r.height / 2 - e.clientY,
+    }
+  })
+  listen(paper, 'pointermove', (e) => {
+    if (!pointer || e.pointerId !== pointer.id || !e.buttons) return
+    if (!pointer.moving) {
+      if (Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) < 5) return
+      const current = pointer
+      pickUp(current.node)
+      pointer = current
+      pointer.moving = true
+      paper.setPointerCapture(e.pointerId)
+    }
+    const pos = onPaper(paper, e.clientX + pointer.dx, e.clientY + pointer.dy)
+    move(pos.x, pos.y)
+    over(e.clientX, e.clientY)
+  })
+  listen(window, 'pointerup', (e) => {
+    if (!pointer || e.pointerId !== pointer.id) return
+    const drag = pointer
+    pointer = null
+    if (!drag.moving) return
+    ignoreClick = true
+    const pos = onPaper(paper, e.clientX + drag.dx, e.clientY + drag.dy)
+    if (pos.x < 0 || pos.x > 100 || pos.y < 0 || pos.y > 100) return restore()
+    move(pos.x, pos.y)
+    putDown(over(e.clientX, e.clientY))
+  })
+  listen(window, 'pointercancel', (e) => {
+    if (pointer?.id === e.pointerId) restore()
+  })
+  listen(paper, 'lostpointercapture', (e) => {
+    if (e.target === paper && pointer?.id === e.pointerId) restore()
+  })
+  listen(paper, 'click', (e) => {
+    const node = source(e)
+    if (!active && !node && !(ignoreClick && e.detail)) return
+    e.stopPropagation()
+    e.preventDefault()
+    if (e.detail && ignoreClick) {
+      ignoreClick = false
+      return
+    }
+    if (!active) return pickUp(node)
+    if (active.node === node) {
+      if (active.item.play === 'drop') {
+        const r = node.getBoundingClientRect()
+        const site = over(r.left + r.width / 2, r.top + r.height / 2)
+        if (!site) return restore()
+        return putDown(site)
+      }
+      return putDown()
+    }
+    const target = e.target.closest('.piece,.pr-hit')
+    if (active.item.play === 'drop')
+      return putDown(active.sites.includes(target) ? target : over(e.clientX, e.clientY))
+    const pos = onPaper(paper, e.clientX, e.clientY)
+    move(pos.x, pos.y)
+    putDown()
+  })
+  listen(window, 'keydown', (e) => {
+    if (active && e.key === 'Escape') {
+      e.stopImmediatePropagation()
+      e.preventDefault()
+      active.node.focus({ preventScroll: true })
+      restore()
+      return
+    }
+    const node = source(e)
+    const delta = { ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key]
+    if (!node || !delta) return
+    e.preventDefault()
+    if (active?.node !== node) pickUp(node)
+    const [cols, rows] = gridFor(paper)
+    const step = active.item.play === 'grid'
+    move(
+      active.point.x + delta[0] * (step ? 100 / cols : 3),
+      active.point.y + delta[1] * (step ? 100 / rows : 4)
+    )
+    const r = node.getBoundingClientRect()
+    over(r.left + r.width / 2, r.top + r.height / 2)
+  })
+  listen($('#restart'), 'click', reset)
+  reset()
+  return () => {
+    resetMarks()
+    resize.disconnect()
+    listeners.abort()
+  }
+}

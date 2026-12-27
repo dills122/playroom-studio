@@ -118,18 +118,22 @@ function place(node, item) {
 function artwork(root, p, page, choose, navigate) {
   root.replaceChildren(
     ...page.art.map((item, i) => {
-      const dest = p.pages.find((q) => q.id === item.page)
+      const dest = canOpen(item) && p.pages.find((q) => q.id === item.page)
+      const target = page.art.some((a) => a.play === 'drop' && item.id && a.target === 'art:' + item.id)
       const node = choose
         ? button('', () => choose(i))
         : dest
         ? button('', () => navigate(dest))
+        : item.play || target
+        ? button('', null)
         : document.createElement('div')
       node.className = 'piece'
       node.dataset.index = i
-      if (choose || dest)
+      if (item.play) node.dataset.play = item.play
+      if (choose || dest || item.play || target)
         node.setAttribute(
           'aria-label',
-          (item.alt || item.kind) + ' ' + (i + 1) + (dest ? ' → ' + pageName(p, dest) : '')
+          (item.play ? 'Move ' : '') + pieceName(item, i) + (dest ? ' → ' + pageName(p, dest) : '')
         )
       if (dest) {
         node.dataset.linked = ''
@@ -141,7 +145,19 @@ function artwork(root, p, page, choose, navigate) {
         img.src = item.src
         img.alt = item.alt
         node.append(img)
+      } else if (item.kind === 'Words') {
+        const sign = document.createElement('span')
+        sign.textContent = item.words || 'Your words'
+        node.classList.add('sign')
+        node.append(sign)
       } else node.innerHTML = sticker(item.kind)
+      if (choose) {
+        const corner = document.createElement('span')
+        corner.className = 'resizeGrip'
+        corner.title = 'Drag this corner to resize'
+        corner.setAttribute('aria-hidden', 'true')
+        node.append(corner)
+      }
       place(node, item)
       return node
     })
@@ -155,7 +171,7 @@ function visit(p, starter, startAt) {
     root = $('#picture')
   document.title = title(p.pages[0])
   document.body.dataset.theme = p.theme
-  let drawing
+  let drawing, endPlay
   const findPage = (id) => p.pages.find((page) => page.id === id)
   if (p.pages.length > 6) {
     $('#site').classList.add('story')
@@ -163,8 +179,15 @@ function visit(p, starter, startAt) {
   }
   function openPage(page, record = true, focus = true) {
     if (record && history.state?.studioPage !== page.id) history.pushState({ studioPage: page.id }, '')
+    endPlay?.()
     drawing?.destroy()
-    const home = page === p.pages[0]
+    drawing = null
+    const home = page === p.pages[0] && !page.plain
+    const interactiveHome = home && page.art.some((a) => a.play)
+    $('#site').classList.toggle('interactiveHome', interactiveHome)
+    // Keep the starting piece and its target together on short screens.
+    if (interactiveHome) $('#site').append(nav)
+    else heading.before(nav)
     const pages = p.pages.map((target) => {
       const b = button(pageName(p, target), () => openPage(target))
       if (target === page) b.setAttribute('aria-current', 'page')
@@ -182,7 +205,17 @@ function visit(p, starter, startAt) {
     drive.hidden = root.hidden = $('#directory').hidden = !home
     paper.hidden = !home && !page.art.length
     paper.classList.toggle('blank', !home)
-    artwork($('#pieces'), p, page, null, openPage)
+    // Hiding a drawing pauses its drop targets without erasing the maker's rules.
+    const visible = page.plain
+      ? {
+          ...page,
+          art: page.art.map((a) =>
+            a.target?.startsWith('button:') ? { ...a, play: undefined, target: undefined } : a
+          ),
+        }
+      : page
+    artwork($('#pieces'), p, visible, null, openPage)
+    endPlay = playBoard(paper, p, visible, openPage)
     if (home) {
       function activate(key) {
         const dest = p.pages.find((target) => target.id === p.buttons[key].page)

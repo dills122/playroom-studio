@@ -9,6 +9,7 @@ const scenes = {
 const uid = () => crypto.randomUUID()
 const page = () => project.pages.find((q) => q.id === pageId)
 const home = () => pageId === 'home'
+const hasDrawing = () => home() && !page().plain
 const starter = () => PlayroomStarters[project.starter]
 const item = () => page().art[artIndex]
 const currentButton = () => project.buttons[chosen]
@@ -27,7 +28,7 @@ function screen(id) {
   for (const name of ['shelf', 'editor', 'visitor']) $('#' + name).hidden = name !== id
   window.scrollTo(0, 0)
 }
-function start(key) {
+function start(key, blank = false) {
   const s = PlayroomStarters[key]
   openSite({
     format: 'playroom-studio-1',
@@ -35,7 +36,13 @@ function start(key) {
     theme: scenes[key][0],
     value: s.value,
     pages: [
-      { id: 'home', title: 'My ' + s.title, text: 'Welcome to my little corner of the web!', art: [] },
+      {
+        id: 'home',
+        title: blank ? 'My playground' : 'My ' + s.title,
+        text: blank ? '' : 'Welcome to my little corner of the web!',
+        art: [],
+        plain: blank,
+      },
     ],
     buttons: Object.fromEntries(
       Array.from(controls(s).keys(), (id) => [id, { name: '', page: '', wide: [0, 0], tall: [0, 0] }])
@@ -77,7 +84,9 @@ async function showShelf() {
           const b = button(title(record.project.pages[0]), () => openSite(record.project, record.id))
           const small = document.createElement('small')
           small.textContent =
-            PlayroomStarters[record.project.starter].title +
+            (record.project.pages[0].plain
+              ? 'Blank canvas'
+              : PlayroomStarters[record.project.starter].title) +
             ' · ' +
             new Date(record.time).toLocaleString()
           b.append(small)
@@ -207,17 +216,20 @@ function turn(id, state = {}) {
   $('#writing').value = page().text
   $('#page').dataset.theme = project.theme
   $('#removePage').hidden = home()
-  $('#picture').hidden = $('#drive').hidden = $('#linkTab').hidden = !home()
-  $('#paper').classList.toggle('blank', !home())
+  $('#picture').hidden = $('#drive').hidden = $('#linkTab').hidden = !hasDrawing()
+  $('#paper').classList.toggle('blank', !hasDrawing())
+  $('#sceneSwitch').hidden = !home()
+  $('#showDrawing').checked = hasDrawing()
+  $('#grid').checked = $('#paper').classList.toggle('gridOn', !!page().grid)
   $('#dial').value = project.value
   $('output').value = project.value
   $('#drive label').textContent = starter().parameter
-  $('#hint').textContent = home()
-    ? 'Pick a ' + scenes[project.starter][2] + ' to link it to a page. Drag it to move it.'
-    : 'Add art, then drag it or give it a page to open.'
+  $('#hint').textContent = hasDrawing()
+    ? 'Drag a ' + scenes[project.starter][2] + ' to move it. Add a sticker and try Play rules.'
+    : 'Drag pieces into place. Use Play rules to let visitors move them.'
   map?.destroy()
   map = null
-  if (home()) {
+  if (hasDrawing()) {
     map = Playroom.connected($('#picture'), scene(project, starter(), tool === 'link' ? chosen : null), {
       mode: 'presentation',
       breakpoint: 540,
@@ -233,6 +245,7 @@ function refresh() {
 }
 function drawArt() {
   artwork($('#pieces'), project, page(), (i) => selectArt(i, true))
+  $('#empty').hidden = hasDrawing() || page().art.length > 0
 }
 const smallScreen = matchMedia('(max-width:850px)')
 function positionTools() {
@@ -241,7 +254,7 @@ function positionTools() {
     $('#arrows').before($('#sizeControl'))
   } else {
     $('#tools').append($('#move'))
-    $('#remove').before($('#sizeControl'))
+    $('#layers').before($('#sizeControl'))
   }
 }
 smallScreen.addEventListener('change', positionTools)
@@ -298,8 +311,8 @@ function tools() {
   $('#move').hidden = art && !item()
   $('#sizeControl').hidden = !art || !item()
   const hasPages = project.pages.length > 1
-  $('#linkShortcut').hidden = hasPages
-  $('#nearby').hidden = !hasPages
+  $('#linkShortcut').hidden = hasPages || !!(art && item()?.play)
+  $('#nearby').hidden = !hasPages || !!(art && item()?.play)
   if (hasPages) {
     const targets = project.pages
       .filter((q) => q !== page())
@@ -322,11 +335,21 @@ function tools() {
   if (art) {
     $('#myArt').hidden = !item()
     if (!item()) return
+    $('#wordEntry').hidden = item().kind !== 'Words'
+    $('#signText').value = item().words || ''
+    $('#front').disabled = artIndex === page().art.length - 1
+    $('#tapLink').hidden = !!item().play
+    $('#changePlay').hidden = !item().play
+    $('#changePlay').textContent =
+      '⚡ ' +
+      ({ free: 'Drag anywhere', grid: 'Snap to grid', drop: 'Drop on a target' }[item().play] ||
+        'Play rules')
     fill(
       $('#piece'),
-      page().art.map((a, i) => [i, a.kind + ' ' + (i + 1)]),
+      page().art.map((a, i) => [i, pieceName(a, i)]),
       artIndex
     )
+    $('#size').min = minSize(item())
     $('#size').value = item().size
     $('#caption').hidden = item().kind !== 'Picture'
     $('#description').value = item().alt || ''
@@ -389,11 +412,12 @@ function freeSpot(size) {
   }
   return result
 }
-function addArt(data) {
+function addArt(data, point) {
   begin()
   const n = page().art.length
-  const size = data.kind === 'Picture' ? 42 : 17
-  page().art.push({ ...data, size, ...freeSpot(size) })
+  const size = data.size || (data.kind === 'Picture' ? 42 : data.kind === 'Words' ? 32 : 17)
+  const pos = point || freeSpot(size)
+  page().art.push({ ...data, size, ...piecePoint(paper, size, pos.x, pos.y, page().grid) })
   drawArt()
   selectArt(n, true)
   save()
@@ -417,6 +441,7 @@ for (const kind in stamps) {
   b.innerHTML = sticker(kind)
   b.setAttribute('aria-label', 'Add ' + kind)
   b.title = kind
+  dragFromTray(b, { kind })
   $('#stickers').append(b)
 }
 $('#artTab').onclick = () => selectArt(artIndex)
@@ -433,6 +458,7 @@ function chooseLink(value) {
   begin()
   if (art) {
     item().page = value
+    fixTargets(page())
     drawArt()
   } else {
     const b = currentButton()
@@ -472,7 +498,10 @@ $('#removePage').onclick = () => {
   const id = pageId
   project.pages = project.pages.filter((p) => p.id !== id)
   for (const b of Object.values(project.buttons)) if (b.page === id) b.page = ''
-  for (const p of project.pages) for (const a of p.art) if (a.page === id) a.page = ''
+  for (const p of project.pages) {
+    for (const a of p.art) if (a.page === id) a.page = ''
+    fixTargets(p)
+  }
   turn('home')
   save()
   $('#hint').textContent = 'Page removed. Choose Undo to bring it back.'
@@ -481,20 +510,24 @@ $('#removePage').onclick = () => {
 $('#remove').onclick = () => {
   begin()
   page().art.splice(artIndex, 1)
+  fixTargets(page())
   drawArt()
   selectArt(page().art.length - 1)
   save()
 }
 $('#upload').onclick = () => $('#photo').click()
-$('#photo').onchange = async (e) => {
+$('#photo').onchange = (e) => {
   const file = e.target.files[0]
   if (!file) return
   e.target.value = ''
+  addPicture(file)
+}
+async function addPicture(file, point) {
   const target = page()
   try {
     const result = await picture(file)
     if (target === page() && !$('#editor').hidden) {
-      addArt(result)
+      addArt(result, point)
       $('#description').focus()
     }
   } catch {
@@ -503,12 +536,14 @@ $('#photo').onchange = async (e) => {
 }
 function newPage(key, fromArt = false) {
   $('#newName').value = ''
-  $('#fromHome').hidden = fromArt
+  $('#fromHome').hidden = fromArt || project.pages[0].plain
   fill($('#newLink'), [['', 'Page list only'], ...buttonOptions()], key)
   if (fromArt)
     $('#replace').textContent =
       'Your ' + item().kind.toLowerCase() + ' will open the new page in Preview.'
+  else if (project.pages[0].plain) $('#replace').textContent = 'You can link a piece to this page later.'
   else replacement()
+  $('#newForm').dataset.fromArt = String(fromArt)
   $('#add').showModal()
 }
 function replacement() {
@@ -532,7 +567,7 @@ $('#newForm').onsubmit = (e) => {
   const id = uid()
   const key = $('#newLink').value
   begin()
-  if ($('#fromHome').hidden) item().page = id
+  if ($('#newForm').dataset.fromArt === 'true') item().page = id
   project.pages.push({ id, title: name, text: '', art: [] })
   if (key) {
     project.buttons[key].name = $('#linkWords').value.trim() || controls(starter()).get(key)
@@ -553,10 +588,7 @@ paper.addEventListener('click', (e) => {
   if (e.target.closest('.piece')) $('#size').focus()
 })
 function moveArt(x, y) {
-  const half = item().size / 2
-  const margin = Math.min(49, (half * paper.clientWidth) / paper.clientHeight)
-  item().x = clamp(x, half, 100 - half)
-  item().y = clamp(y, margin, 100 - margin)
+  Object.assign(item(), piecePoint(paper, item().size, x, y, page().grid))
   place($('#pieces').children[artIndex], item())
 }
 function origin() {
@@ -581,6 +613,15 @@ function offset(o, dx, dy) {
     return
   }
   const { subject, inverse, width, height } = o
+  if (page().grid) {
+    const [x, y] = gridPoint(
+      ((subject.center.x + dx) * 100) / width,
+      ((subject.center.y + dy) * 100) / height,
+      paper
+    )
+    dx = (x * width) / 100 - subject.center.x
+    dy = (y * height) / 100 - subject.center.y
+  }
   const d = new DOMPoint(
     clamp(dx, subject.width / 2 - subject.center.x, width - subject.width / 2 - subject.center.x),
     clamp(dy, subject.height / 2 - subject.center.y, height - subject.height / 2 - subject.center.y),
@@ -611,7 +652,9 @@ function nudge(i) {
       [1, 0],
     ][i]
     const scale = tool === 'art' ? 3 : 12
-    offset(o, x * scale, y * scale)
+    const [cols, rows] = gridFor(paper)
+    if (page().grid) offset(o, (x * (o.width || 100)) / cols, (y * (o.height || 100)) / rows)
+    else offset(o, x * scale, y * scale)
   }
   save()
   showSelection()
@@ -635,6 +678,7 @@ paper.onpointerdown = (e) => {
     y: e.clientY,
     key: target.dataset.key,
     index: +target.dataset.index,
+    resize: e.target.closest('.resizeGrip') ? page().art[+target.dataset.index].size : null,
   }
 }
 paper.onpointermove = (e) => {
@@ -650,6 +694,16 @@ paper.onpointermove = (e) => {
     drag.origin = origin()
   }
   const o = drag.origin
+  if (drag.resize) {
+    item().size = clamp(
+      Math.round(drag.resize + ((dx - dy) * 100) / paper.clientWidth),
+      minSize(item()),
+      58
+    )
+    $('#size').value = item().size
+    moveArt(o.x, o.y)
+    return
+  }
   if (o)
     offset(o, (dx * (o.width || 100)) / paper.clientWidth, (dy * (o.height || 100)) / paper.clientHeight)
 }
@@ -782,12 +836,14 @@ async function galleryCopy(key) {
   $('#remixNote').hidden = false
 }
 async function openRemixLink() {
+  const blank = location.hash === '#blank'
   const match = location.hash.match(/^#remix\/([a-z]+)$/)
-  if (location.hash !== '#remix-garden' && !match) return
+  if (location.hash !== '#remix-garden' && !match && !blank) return
   history.replaceState(null, '', location.href.split('#')[0])
   if (!$('#shelf').hidden || (await canLeave())) {
     $('dialog[open]')?.close()
     $('iframe').removeAttribute('srcdoc')
+    if (blank) return start('orbit', true)
     if (!match) return remix()
     try {
       await galleryCopy(match[1])
@@ -797,6 +853,7 @@ async function openRemixLink() {
     }
   }
 }
+setupMaker()
 buildShelf()
 window.addEventListener('hashchange', openRemixLink)
 showShelf()

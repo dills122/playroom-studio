@@ -327,6 +327,32 @@ dialog p {
 #editor .piece:active {
   cursor: grabbing;
 }
+.resizeGrip {
+  display: none;
+}
+.resizeGrip::before {
+  content: '↗';
+}
+#editor .piece[aria-pressed='true'] .resizeGrip {
+  display: grid;
+  position: absolute;
+  top: 0;
+  right: 0;
+  padding: 0;
+  place-items: center;
+  width: clamp(20px, 4cqw, 30px);
+  aspect-ratio: 1;
+  border: 2px solid;
+  border-radius: 50%;
+  box-shadow: 0 2px var(--ink);
+  background: var(--gold);
+  font: 700 16px/1 var(--body);
+  cursor: nesw-resize;
+  touch-action: none;
+}
+#editor .piece[aria-pressed='true'] {
+  z-index: 2;
+}
 #tools {
   padding-bottom: 20px;
 }
@@ -712,5 +738,163 @@ iframe.narrow {
   .toolbar #redo svg,
   .toolbar #undo svg {
     display: none;
+  }
+}
+/* Build on the paper. The gold button changes what visitors can do. */
+.boardTools,
+.boardTools label,
+#catDemo {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.boardTools {
+  margin: 0 auto 13px;
+  gap: 5px 16px;
+}
+.boardTools label {
+  cursor: pointer;
+  font-size: 1rem;
+  gap: 6px;
+  min-height: 44px;
+}
+.boardTools input,
+#rules input[type='radio'] {
+  accent-color: var(--accent, var(--focus));
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  flex: none;
+  cursor: pointer;
+}
+#empty {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-2deg);
+  font: 700 clamp(18px, 4cqw, 32px) / 1.2 var(--title);
+  color: var(--accent);
+  width: 75%;
+  pointer-events: none;
+}
+#addWords,
+#changePlay {
+  width: 100%;
+  margin-top: 14px;
+}
+#stickers button,
+#addWords {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+#floating {
+  position: fixed;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  width: 80px;
+  font: 700 40px var(--title);
+  z-index: 12;
+  pointer-events: none;
+  filter: drop-shadow(0 5px 3px var(--shadow));
+}
+#paper.ready {
+  outline: 5px dashed var(--accent);
+  outline-offset: -7px;
+}
+#layers button {
+  padding: 6px 9px;
+  font-size: 1rem;
+}
+#layers {
+  margin-top: 10px;
+}
+@media (min-width: 851px) {
+  #page .paper {
+    max-width: max(550px, calc((100dvh - 405px) * 1.72));
+  }
+  #editor:has(#remixNote:not([hidden])) #page .paper {
+    max-width: max(550px, calc((100dvh - 475px) * 1.72));
+  }
+}
+#rules {
+  width: min(95vw, 495px);
+  max-height: 92dvh;
+}
+#rules fieldset {
+  border: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  margin: 12px 0 0;
+  padding: 0;
+  min-width: 0;
+}
+#rules legend {
+  font: 700 20px var(--title);
+  margin: 0 0 7px;
+}
+#rules fieldset label {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  border: 2px solid;
+  border-radius: 12px;
+  background: var(--white);
+  box-shadow: 0 2px var(--ink);
+  margin: 0;
+  font-size: 1rem;
+  padding: 6px 9px;
+  cursor: pointer;
+}
+#rules fieldset label:has(:checked) {
+  background: var(--mint);
+}
+#ruleForm > .row {
+  margin-top: 10px;
+}
+#targetPics {
+  margin-top: 10px;
+  justify-content: flex-start;
+}
+#targetPics button {
+  padding: 3px 6px;
+  max-width: 100%;
+}
+#targetPics :is(img, svg) {
+  width: 47px;
+  height: 47px;
+  object-fit: contain;
+  display: block;
+}
+#catDemo {
+  font-size: 34px;
+}
+#catDemo svg {
+  width: 23%;
+}
+#explain {
+  font-size: 1rem;
+  margin: 14px 0;
+}
+@media (max-width: 550px) {
+  .boardTools {
+    gap: 4px 10px;
+  }
+  .boardTools label {
+    font-size: 0.92rem;
+  }
+  .boardTools input {
+    width: 18px;
+    height: 18px;
+  }
+  #rules {
+    padding: 14px;
+  }
+  #rules fieldset label {
+    padding: 4px;
+    font-size: 0.94rem;
   }
 }

@@ -19,9 +19,14 @@ const notices = [
 ].join('\n')
 const blocks = {
   story: JSON.stringify(JSON.parse(read('examples/Midnight-Garden.playroom'))).replaceAll('<', '\\u003c'),
-  runtime: [...faces, read(theme + 'dist/connected.css'), read('src/site.css')].join('\n'),
+  runtime: [
+    ...faces,
+    read(theme + 'dist/connected.css'),
+    read('src/site.css'),
+    read('src/play.css'),
+  ].join('\n'),
   engine: read(theme + 'dist/connected.js'),
-  common: read('src/site.js'),
+  common: [read('src/site.js'), read('src/play.js')].join('\n'),
   notices,
 }
 function render(input, output) {

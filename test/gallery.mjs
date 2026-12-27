@@ -18,34 +18,34 @@ const projects = {}
 // A drawing key or a picture number, followed by its expected destination.
 // Each trip includes a retry or alternate choice and returns to the beginning.
 const trips = {
-  orbit: ['planet0 pip', '0 tink', '1 pip', '2 boo', '0 lil', '2 fizz', '1 badge', '0 home'],
-  lift: ['item0 bakery', '1 prints', '1 wool', '0 guess', '2 fig', '1 guess', '1 nori', '1 home'],
-  gears: ['item4 toast', '2 toast1', '2 toast2', '1 egg2', '0 home'],
+  orbit: ['0>planet0 pip', '1>0 tink', '1 pip', '1>2 boo', '1>0 lil', '1>2 fizz', '1>0 badge', '0 home'],
+  lift: ['0>item0 bakery', '0>1 prints', '1>0 wool', '0 guess', '2 fig', '1 guess', '1 nori', '1 home'],
+  gears: ['0>item4 toast', '2>0 toast1', '2>0 toast2', '1>0 egg2', '0 home'],
   garden: [
-    'item4 pip',
-    '1 oops',
+    '0>item0 pip',
+    '1>0 oops',
     '1 pip',
-    '3 fireworks',
+    '3>0 fireworks',
     '2 ziggy',
-    '1 sparks',
+    '1>0 sparks',
     '2 luna',
-    '2 orbit',
+    '2>0 orbit',
     '1 home',
   ],
   hive: [
-    'item6 dragon',
+    '0>item6 dragon',
     '1 home',
     'item9 snow',
     '1 home',
     'item12 magma',
-    '2 aurora',
+    '2>0 aurora',
     '1 home',
     'item12 magma',
-    '1 puff',
-    '2 club',
+    '1>0 puff',
+    '2>0 club',
     '0 home',
   ],
-  tree: ['root rink', '0 skates', '2 cafe', '0 snacks', '2 magic', '0 glow', '2 bow', '1 home'],
+  tree: ['0>root rink', '0 skates', '2>1 cafe', '0 snacks', '2>1 magic', '0 glow', '2>1 bow', '1 home'],
 }
 
 async function open(width, url, touch = false) {
@@ -163,7 +163,7 @@ async function checkDrawing(f, key) {
       for (const node of site.querySelectorAll('.pr-hit')) {
         const r = node.getBoundingClientRect()
         const center = [r.left + r.width / 2, r.top + r.height / 2]
-        for (const art of site.querySelectorAll('.piece[data-linked]')) {
+        for (const art of site.querySelectorAll('.piece[data-linked],.piece[data-play]')) {
           const a = art.getBoundingClientRect()
           if (center[0] > a.left && center[0] < a.right && center[1] > a.top && center[1] < a.bottom)
             blocked.push([value, node.dataset.key])
@@ -195,10 +195,23 @@ async function play(width) {
     if (!touch && key === 'orbit') await audit(p, 'player')
     for (const step of steps) {
       const [target, id] = step.split(' ')
-      const selector = /^\d+$/.test(target)
-        ? '.piece[data-index="' + target + '"]'
-        : '.pr-hit[data-key="' + target + '"]'
-      await choose(f.locator(selector))
+      const [piece, goal] = target
+        .split('>')
+        .map((token) =>
+          f.locator(
+            /^\d+$/.test(token)
+              ? '.piece[data-index="' + token + '"]'
+              : '.pr-hit[data-key="' + token + '"]'
+          )
+        )
+      if (goal && !touch) await piece.dragTo(goal)
+      else {
+        await choose(piece)
+        if (goal) {
+          assert.ok(await goal.evaluate((el) => el.classList.contains('landing')))
+          await choose(goal)
+        }
+      }
       assert.equal(await f.locator('h1').innerText(), find(id).title, key + ' → ' + step)
       assert.ok(await f.locator('body').evaluate((el) => el.scrollWidth <= innerWidth + 1))
     }
@@ -242,6 +255,7 @@ async function remix() {
     await f.locator('#slider').waitFor()
     assert.equal(await f.locator('h1').innerText(), custom)
     await f.locator('.piece').first().click()
+    await f.locator('.pr-hit.landing').click()
     const dest = project.pages.find((page) => page.id === project.pages[0].art[0].page)
     assert.equal(await f.locator('h1').innerText(), dest.title)
     await p.locator('#edit').click()
@@ -256,6 +270,7 @@ async function remix() {
       await dl.saveAs(path)
       const site = await open(375, pathToFileURL(path).href, true)
       await site.locator('.pr-hit[data-key=planet0]').tap()
+      await site.locator('.piece[data-index="1"]').tap()
       await site.locator('.piece[data-index="2"]').tap()
       assert.equal(await site.locator('h1').innerText(), 'Boo')
       await site.close()

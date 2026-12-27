@@ -1,8 +1,8 @@
 {
   "orbit": {
     "cover": ["badge", 0],
-    "hook": "Count eyes, boots and stars to deliver three letters to aliens.",
-    "tip": "Change the address on Pip’s letter, then swap where the two aliens lead."
+    "hook": "Drag letters to aliens. Count eyes, boots and stars to find the right one.",
+    "tip": "Pick the mail carrier and try Play rules. Which planet starts your route?"
   },
   "lift": {
     "cover": ["guess", 1],
@@ -17,7 +17,7 @@
   "garden": {
     "cover": ["fireworks", 0],
     "hook": "Feed three hungry pet plants. What comes out when they burp?",
-    "tip": "Give Pip a new favorite snack. Change the clue and pick a new picture."
+    "tip": "Open Pip’s page. Select a snack and change what happens after a match in Play rules."
   },
   "hive": {
     "cover": ["dragon", 0],

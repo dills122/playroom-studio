@@ -1,6 +1,6 @@
 # Playroom Studio
 
-Make a small website from a moving picture. Pick a starter, change the words, add your art and make a button open a page. Studio keeps your work in this browser. You don’t need an account or a connection.
+Build a small website on a blank canvas or inside a moving picture. Drag in stickers, words and drawings. Decide what happens when somebody plays with them. Studio keeps your work in this browser. You don’t need an account or a connection.
 
 ## Open the studio
 
@@ -8,18 +8,38 @@ After cloning or unzipping this private repository, open **[index.html](index.ht
 
 For a consistent local address, run `npm start` with Node.js 22 from the repository root. Visit [Studio](http://127.0.0.1:4178/), [the field guide](http://127.0.0.1:4178/research/) or [Nova’s Sketchbook](http://127.0.0.1:4178/examples/Novas-Sketchbook.html). The server listens only on this computer and serves static files. Stop it with Ctrl+C.
 
+## Make a game with two pieces
+
+1. Choose [Start blank](index.html#blank). Drag the heart and cat from the paint box onto the paper. You can also tap to add each sticker. Pull the yellow corner to resize one.
+2. Select the heart and choose **Play rules → Drop on a target**. Pick the cat.
+3. Keep **Stay on this page** and write what the cat should say. Or pick **Make a new page** to reveal a surprise.
+4. Go to **Home → Preview**. Drag the heart onto the cat. Try a miss, then change the rule and try again.
+
+For a shortcut, choose **Play rules** on an empty page and use **Add cat game**. Everything it adds is editable.
+
+**Snap to grid** above the paper helps you arrange a page. **Play rules** lets you decide separately how each sticker, picture or word tile behaves for visitors.
+
+| Rule | What happens |
+| --- | --- |
+| Stay put | Leave a decoration in place or make it a link. |
+| Drag anywhere | Move a piece around to dress a character or arrange a scene. |
+| Snap to grid | Line up letters or lay out a puzzle. |
+| Drop on a target | Choose another piece or a starter button. A match can show a message or open a page. Choose **Any piece with a page link** to let the player decide which ending to open. |
+
+During play, tap a piece and then its destination, or use Enter on each. Arrow keys move a piece and Enter puts it down. Escape cancels a move. **Reset pieces** restores the starting layout. Moving pieces during a visit never edits the project. Leaving the page clears the moves. Only buttons present in both screen layouts can be targets. Turning off **Starter drawing** pauses those targets.
+
 ## Play and remix
 
-Choose **★ Play & remix** in Studio, open the [local gallery](http://127.0.0.1:4178/gallery/) or open [gallery/index.html](gallery/index.html) from disk. Click a cover to play. Follow the picture links, try the slider or use **All pages** to skip around. Press Escape or **‹ Gallery** to leave. Playing does not save anything.
+Choose **★ Play & remix** in Studio, open the [local gallery](http://127.0.0.1:4178/gallery/) or open [gallery/index.html](gallery/index.html) from disk. Click a cover and drag a piece with a green handle. Look for a highlighted target. Use **All pages** to skip around. Press Escape or **‹ Gallery** to leave.
 
 | Try a site | First move | An idea for your copy |
 | --- | --- | --- |
 | [Moon Mail](gallery/index.html#orbit) · Planet Play | Find Pip and deliver three letters by matching odd addresses to aliens. | Change an address and swap the two aliens’ links. |
 | [The Moon Bun Caper](gallery/index.html#lift) · Sky Lift | Ride to the bakery and look for clues in the snow. | Write a new ending for a different suspect. |
 | [The Crumbworks](gallery/index.html#gears) · Clockwork | Choose T or E, remember the number and bolt feet onto breakfast. Grab paper for the drawing dare. | Give a robot its own comic strip. |
-| [Burp Buddies](gallery/index.html#garden) · Bloom Box | Grow the flowers and find a snack for a pet plant. | Replace a snack and rewrite the clue. |
+| [Burp Buddies](gallery/index.html#garden) · Bloom Box | Drag the pink dragon to Pip, then feed Pip a snack. | Choose a snack and change the page it opens after a match. |
 | [The Secret Swarm](gallery/index.html#hive) · Hive Mind | Call 07 and follow the pattern to learn the password. | Change the two lock pictures and where they lead. |
-| [Reef Revue](gallery/index.html#tree) · Idea Tree | Choose Showtime to direct the sea circus. | Change the opening act and write new jokes. |
+| [Reef Revue](gallery/index.html#tree) · Idea Tree | Drag Octo to Showtime, award stars and arrange the curtain call. | Change the opening act and write new jokes. |
 
 **Remix** starts a fresh editable copy in **My sites** with a suggestion for your first change. The original stays in the gallery. Choose a picture to move, resize or relink it. Use **Add a picture** for your own drawing. Use **Preview** to try your changes. Stories use regular page links, so you can explore freely. Any clues or scores are yours to remember.
 
@@ -28,7 +48,7 @@ Choose **★ Play & remix** in Studio, open the [local gallery](http://127.0.0.1
 1. Pick **Planet Play**. Type over the title and greeting. Try **Tilt**. See how the planets move together.
 2. In **Paint box**, choose a color. Tap a sticker and drag it. Try **Undo** and **Redo**. Pick a sticker or picture in the list to resize or remove it.
 3. Pick **Draw** on the picture, then **Make & link a page**. Name it **Drawings**. Write a line, add a picture and describe it. You can also make a page with **＋ Page** first and choose it later under **Buttons**.
-4. Choose **Home**, then **Preview**. Follow the planet, return home and try **Phone view**. The list above the drawing reaches every page, including pages without a matching button. **All picture buttons** offers a larger alternative to the drawing.
+4. Choose **Home**, then **Preview**. Follow the planet, return home and try **Phone view**. The page list reaches every page, including pages without a matching button. **All picture buttons** offers a larger alternative to the drawing.
 5. Choose **Back to editor**. Wait for **Saved here**, refresh the browser and open your site from **My sites**. Choose **Save** to get a copy you can keep.
 
 Want to explore an example?
@@ -70,7 +90,7 @@ Positions of illustrated buttons belong to the current wide or tall drawing. The
 
 ## Build and check
 
-The built entry point is committed for offline use. With Node.js 22 and npm, run
+The built entry point is committed for offline use. [The interaction tests](test/pieces.mjs) cover dragging from the paint box, resizing, snapping, matching, keyboard operation, touch, undo, standalone export and project recovery. With Node.js 22 and npm, run
 
 ```sh
 npm ci

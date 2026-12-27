@@ -17,6 +17,7 @@
   <h1>Playroom <span>Studio</span></h1>
   <div class="shelfActions">
    <p>Pick a picture to start your website.</p>
+   <button id="blank" class="green">＋ Start blank</button>
    <a class="key" href="gallery/index.html">★ Play &amp; remix</a>
   </div>
  </header>
@@ -44,8 +45,14 @@
    <input id="heading" maxlength="55" placeholder="Give this page a name">
    <label class="sr" for="writing">Your words</label>
    <textarea id="writing" maxlength="4000" rows="2" placeholder="Write something here…"></textarea>
+   <div class="boardTools">
+    <label><input type="checkbox" id="grid"> Snap to grid</label>
+    <label id="sceneSwitch"><input type="checkbox" id="showDrawing"> Starter drawing</label>
+    <button id="playRule" class="gold">⚡ Play rules</button>
+   </div>
    <div id="paper" class="paper">
     <div id="picture"></div><div id="pieces"></div>
+    <div id="empty" hidden>Drop a sticker, words or a picture here.</div>
    </div>
    <div id="drive" class="drive">
     <label for="dial"></label><input id="dial" type="range" min="0" max="100"><output for="dial"></output>
@@ -57,14 +64,17 @@
    <div class="row" id="tabs"><button id="artTab">Paint box</button><button id="linkTab">Buttons</button></div>
    <div id="artTools">
     <h2>Site colors</h2><div id="colors" class="row"></div>
-    <h2>Stickers</h2><div id="stickers"></div>
+    <h2>Drag or tap a sticker</h2><div id="stickers"></div>
+    <button id="addWords">Aa &nbsp; Add words</button>
     <button id="upload">＋ Add a picture</button>
     <div id="myArt" hidden><label for="piece">On this page</label><select id="piece"></select>
+     <label id="wordEntry" hidden>Words on this piece<input id="signText" maxlength="40"></label>
      <div id="caption"><label for="description">Describe the picture</label><input id="description" maxlength="180" placeholder="What can you see?"></div>
-     <label for="artLink">Open a page when tapped</label>
-     <select id="artLink"></select>
+     <div id="tapLink"><label for="artLink">Open a page when tapped</label>
+     <select id="artLink"></select></div>
+     <button id="changePlay" class="gold" hidden></button>
      <label id="sizeControl" class="row">Size <input type="range" id="size" min="10" max="58"></label>
-     <button id="remove">Remove</button>
+     <div class="row" id="layers"><button id="duplicate">Copy</button><button id="front">To front</button><button id="remove">Remove</button></div>
     </div>
    </div>
    <div id="linkTools" hidden>
@@ -86,6 +96,38 @@
  </div>
 </main>
 
+<dialog id="firstRule" aria-labelledby="firstTitle">
+ <h2 id="firstTitle">Give a piece a job</h2>
+ <div id="catDemo" aria-hidden="true"></div>
+ <p>Add a sticker, words or a picture first. Or try a tiny game. Drag the heart to the cat to make it purr.</p>
+ <div class="row"><button data-close>Back</button><button id="tryGame" class="green">Add cat game</button></div>
+</dialog>
+<dialog id="rules" aria-labelledby="ruleTitle">
+ <form id="ruleForm">
+  <h2 id="ruleTitle">What can visitors do?</h2>
+  <label for="actor">Pick a piece</label>
+  <select id="actor"></select>
+  <fieldset><legend>How it moves</legend>
+   <label><input type="radio" name="mode" value="fixed"> Stay put</label>
+   <label><input type="radio" name="mode" value="free"> Drag anywhere</label>
+   <label><input type="radio" name="mode" value="grid"> Snap to grid</label>
+   <label><input type="radio" name="mode" value="drop"> Drop on a target</label>
+  </fieldset>
+  <div id="targets" hidden>
+   <label for="target">Where does it go?</label>
+   <select id="target"></select>
+   <div id="targetPics" class="row"></div>
+  </div>
+  <div id="ruleDest">
+   <label id="destLabel" for="afterDrop">When tapped</label>
+   <select id="afterDrop"></select>
+   <label id="newResult" hidden>New page name<input id="resultName" maxlength="55" placeholder="You found the treasure!"></label>
+  </div>
+  <label id="reply" hidden>What should it say?<input id="ruleText" maxlength="120" placeholder="You did it!"></label>
+  <p id="explain" role="status"></p>
+  <div class="row"><button type="button" data-close>Cancel</button><button id="applyPlay" class="green">Done</button></div>
+ </form>
+</dialog>
 <dialog id="add" aria-labelledby="newTitle">
  <form id="newForm"><h2 id="newTitle">Make a page</h2>
  <label for="newName">Page name</label><input id="newName" placeholder="My drawings" required maxlength="55" autofocus>
@@ -118,5 +160,6 @@
 </section>
 <input type="file" hidden id="import" accept=".playroom"><input type="file" hidden id="photo" accept="image/png,image/jpeg,image/webp">
 <script src="src/storage.js"></script>
+<script src="src/maker.js"></script>
 <script src="src/editor.js"></script>
 </body></html>

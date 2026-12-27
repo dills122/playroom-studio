@@ -38,6 +38,8 @@ function validate(p) {
   )
   const ids = new Set()
   for (const page of p.pages) {
+    check(page.grid === undefined || typeof page.grid === 'boolean')
+    check(page.plain === undefined || typeof page.plain === 'boolean')
     check(
       string(page.id, 50) &&
         !ids.has(page.id) &&
@@ -46,6 +48,7 @@ function validate(p) {
         Array.isArray(page.art)
     )
     ids.add(page.id)
+    const pieceIds = new Set()
     for (const item of page.art) {
       check(
         within(item.size, 10, 66) &&
@@ -59,7 +62,29 @@ function validate(p) {
             typeof item.src === 'string' &&
             /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+=*$/i.test(item.src)
         )
-      } else check(Object.hasOwn(stamps, item.kind))
+      } else if (item.kind === 'Words') check(string(item.words, 40))
+      else check(Object.hasOwn(stamps, item.kind))
+      if (item.id !== undefined) {
+        check(string(item.id, 60) && item.id && !pieceIds.has(item.id))
+        pieceIds.add(item.id)
+      }
+      check(item.play === undefined || ['free', 'grid', 'drop'].includes(item.play))
+      check(item.message === undefined || string(item.message, 120))
+    }
+    for (const item of page.art) {
+      if (item.play !== 'drop') {
+        check(item.target === undefined)
+        continue
+      }
+      const t = item.target
+      check(
+        typeof t === 'string' &&
+          ((t === 'links' && page.art.some((a) => a !== item && canOpen(a))) ||
+            (t.startsWith('art:') && pieceIds.has(t.slice(4)) && t.slice(4) !== item.id) ||
+            (t.startsWith('button:') &&
+              page.id === 'home' &&
+              sharedKeys(PlayroomStarters[p.starter]).includes(t.slice(7))))
+      )
     }
   }
   for (const page of p.pages)
@@ -86,6 +111,7 @@ function visitorFile(project, startAt = 'home') {
 <body><main id="site">
 <nav class="row" aria-label="Pages"></nav><h1 tabindex="-1"></h1><p id="words"></p>
 <div class="paper"><div id="picture"></div><div id="pieces"></div></div>
+<div class="playBar" hidden><span role="status"></span><button id="restart">Reset pieces</button></div>
 <div class="drive"><label for="slider"></label><input type="range" id="slider" min="0" max="100"><output for="slider"></output></div>
 <div id="directory"><div id="response" role="status"></div><details><summary>All picture buttons</summary><div id="choices" class="row"></div></details></div>
 </main><script>visit(${encode(project)},${encode(PlayroomStarters[project.starter])},${encode(
