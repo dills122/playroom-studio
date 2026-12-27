@@ -19,11 +19,13 @@
  </header>
  <section id="recent" hidden aria-labelledby="mine"><h2 id="mine">My sites</h2><div id="saved"></div></section>
  <div id="starters"></div>
- <footer><button id="restore">Open a project</button><a href="research/index.html">Field guide ↗</a></footer>
+ <footer><button id="remix" class="gold">Remix Midnight Garden</button><button id="restore">Open a project</button><a href="research/index.html">Field guide ↗</a></footer>
+ <script type="application/json" id="example">@@story@@</script>
  <p id="storageInfo">Your projects stay in this browser. Anyone using this profile can open them.</p>
 </main>
 
 <main id="editor" hidden>
+ <h1 class="sr">Website editor</h1>
  <header class="toolbar slab">
   <button id="back">‹ My sites</button>
   <div class="pair"><button id="undo" title="Undo (Ctrl or ⌘ Z)"><svg aria-hidden="true" height="15" width="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2 2 7l5 5M3 7h9a6 6 0 0 1 6 6v3"/></svg> Undo</button><button id="redo" title="Redo (Ctrl or ⌘ Shift Z)"><svg aria-hidden="true" height="15" width="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2 2 7l5 5M3 7h9a6 6 0 0 1 6 6v3"/></svg> Redo</button></div>
@@ -55,7 +57,9 @@
     <button id="upload">＋ Add a picture</button>
     <div id="myArt" hidden><label for="piece">On this page</label><select id="piece"></select>
      <div id="caption"><label for="description">Describe the picture</label><input id="description" maxlength="180" placeholder="What can you see?"></div>
-     <label class="row">Size <input type="range" id="size" min="10" max="58"></label>
+     <label for="artLink">Open a page when tapped</label>
+     <select id="artLink"></select>
+     <label id="sizeControl" class="row">Size <input type="range" id="size" min="10" max="58"></label>
      <button id="remove">Remove</button>
     </div>
    </div>
@@ -68,7 +72,10 @@
    </div>
    <div id="move" hidden>
     <h2>Move it</h2>
-    <div class="row"><button aria-label="Move left">←</button><button aria-label="Move up">↑</button><button aria-label="Move down">↓</button><button aria-label="Move right">→</button><button id="reset">Reset</button></div>
+    <div id="selectedName"></div>
+    <div class="row" id="arrows"><button aria-label="Move left">←</button><button aria-label="Move up">↑</button><button aria-label="Move down">↓</button><button aria-label="Move right">→</button><button id="reset">Reset</button></div>
+    <button id="linkShortcut" class="gold">Link to a page</button>
+    <select id="nearby" aria-label="Link to a page" hidden></select>
     <p id="moveHint"></p>
    </div>
   </aside>
@@ -78,7 +85,9 @@
 <dialog id="add" aria-labelledby="newTitle">
  <form id="newForm"><h2 id="newTitle">Make a page</h2>
  <label for="newName">Page name</label><input id="newName" placeholder="My drawings" required maxlength="55" autofocus>
- <label for="newLink">Link from a home button</label><select id="newLink"></select>
+ <div id="fromHome"><label for="newLink">Link from a home button</label><select id="newLink"></select>
+  <div id="fromWords"><label for="linkWords">Button words</label><input id="linkWords" maxlength="16"></div>
+ </div>
  <p id="replace"></p>
  <div class="row"><button type="button" data-close>Cancel</button><button class="green">Make page</button></div>
  </form>
@@ -100,7 +109,7 @@
 </dialog>
 <dialog id="notice" aria-labelledby="message"><p id="message"></p><button data-close>Got it</button></dialog>
 <section id="visitor" hidden>
- <div class="row"><button id="edit">‹ Back to editor</button><button id="phone" aria-pressed="false">Phone view</button></div>
+ <div class="row"><button id="edit" title="Back to editor (Escape)">‹ Back to editor</button><button id="phone" aria-pressed="false">Phone view</button></div>
  <iframe sandbox="allow-scripts" title="Website preview"></iframe>
 </section>
 <input type="file" hidden id="import" accept=".playroom"><input type="file" hidden id="photo" accept="image/png,image/jpeg,image/webp">

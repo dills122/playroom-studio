@@ -146,11 +146,21 @@ function step(from, to) {
   project = state.project
   turn(state.pageId, state)
   save()
+  if (document.activeElement === document.body || !document.activeElement.getClientRects().length) {
+    $(from === past ? '#redo' : '#undo').focus()
+  }
 }
 $('#undo').onclick = () => step(past, future)
 $('#redo').onclick = () => step(future, past)
 document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !$('#visitor').hidden) $('#edit').click()
   if ($('#editor').hidden || $('dialog[open]')) return
+  if (e.key === 'Escape' && e.target.closest('#tools,#move')) {
+    const selected = selectedNode()
+    if (selected) selected.focus()
+    else $('#heading').focus()
+    return
+  }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
     e.preventDefault()
     if (e.shiftKey) step(future, past)
@@ -173,8 +183,8 @@ function fill(select, pairs, value) {
   select.value = value
 }
 function pageTabs() {
-  const links = project.pages.map((target, i) => {
-    const b = button(i ? title(target) : 'Home', () => {
+  const links = project.pages.map((target) => {
+    const b = button(pageName(project, target), () => {
       turn(target.id)
       $('#heading').focus({ preventScroll: true })
     })
@@ -203,7 +213,7 @@ function turn(id, state = {}) {
   $('#drive label').textContent = starter().parameter
   $('#hint').textContent = home()
     ? 'Pick a ' + scenes[project.starter][2] + ' to link it to a page. Drag it to move it.'
-    : 'Add a picture or sticker, then drag it into place.'
+    : 'Add art, then drag it or give it a page to open.'
   map?.destroy()
   map = null
   if (home()) {
@@ -221,10 +231,34 @@ function refresh() {
   map?.update(scene(project, starter(), tool === 'link' ? chosen : null))
 }
 function drawArt() {
-  artwork($('#pieces'), page(), (i) => selectArt(i, true))
+  artwork($('#pieces'), project, page(), (i) => selectArt(i, true))
 }
-function reveal() {
-  if (matchMedia('(max-width:850px)').matches) $('#tools').scrollIntoView({ block: 'nearest' })
+const smallScreen = matchMedia('(max-width:850px)')
+function positionTools() {
+  if (smallScreen.matches) {
+    $('#paper').after($('#move'))
+    $('#arrows').before($('#sizeControl'))
+  } else {
+    $('#tools').append($('#move'))
+    $('#remove').before($('#sizeControl'))
+  }
+}
+smallScreen.addEventListener('change', positionTools)
+positionTools()
+function selectedNode() {
+  return tool === 'art'
+    ? $('#pieces').children[artIndex]
+    : Array.from($('#picture').querySelectorAll('.pr-hit')).find((b) => b.dataset.key === chosen)
+}
+function showSelection() {
+  if (!smallScreen.matches) return
+  const subject = selectedNode()
+  if (!subject) return
+  const top = subject.getBoundingClientRect().top
+  const bottom = $('#move').getBoundingClientRect().bottom
+  if (top < 12 || bottom > innerHeight - 12) {
+    window.scrollBy(0, Math.min(top - 12, bottom - innerHeight + 12))
+  }
 }
 function pick(key, scroll = false) {
   group = null
@@ -232,7 +266,7 @@ function pick(key, scroll = false) {
   tool = 'link'
   map.select(key)
   tools()
-  if (scroll) reveal()
+  if (scroll) showSelection()
 }
 function selectArt(index, scroll = false) {
   group = null
@@ -240,7 +274,7 @@ function selectArt(index, scroll = false) {
   tool = 'art'
   map?.select(null)
   tools()
-  if (scroll) reveal()
+  if (scroll) showSelection()
 }
 function buttonOptions() {
   return Array.from(controls(starter()), ([key, name]) => [
@@ -251,7 +285,7 @@ function buttonOptions() {
 function route() {
   const dest = project.pages.find((q) => q.id === currentButton().page)
   $('#route').textContent = dest
-    ? 'In Preview this opens “' + title(dest) + '”.'
+    ? 'In Preview this opens “' + pageName(project, dest) + '”.'
     : 'In Preview this button lights up.'
 }
 function tools() {
@@ -261,6 +295,23 @@ function tools() {
   $('#artTools').hidden = !art
   $('#linkTools').hidden = art
   $('#move').hidden = art && !item()
+  $('#sizeControl').hidden = !art || !item()
+  const hasPages = project.pages.length > 1
+  $('#linkShortcut').hidden = hasPages
+  $('#nearby').hidden = !hasPages
+  if (hasPages) {
+    const targets = project.pages
+      .filter((q) => q !== page())
+      .map((q) => [q.id, 'Open ' + pageName(project, q)])
+    fill(
+      $('#nearby'),
+      [['', 'No page link'], ['+', '＋ Make & link a page'], ...targets],
+      (art ? item()?.page : currentButton().page) || ''
+    )
+  }
+  $('#selectedName').textContent = art
+    ? item()?.kind || ''
+    : labelFor(project, chosen, controls(starter()).get(chosen))
   $('#moveHint').textContent = art
     ? 'Drag or tap an arrow.'
     : 'Move on this screen only. Words and links work on both sizes.'
@@ -278,6 +329,15 @@ function tools() {
     $('#size').value = item().size
     $('#caption').hidden = item().kind !== 'Picture'
     $('#description').value = item().alt || ''
+    fill(
+      $('#artLink'),
+      [
+        ['', 'Just decoration'],
+        ['+', '＋ Make & link a page'],
+        ...project.pages.filter((q) => q !== page()).map((q) => [q.id, pageName(project, q)]),
+      ],
+      item().page || ''
+    )
   } else {
     const opts = buttonOptions()
     fill($('#which'), opts, chosen)
@@ -285,23 +345,56 @@ function tools() {
     $('#label').placeholder = labelFor(project, chosen, controls(starter()).get(chosen))
     fill(
       $('#go'),
-      [['', 'Light up'], ...project.pages.slice(1).map((q) => [q.id, title(q)])],
+      [['', 'Light up'], ...project.pages.slice(1).map((q) => [q.id, pageName(project, q)])],
       currentButton().page
     )
     route()
   }
 }
+// Try nearby empty spots before covering an existing sticker or a picture button.
+// The author can still drag pieces together to make a collage.
+function freeSpot(size) {
+  const rect = paper.getBoundingClientRect()
+  const side = (paper.clientWidth * size) / 100
+  const occupied = Array.from(paper.querySelectorAll('.piece,.pr-hit'), (el) =>
+    el.getBoundingClientRect()
+  )
+  const candidates = [
+    [50, 50],
+    [24, 50],
+    [76, 50],
+    [50, 25],
+    [50, 75],
+  ]
+  for (let y = 12; y <= 88; y += 4) for (let x = 12; x <= 88; x += 4) candidates.push([x, y])
+  let result = { x: 50, y: 50 },
+    best = Infinity
+  for (const [x, y] of candidates) {
+    const cx = rect.left + paper.clientLeft + (paper.clientWidth * x) / 100
+    const cy = rect.top + paper.clientTop + (paper.clientHeight * y) / 100
+    const r = side / 2 + 5
+    if (cx - r < rect.left || cy - r < rect.top || cx + r > rect.right || cy + r > rect.bottom) continue
+    let score = 0
+    for (const b of occupied) {
+      score +=
+        Math.max(0, Math.min(b.right, cx + r) - Math.max(b.left, cx - r)) *
+        Math.max(0, Math.min(b.bottom, cy + r) - Math.max(b.top, cy - r))
+    }
+    if (score < best) {
+      result = { x, y }
+      best = score
+    }
+    if (!score) break
+  }
+  return result
+}
 function addArt(data) {
   begin()
   const n = page().art.length
-  page().art.push({
-    ...data,
-    x: n ? 25 + ((n * 17) % 53) : 50,
-    y: n ? 24 + ((n * 23) % 55) : 50,
-    size: data.kind === 'Picture' ? 42 : 17,
-  })
+  const size = data.kind === 'Picture' ? 42 : 17
+  page().art.push({ ...data, size, ...freeSpot(size) })
   drawArt()
-  selectArt(n)
+  selectArt(n, true)
   save()
 }
 for (const color of themes) {
@@ -328,14 +421,29 @@ for (const kind in stamps) {
 $('#artTab').onclick = () => selectArt(artIndex)
 $('#linkTab').onclick = () => pick(chosen)
 $('#which').onchange = (e) => pick(e.target.value)
-$('#piece').onchange = (e) => selectArt(+e.target.value)
-$('#go').onchange = (e) => {
+$('#piece').onchange = (e) => selectArt(+e.target.value, true)
+function chooseLink(value) {
+  const art = tool === 'art'
+  if (value === '+') {
+    tools()
+    newPage(art ? '' : chosen, art)
+    return
+  }
   begin()
-  currentButton().page = e.target.value
+  if (art) {
+    item().page = value
+    drawArt()
+  } else {
+    const b = currentButton()
+    if (!b.name.trim()) b.name = labelFor(project, chosen, controls(starter()).get(chosen))
+    b.page = value
+    refresh()
+  }
   tools()
-  refresh()
   save()
 }
+$('#linkShortcut').onclick = () => chooseLink('+')
+for (const id of ['nearby', 'artLink', 'go']) $('#' + id).onchange = (e) => chooseLink(e.target.value)
 input('heading', (el) => {
   page().title = el.value
   pageTabs()
@@ -348,6 +456,7 @@ input('dial', (el) => {
 })
 input('label', (el) => {
   currentButton().name = el.value
+  $('#selectedName').textContent = labelFor(project, chosen, controls(starter()).get(chosen))
   fill($('#which'), buttonOptions(), chosen)
   refresh()
 })
@@ -362,6 +471,7 @@ $('#removePage').onclick = () => {
   const id = pageId
   project.pages = project.pages.filter((p) => p.id !== id)
   for (const b of Object.values(project.buttons)) if (b.page === id) b.page = ''
+  for (const p of project.pages) for (const a of p.art) if (a.page === id) a.page = ''
   turn('home')
   save()
   $('#hint').textContent = 'Page removed. Choose Undo to bring it back.'
@@ -390,17 +500,23 @@ $('#photo').onchange = async (e) => {
     report('This picture did not open. Try a PNG, JPEG or WebP picture.')
   }
 }
-function newPage(key) {
+function newPage(key, fromArt = false) {
   $('#newName').value = ''
+  $('#fromHome').hidden = fromArt
   fill($('#newLink'), [['', 'Page list only'], ...buttonOptions()], key)
-  replacement()
+  if (fromArt)
+    $('#replace').textContent =
+      'Your ' + item().kind.toLowerCase() + ' will open the new page in Preview.'
+  else replacement()
   $('#add').showModal()
 }
 function replacement() {
   const id = $('#newLink').value
   const target = project.pages.find((q) => q.id === project.buttons[id]?.page)
+  $('#fromWords').hidden = !id
+  $('#linkWords').value = id ? labelFor(project, id, controls(starter()).get(id)) : ''
   $('#replace').textContent = target
-    ? 'This changes the link. “' + title(target) + '” stays in your page list.'
+    ? 'This changes the link. “' + pageName(project, target) + '” stays in your page list.'
     : 'You can change this later in Buttons.'
 }
 $('#newLink').onchange = replacement
@@ -415,8 +531,12 @@ $('#newForm').onsubmit = (e) => {
   const id = uid()
   const key = $('#newLink').value
   begin()
+  if ($('#fromHome').hidden) item().page = id
   project.pages.push({ id, title: name, text: '', art: [] })
-  if (key) project.buttons[key].page = id
+  if (key) {
+    project.buttons[key].name = $('#linkWords').value.trim() || controls(starter()).get(key)
+    project.buttons[key].page = id
+  }
   $('#add').close()
   turn(id)
   save()
@@ -424,6 +544,13 @@ $('#newForm').onsubmit = (e) => {
 }
 // Keep offsets in the track or group coordinate system so motion still works.
 const paper = $('#paper')
+// Keyboard activation goes straight to the selected tool. Pointer users can
+// still drag the illustration without opening the on-screen keyboard.
+paper.addEventListener('click', (e) => {
+  if (e.detail !== 0) return
+  if (e.target.closest('.pr-hit')) $('#label').focus()
+  if (e.target.closest('.piece')) $('#size').focus()
+})
 function moveArt(x, y) {
   const half = item().size / 2
   const margin = Math.min(49, (half * paper.clientWidth) / paper.clientHeight)
@@ -486,8 +613,9 @@ function nudge(i) {
     offset(o, x * scale, y * scale)
   }
   save()
+  showSelection()
 }
-Array.from($('#move .row').children).forEach((b, i) => (b.onclick = () => nudge(i)))
+Array.from($('#arrows').children).forEach((b, i) => (b.onclick = () => nudge(i)))
 paper.onkeydown = (e) => {
   const index = ['ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight'].indexOf(e.key)
   if (index < 0) return
@@ -539,7 +667,11 @@ function finishDrag(e) {
 }
 window.addEventListener('pointerup', finishDrag)
 window.addEventListener('pointercancel', finishDrag)
-paper.addEventListener('lostpointercapture', finishDrag)
+// A touch starts captured by the child. Its loss bubbles when the paper
+// takes over, and must not end the drag on the very first move.
+paper.addEventListener('lostpointercapture', (e) => {
+  if (e.target === paper) finishDrag(e)
+})
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close()
 $('#save').onclick = async () => {
   await latest
@@ -585,32 +717,53 @@ $('#confirm').onclick = async () => {
     report('Could not delete this site. Check browser storage.')
   }
 }
-$('#back').onclick = async () => {
+async function canLeave() {
   await latest
-  if (
-    !available &&
-    !confirm(
+  return (
+    available ||
+    confirm(
       'This site could not be saved here. Leave without saving? Choose Cancel to save a project file.'
     )
   )
-    return
-  showShelf()
+}
+$('#back').onclick = async () => {
+  if (await canLeave()) showShelf()
 }
 $('#preview').onclick = () => {
   $('#phone').setAttribute('aria-pressed', 'false')
   $('iframe').classList.remove('narrow')
   screen('visitor')
-  $('iframe').srcdoc = visitorFile(project)
+  $('iframe').srcdoc = visitorFile(project, pageId)
   $('#edit').focus()
 }
 $('#phone').onclick = () => {
   $('#phone').setAttribute('aria-pressed', $('iframe').classList.toggle('narrow'))
 }
 $('#edit').onclick = () => {
+  if ($('#visitor').hidden) return
   $('iframe').removeAttribute('srcdoc')
   screen('editor')
   map?.refresh()
   $('#preview').focus()
 }
+window.addEventListener('message', (event) => {
+  if (event.source === $('iframe').contentWindow && event.data === 'studio-exit-preview')
+    $('#edit').click()
+})
+function remix() {
+  openSite(validate(JSON.parse($('#example').textContent)))
+}
+$('#remix').onclick = remix
+async function openRemixLink() {
+  if (location.hash !== '#remix-garden') return
+  history.replaceState(null, '', location.href.split('#')[0])
+  if (!$('#shelf').hidden || (await canLeave())) {
+    $('dialog[open]')?.close()
+    $('iframe').removeAttribute('srcdoc')
+    remix()
+  }
+}
 buildShelf()
-showShelf()
+window.addEventListener('hashchange', openRemixLink)
+if (location.hash === '#remix-garden') openRemixLink()
+else showShelf()

@@ -31,6 +31,19 @@ function button(text, action) {
 function title(page) {
   return page.title.trim() || 'Untitled'
 }
+// Number repeated names in menus without changing the author's page headings.
+function pageName(p, page) {
+  if (page.id === 'home') return 'Home'
+  const used = new Set(['home'])
+  for (const current of p.pages.slice(1)) {
+    const base = title(current)
+    let name = base,
+      suffix = 2
+    while (used.has(name.toLowerCase())) name = base + ' (' + suffix++ + ')'
+    if (current === page) return name
+    used.add(name.toLowerCase())
+  }
+}
 function controls(starter) {
   const map = new Map()
   for (const frame of [starter.wide, starter.tall])
@@ -40,7 +53,10 @@ function controls(starter) {
 function labelFor(p, key, original) {
   const b = p.buttons[key]
   const target = p.pages.find((page) => page.id === b.page)
-  return b.name.trim() || (target && title(target).slice(0, 16)) || original
+  const words = target ? Array.from(pageName(p, target)) : []
+  return (
+    b.name.trim() || (words.length > 16 ? words.slice(0, 15).join('') + '…' : words.join('')) || original
+  )
 }
 function scene(p, starter, key) {
   const s = structuredClone(starter)
@@ -67,14 +83,19 @@ function scene(p, starter, key) {
   }
   return s
 }
+function linkName(label, p, dest) {
+  if (!dest) return label
+  const name = pageName(p, dest)
+  return label === name ? name : label + ' → ' + name
+}
 function markLinks(root, p) {
   for (const hit of root.querySelectorAll('.pr-hit')) {
     const key = hit.dataset.key,
       layer = hit.parentElement
     const dest = p.pages.find((page) => page.id === p.buttons[key].page)
     const label = hit.textContent
-    hit.setAttribute('aria-label', dest ? label + ' → ' + title(dest) : label)
-    hit.title = dest ? label + ' → ' + title(dest) : label
+    hit.title = linkName(label, p, dest)
+    hit.setAttribute('aria-label', hit.title)
     if (dest || p.buttons[key].name.trim()) {
       layer.dataset.badge = layer.querySelector('.pr-caption') ? (dest ? '↗' : '') : label
     } else delete layer.dataset.badge
@@ -86,13 +107,26 @@ function place(node, item) {
   const margin = Math.min(29, item.size / 2) + 'cqw'
   node.style.top = 'clamp(' + margin + ', ' + item.y + '%, 100% - ' + margin + ')'
 }
-function artwork(root, page, choose) {
+function artwork(root, p, page, choose, navigate) {
   root.replaceChildren(
     ...page.art.map((item, i) => {
-      const node = choose ? button('', () => choose(i)) : document.createElement('div')
+      const dest = p.pages.find((q) => q.id === item.page)
+      const node = choose
+        ? button('', () => choose(i))
+        : dest
+        ? button('', () => navigate(dest))
+        : document.createElement('div')
       node.className = 'piece'
       node.dataset.index = i
-      if (choose) node.setAttribute('aria-label', (item.alt || item.kind) + ' ' + (i + 1))
+      if (choose || dest)
+        node.setAttribute(
+          'aria-label',
+          (item.alt || item.kind) + ' ' + (i + 1) + (dest ? ' → ' + pageName(p, dest) : '')
+        )
+      if (dest) {
+        node.dataset.linked = ''
+        node.title = 'Open ' + pageName(p, dest)
+      }
       if (item.kind === 'Picture') {
         const img = document.createElement('img')
         img.draggable = false
@@ -105,7 +139,7 @@ function artwork(root, page, choose) {
     })
   )
 }
-function visit(p, starter) {
+function visit(p, starter, startAt) {
   const nav = $('nav'),
     heading = $('h1'),
     paper = $('.paper'),
@@ -114,12 +148,14 @@ function visit(p, starter) {
   document.title = title(p.pages[0])
   document.body.dataset.theme = p.theme
   let drawing
-  function openPage(page, focus = true) {
+  const findPage = (id) => p.pages.find((page) => page.id === id)
+  function openPage(page, record = true, focus = true) {
+    if (record && history.state?.studioPage !== page.id) history.pushState({ studioPage: page.id }, '')
     drawing?.destroy()
     const home = page === p.pages[0]
     nav.replaceChildren(
-      ...p.pages.map((target, i) => {
-        const b = button(i ? title(target) : 'Home', () => openPage(target))
+      ...p.pages.map((target) => {
+        const b = button(pageName(p, target), () => openPage(target))
         if (target === page) b.setAttribute('aria-current', 'page')
         return b
       })
@@ -129,7 +165,7 @@ function visit(p, starter) {
     drive.hidden = root.hidden = $('#directory').hidden = !home
     paper.hidden = !home && !page.art.length
     paper.classList.toggle('blank', !home)
-    artwork($('#pieces'), page)
+    artwork($('#pieces'), p, page, null, openPage)
     if (home) {
       function activate(key) {
         const dest = p.pages.find((target) => target.id === p.buttons[key].page)
@@ -146,7 +182,7 @@ function visit(p, starter) {
       $('#choices').replaceChildren(
         ...Array.from(controls(starter), ([key, original]) => {
           const dest = p.pages.find((q) => q.id === p.buttons[key].page)
-          const action = button(labelFor(p, key, original) + (dest ? ' → ' + title(dest) : ''), () => {
+          const action = button(linkName(labelFor(p, key, original), p, dest), () => {
             drawing.select(key)
             activate(key)
           })
@@ -168,5 +204,13 @@ function visit(p, starter) {
       window.scrollTo(0, 0)
     }
   }
-  openPage(p.pages[0], false)
+  const initial = findPage(startAt) || p.pages[0]
+  const current = findPage(history.state?.studioPage) || initial
+  history.replaceState({ studioPage: current.id }, '')
+  window.addEventListener('popstate', (e) => openPage(findPage(e.state?.studioPage) || initial, false))
+  if (location.href === 'about:srcdoc')
+    window.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') window.parent.postMessage('studio-exit-preview', '*')
+    })
+  openPage(current, false, false)
 }

@@ -62,6 +62,10 @@ function validate(p) {
       } else check(Object.hasOwn(stamps, item.kind))
     }
   }
+  for (const page of p.pages)
+    for (const item of page.art) {
+      check(item.page === undefined || item.page === '' || (item.page !== page.id && ids.has(item.page)))
+    }
   for (const key of controls(PlayroomStarters[p.starter]).keys()) {
     const b = p.buttons[key]
     check(string(b.name, 16) && (b.page === '' || ids.has(b.page)))
@@ -70,7 +74,7 @@ function validate(p) {
   }
   return p
 }
-function visitorFile(project) {
+function visitorFile(project, startAt = 'home') {
   const encode = (value) => JSON.stringify(value).replaceAll('<', '\\u003c')
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -84,8 +88,8 @@ function visitorFile(project) {
 <div class="paper"><div id="picture"></div><div id="pieces"></div></div>
 <div class="drive"><label for="slider"></label><input type="range" id="slider" min="0" max="100"><output for="slider"></output></div>
 <div id="directory"><div id="response" role="status"></div><details><summary>All picture buttons</summary><div id="choices" class="row"></div></details></div>
-</main><script>visit(${encode(project)},${encode(
-    PlayroomStarters[project.starter]
+</main><script>visit(${encode(project)},${encode(PlayroomStarters[project.starter])},${encode(
+    startAt
   )})</script></body></html>`
 }
 function download(p, site) {

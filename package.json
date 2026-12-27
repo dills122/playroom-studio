@@ -6,12 +6,13 @@
   "scripts": {
     "build": "node build.mjs",
     "start": "node server.mjs",
-    "test": "npm run build && node test/journey.mjs"
+    "test": "npm run build && node test/journey.mjs && node test/usability.mjs"
   },
   "dependencies": {
     "playroom-theme": "0.13.0"
   },
   "devDependencies": {
+    "axe-core": "4.14.0",
     "playwright": "1.65.2"
   }
 }

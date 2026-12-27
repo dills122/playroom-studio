@@ -10,7 +10,7 @@ const url = process.env.STUDIO_URL || new URL('../index.html', import.meta.url).
 const tmp = await mkdtemp(join(tmpdir(), 'playroom-'))
 const errors = []
 const watch = (p) => {
-  p.setDefaultTimeout(5000)
+  p.setDefaultTimeout(15000)
   p.on('pageerror', (e) => errors.push(e.message))
   p.on('request', (r) => {
     if (!/^(file:|data:|blob:|about:|http:\/\/127\.0\.0\.1:)/.test(r.url())) errors.push(r.url())

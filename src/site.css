@@ -259,3 +259,23 @@ summary {
 .piece {
   max-width: 58%;
 }
+.piece[data-linked] {
+  pointer-events: auto;
+  cursor: pointer;
+}
+.piece[data-linked]::after {
+  content: '↗';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  font: 700 clamp(12px, 2.2cqw, 20px) / 1 var(--body);
+  padding: 0.14em 0.24em;
+  background: var(--gold);
+  border: 2px solid;
+  border-radius: 50%;
+}
+#site .piece:is(:focus-visible, :hover) {
+  outline: 3px dashed var(--accent);
+  outline-offset: -3px;
+  border-radius: 10px;
+}

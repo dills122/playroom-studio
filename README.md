@@ -16,7 +16,12 @@ For a consistent local address, run `npm start` with Node.js 22 from the reposit
 4. Choose **Home**, then **Preview**. Follow the planet, return home and try **Phone view**. The list above the drawing reaches every page, including pages without a matching button. **All picture buttons** offers a larger alternative to the drawing.
 5. Choose **Back to editor**. Wait for **Saved here**, refresh the browser and open your site from **My sites**. Choose **Save** to get a copy you can keep.
 
-Want to explore an example? Open [the finished website](examples/Novas-Sketchbook.html) in your browser and follow Drawings. To change it, use **Open a project** on the starter shelf and pick [the editable copy](examples/Novas-Sketchbook.playroom).
+Want to explore an example?
+
+- [The Midnight Garden](examples/Midnight-Garden.html) is a branching story. Choose a comet or a rainbow, then [remix your own copy](index.html#remix-garden). You can also choose **Remix Midnight Garden** on the starter shelf. The original story stays intact.
+- [Nova’s Sketchbook](examples/Novas-Sketchbook.html) is a tiny gallery. Follow Drawings. To change it, use **Open a project** on the starter shelf and pick [the editable copy](examples/Novas-Sketchbook.playroom).
+
+**Try a story link.** Add a sticker or picture to any page, select it and choose **Open a page when tapped**. Pick a destination or make a new page. On a phone, look just below the picture. Start **Preview** to try the link. Preview opens the page you’re editing. The downloaded site starts at Home. Use Escape to return to the editor.
 
 | Starter | Try the slider |
 | --- | --- |
@@ -27,7 +32,7 @@ Want to explore an example? Open [the finished website](examples/Novas-Sketchboo
 | Hive Mind | Change the space between cells. |
 | Idea Tree | Stretch the branches and watch the leaves follow. |
 
-Tap an illustrated button or choose its name under **Buttons**. Drag to move, use the four arrow buttons, or press arrow keys while the drawing button or sticker has focus. Tab and Enter work throughout. Undo is Ctrl/⌘ Z, redo adds Shift. The slider moves only when you change it.
+Tap an illustrated button or choose its name under **Buttons**. Drag to move, use the four arrow buttons, or press arrow keys while the drawing button or sticker has focus. Enter opens the selected drawing button’s words. Escape returns from the tools to the drawing. Undo is Ctrl/⌘ Z, redo adds Shift. The slider moves only when you change it.
 
 ## Which copy do I keep?
 
@@ -44,7 +49,7 @@ Keep personal details out of your site. **Save → Delete from My sites** delete
 
 [The Make-It-Yourself Web](research/index.html) compares nine tools. It includes original sketches, activity filters and links to period screenshots, manuals, maker accounts and studies. The guide works locally. External references require a connection. Read [the design decisions and proposed trial](research/decisions.md) and [library feedback](research/library-feedback.md).
 
-This prototype aims at a 10–14-year-old making a site in about 15 minutes. That is an untested design goal. There have been no sessions with children. One illustrated home scene connects to text and art pages. A page list connects the whole site. The editor has no freeform scripts, arbitrary web links, cloud sync, collaboration or hosting.
+Read [the three simulated walkthroughs and the next human trial](research/usability.md). This prototype aims at a 10–14-year-old making a site in about 15 minutes. That is an untested design goal. There have been no sessions with children. One illustrated home scene connects to text and art pages. Stickers and pictures can connect any two pages. A page list connects the whole site. The editor has no freeform scripts, arbitrary web links, cloud sync, collaboration or hosting.
 
 Positions of illustrated buttons belong to the current wide or tall drawing. Their words and destinations are shared. Moving buttons far or placing pictures over them can make the drawing crowded. Check both views. The button list stays available. Pictures are resized locally to a maximum long edge of 1080 pixels. Storage limits vary by browser. Avoid editing the same project in two tabs.
 
@@ -60,7 +65,7 @@ npm test
 
 `npm run build` regenerates the root HTML from the template in `src/`, the pinned **playroom-theme@0.13.0** connected runtime, the shared visitor code, fonts and notices. The editor loads its own files and the six portable starter drawings locally. The build needs no library checkout. Edit the files in `src/` and rebuild before committing.
 
-[The browser suite](test/journey.mjs) defaults to opening the studio from disk. It exercises each scene, movements, title and color changes, adding and linking pages in either order, preview, reload, project import, offline files, picture descriptions, blocked storage and recovery. It also checks layout at narrow widths and exercises the guide. With the local server running, other engines can use
+[The browser suite](test/journey.mjs) defaults to opening the studio from disk. It exercises each scene, movements, title and color changes, adding and linking pages in either order, preview, reload, project import, offline files, picture descriptions, blocked storage and recovery. It also checks layout at narrow widths and exercises the guide. `npm test` also runs [the Chromium usability checks](test/usability.mjs), including axe-core scans, continuous touch gestures and keyboard-only navigation. With the local server running, other engines can use
 
 ```sh
 npx playwright install webkit firefox

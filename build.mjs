@@ -18,6 +18,7 @@ const notices = [
   read('fonts/nunito-OFL.txt'),
 ].join('\n')
 const blocks = {
+  story: JSON.stringify(JSON.parse(read('examples/Midnight-Garden.playroom'))).replaceAll('<', '\\u003c'),
   runtime: [...faces, read(theme + 'dist/connected.css'), read('src/site.css')].join('\n'),
   engine: read(theme + 'dist/connected.js'),
   common: read('src/site.js'),

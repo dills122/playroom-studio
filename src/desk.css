@@ -349,6 +349,51 @@ select {
   justify-content: start;
   gap: 6px;
 }
+#selectedName,
+#linkShortcut,
+#nearby {
+  display: none;
+}
+#artLink {
+  margin-bottom: 8px;
+}
+@media (max-width: 850px) {
+  #move {
+    margin-top: 8px;
+    border-bottom: 2px dashed var(--line);
+    padding-bottom: 12px;
+  }
+  #move h2,
+  #moveHint {
+    display: none;
+  }
+  #move .row {
+    justify-content: center;
+  }
+  #selectedName {
+    display: inline-block;
+    margin-bottom: 4px;
+    font: 700 17px var(--body);
+    overflow-wrap: anywhere;
+  }
+  #linkShortcut,
+  #nearby {
+    display: inline-block;
+    margin-top: 10px;
+  }
+  #nearby {
+    max-width: 300px;
+  }
+  #sizeControl:not([hidden]) {
+    display: inline-flex;
+    max-width: 66%;
+    vertical-align: middle;
+    margin-left: 8px;
+  }
+  #size {
+    width: clamp(70px, 28vw, 155px);
+  }
+}
 #move button {
   padding: 5px 8px;
 }
