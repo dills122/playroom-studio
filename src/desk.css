@@ -199,16 +199,43 @@ footer,
   flex: none;
 }
 #saved {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  flex: 1;
+  width: 100%;
+  max-height: 280px;
   min-width: 0;
-  overflow-x: auto;
+  overflow-y: auto;
   gap: 12px;
   padding: 8px;
 }
 #saved button {
-  min-width: max-content;
+  display: flex;
+  align-items: center;
+  gap: 10px;
   text-align: left;
-  max-width: 280px;
+}
+.savedArt {
+  flex: 0 0 50px;
+  display: grid;
+  place-items: center;
+  background: var(--wash);
+  border: 2px solid;
+  border-radius: 12px;
+  padding: 2px;
+}
+.savedArt :is(img,svg) {
+  width: 42px;
+  height: 42px;
+  object-fit: contain;
+}
+#saved .resume {
+  margin: 3px 0;
+  color: #005951;
+  font-size: 16px;
+}
+#saved .savedTitle {
+  min-width: 0;
 }
 #saved small {
   display: block;
@@ -249,6 +276,20 @@ footer a {
 .toolbar {
   padding: 12px 16px 15px;
   border-radius: 18px;
+  position: sticky;
+  top: 3px;
+  z-index: 12;
+}
+#editor :is(button, textarea, input, select, .pageSection, .paper) {
+  scroll-margin-top: 100px;
+}
+@media (max-width: 600px) {
+  #editor :is(button, textarea, input, select, .pageSection, .paper) {
+    scroll-margin-top: 150px;
+  }
+}
+@media (max-height: 490px) {
+  .toolbar { position: static; }
 }
 #status {
   margin: auto;
@@ -420,6 +461,7 @@ dialog label,
 }
 #tools input:not([type='range']),
 dialog input,
+dialog textarea,
 select {
   width: 100%;
   color: var(--ink);
@@ -808,7 +850,8 @@ iframe.narrow {
   font-size: 1rem;
 }
 #layers {
-  margin-top: 10px;
+  margin: 12px auto;
+  gap: 6px;
 }
 @media (min-width: 851px) {
   #page .paper {

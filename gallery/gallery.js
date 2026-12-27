@@ -115,11 +115,12 @@ for (const [key, { project, cover, hook }] of Object.entries(window.StudioCollec
   $('#shelf').append(card)
 }
 
-function remixHere(key, page) {
+function remixHere(key, page, pieces = []) {
   const home = page.id === 'home'
   const name = title(window.StudioCollection[key].project.pages[0])
   const make = $('#make')
   make.href = remixURL(key) + (home ? '' : '/' + page.id)
+  if (pieces.length) make.href += '?placed=' + pieces.map((p) => p.join(',')).join('~')
   make.title = home ? 'Remix ' + name : 'Remix ' + name + ' starting on “' + title(page) + '”'
   make.setAttribute('aria-label', make.title)
 }
@@ -150,7 +151,7 @@ window.addEventListener('message', (event) => {
   const key = location.hash.slice(1).split('/')[0]
   if (event.data?.gallery !== key || !Object.hasOwn(window.StudioCollection, key)) return
   const page = window.StudioCollection[key].project.pages.find((q) => q.id === event.data.page)
-  if (page) remixHere(key, page)
+  if (page) remixHere(key, page, event.data.pieces)
 })
 window.addEventListener('hashchange', showProject)
 showProject()

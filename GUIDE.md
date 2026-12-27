@@ -10,6 +10,19 @@ For offline use, [download the current Studio ZIP](https://github.com/dills122/p
 
 For a consistent local address, run `npm start` with Node.js 22 from the repository root. Visit [Studio](http://127.0.0.1:4178/), [the field guide](http://127.0.0.1:4178/research/) or [Nova’s Sketchbook](http://127.0.0.1:4178/examples/Novas-Sketchbook.html). The server listens only on this computer and serves static files. Stop it with Ctrl+C.
 
+## Draw your own map
+
+1. [Start blank](https://dills122.github.io/playroom-studio/#blank) and tap **Choose a drawing**. Try one of the six moving pictures or choose **Draw your own**.
+2. Pick a pen color and sketch an island. **Eraser** takes away a whole pen stroke.
+3. Choose **＋ Button**, tap the island and type “Fort” under **Button words**. Make a second button called “Forest”. With a keyboard, Tab to the paper and press Enter to add a button. Use its arrow keys to move it.
+4. Choose **Join** and tap both buttons to draw a path. Tap the pair again to take the path away.
+5. Choose **Finish** and drag the fort. Move the slider back to **Start** to see it travel. Try **Tall view** to see the same drawing on a phone.
+6. Choose **Use drawing** to put it on the page and save it. Tap **Forest** and choose **Make & link a page**. Write a clue there. Return to Home and try the path in **Preview**.
+
+**Edit drawing** reopens the paper. **Undo** inside the drawing works one change at a time. **Cancel** leaves your site alone. After **Use drawing**, Undo in the editor restores the previous drawing.
+
+Your lines follow their buttons, while pen marks stay on the paper. A button can open a page or be a drop target. To pin a sticker to a moving part, pick one of the six illustrated starters instead. **Change drawing** keeps your page text, pieces and activities. Switching drawings replaces the old drawing’s motion, button links, pins and drop targets. Undo brings them back.
+
 ## Move the parts of a drawing
 
 Pick **Move parts** on a gallery card to get your own copy. You can also start with a plain drawing below, or choose **Move parts** on any illustrated page.
@@ -57,9 +70,11 @@ For a shortcut, choose **Play rules** on an empty page and use **Add cat game**.
 | Stay put | Leave a decoration in place or make it a link. |
 | Drag anywhere | Move a piece around to dress a character or arrange a scene. |
 | Snap to grid | Line up letters or lay out a puzzle. |
-| Drop on a target | Choose another piece or a starter button. A match can show a message or open a page. Choose **Any piece with a page link** to let the player decide which ending to open. |
+| Drop on a target | Choose another piece or a drawing button. A match can show a message or open a page. Choose **Any piece with a page link** to let the player decide which ending to open. |
 
-During play, tap a piece and then its destination, or use Enter on each. Arrow keys move a piece and Enter puts it down. Escape cancels a move. **Reset pieces** restores the starting layout. Moving pieces during a visit never edits the project. Leaving the page clears the moves. Only buttons present in both screen layouts can be targets. Turning off **Starter drawing** pauses those targets.
+For a wrong guess, choose **Stay on this page** and check **Give a hint and send the piece back**. Write a clue. The player can try again without resetting the whole puzzle.
+
+During play, tap a piece and then its destination, or use Enter on each. Arrow keys move a piece and Enter puts it down. Escape cancels a move. **Reset pieces** restores the starting layout. Moving pieces during a visit never edits the project. Leaving the page clears the moves. Only buttons present in both screen layouts can be targets. Turning off **Show drawing** pauses those targets.
 
 ## Play and remix
 
@@ -74,7 +89,7 @@ Choose **★ Play & remix** in Studio, visit the [gallery](https://dills122.gith
 | [The Secret Swarm](https://dills122.github.io/playroom-studio/gallery/#hive) · Hive Mind | Call 07 and follow the pattern to learn the password. | [Visit the clubhouse](https://dills122.github.io/playroom-studio/gallery/#hive/club). Make up a secret message with four snacks. |
 | [Reef Revue](https://dills122.github.io/playroom-studio/gallery/#tree) · Idea Tree | Drag Octo to Showtime, award stars and arrange the curtain call. | [Bounce Octo on the high wire](https://dills122.github.io/playroom-studio/gallery/#tree/wire). Change who catches Octo and invent a new ending. |
 
-Look for **↓ Cards**, **↓ Comic** or **↓ Quiz** to jump below a picture. Choose **Remix** while playing to copy the whole site into **My sites** and start editing the page you’re on. The original stays in the gallery. Choose **Preview** to try your changes. Keep track of clues yourself as you go. You can always try a different route.
+Look for **↓ Cards**, **↓ Comic** or **↓ Quiz** to jump below a picture. Choose **Remix** while playing to copy the whole site into **My sites** and start editing the page you’re on. Remix keeps the pieces you moved freely or on a grid on this page. Puzzle pieces return to their starting spots. Choose **Undo** to restore the original arrangement or **Preview** to try yours. The gallery original stays the same. Keep track of clues yourself as you go. You can always try a different route.
 
 ## Try a first site
 
@@ -104,20 +119,20 @@ To start from scratch, tap a picture button and choose **Make & link a page**. G
 
 | Tool | What to try |
 | --- | --- |
-| **Moving drawing** | Choose any of the six starters. Try **Move parts**, pin a sticker, give a button a destination and adjust the slider. Each page remembers its own drawing and links. |
-| **Comic strip** | Tap a character to swap it, then write a line for each speech bubble. |
+| **Moving drawing** | Pick a starter or [draw your own](#draw-your-own-map). Each page has its own drawing and links. |
+| **Comic strip** | Tap a character to pick a sticker or a picture from your site. Write a line for each speech bubble. |
 | **Flip cards** | Put a riddle on the front and the answer on the back. Tap a card to turn it over. |
 | **Quiz** | Mark one right answer. Write a reply or choose **Make a surprise page** under **Show a link after a right answer**. Try a wrong guess, then follow the winning link in Preview. |
 
 **Page colors** changes just this page. **Match Home colors** makes it follow the site again. **Add to page → Change drawing → Hide drawing** keeps your layout for later. Switching to a different drawing replaces the old buttons, pins and drawing targets. Use **Undo** to get them back.
 
-Each comic, card set or quiz has two to six entries. Choose **Done** to keep your edits. These sections stack below the drawing and wrap to fit phones. Use the up and down arrows to change their order. On Home, find **Comics, cards & quizzes** in the Paint box. Quiz answers and pages left out of the menu are still part of the website file.
+Tap a picture to **Copy** or **Remove picture** beside the paper. To edit an activity, use its shortcut above the page title. Each comic, card set or quiz has two to six entries. Choose **Done** to keep your edits. These sections stack below the drawing and wrap to fit phones. Use the up and down arrows to change their order. On Home, find **Comics, cards & quizzes** in the Paint box. Quiz answers and pages left out of the menu are still part of the website file.
 
 ## Which copy do I keep?
 
 | Choice | What happens |
 | --- | --- |
-| **Saved here** | IndexedDB stores the project in this browser profile. People using the same profile can open it. Clearing site data or closing a private session can erase it. File URLs and local servers can have different storage. Use the same browser and address when you return. |
+| **Saved here** | **My sites** reopens the page you were editing. IndexedDB stores the project in this browser profile. People using the same profile can open it. Clearing site data or closing a private session can erase it. File URLs and local servers can have different storage. Use the same browser and address when you return. |
 | **Save project** | A local `.playroom` file reopens as a separate editable project. Use this for backups or when storage is blocked. Undo history lasts only for the current editing session. |
 | **Download website** | One HTML file contains all pages, pictures, fonts, scripts and notices. It includes each visible starter drawing once. It works offline with JavaScript enabled. Open it in a browser. To make changes, edit the project and download again. |
 | **Preview** | Runs the visitor document in a sandboxed frame. Show someone on the same device. A downloaded copy can be forwarded by anyone who receives it. No publication, account, remote image fetch or analytics is built in. |
@@ -171,6 +186,8 @@ npm test
 
 `npm run build` regenerates the Studio and gallery HTML from the templates in `src/`, the pinned **playroom-theme@0.14.0** connected runtime, the shared visitor code, fonts and notices. The editor loads its own files and the six portable starter drawings locally. The build needs no library checkout.
 
+[The drawing checks](test/sketch.mjs) start blank, try all six pictures, sketch a moving map with a game target, link a second drawing and play the exported site offline. [The remix checks](test/remix.mjs) cover saved arrangements, retry hints and editing comics on a phone.
+
 [The layout checks](test/workshop.mjs) exercise all six copies in both shapes, including group and child movement, cancelled gestures, slider changes, fit checks, undo, reload, project import, preview links and offline navigation. Run just these with `node test/workshop.mjs` after building. For example, use `BROWSER=webkit STUDIO_URL=http://127.0.0.1:4178/ node test/workshop.mjs` with the local server running.
 
 [The wireframe tests](test/wires.mjs) move all six structures, compare loose and attached pictures, snap stickers to paths and check that Moon Mail still plays after an offline export. Run them with `node test/wires.mjs`.
@@ -201,4 +218,4 @@ These checks passed in Chromium from disk and WebKit and Firefox via the local s
 
 The [MIT License](LICENSE) covers Studio’s original code, artwork, stickers, gallery projects, examples and research. Keep the notice when you share copies. Your own words, pictures and other contributions to a site stay yours.
 
-Playroom’s six starter drawings and branding have [separate terms](ASSETS.md), as do the bundled fonts. To leave Playroom drawings out of a download, turn off **Starter drawing** on Home and hide the drawings on other pages first.
+Playroom’s six starter drawings and branding have [separate terms](ASSETS.md), as do the bundled fonts. To leave Playroom drawings out of a download, turn off **Show drawing** on Home and hide the drawings on other pages first.

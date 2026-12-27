@@ -173,7 +173,7 @@
 #moreEntries {
   margin-top: 10px;
 }
-#iconList {
+#iconList, #castList {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 9px;
@@ -244,4 +244,37 @@
 #sectionActions {
   margin: 24px auto 12px;
   justify-content: center;
+}
+#icons {
+  max-height: 88dvh;
+  overflow-y: auto;
+}
+#icons .mascot, #entries .mascot {
+  display: block;
+}
+#castList {
+  padding-bottom: 12px;
+  border-bottom: 2px dashed var(--line);
+}
+#editActivities, #extraArt {
+  justify-content: center;
+  margin: 0 auto 10px;
+  gap: 7px;
+}
+#editActivities button, #extraArt button {
+  padding-inline: 10px;
+  font-size: 16px;
+}
+#entries textarea, #writing {
+  resize: none;
+  overflow-y: hidden;
+  field-sizing: content;
+  min-height: 46px;
+}
+#entries textarea {
+  display: block;
+  margin-top: 4px;
+}
+@media (max-width: 400px) {
+  #layers button { padding-inline: 6px; font-size: 15px; }
 }

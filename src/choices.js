@@ -131,7 +131,7 @@ function choiceIcon(select, option) {
       icon.append(drawing)
       return icon
     }
-    shape = choiceIcons[model().starter]
+    shape = choiceIcons[model().starter] || choiceIcons.page
   } else shape = key === 'links' ? choiceIcons.link : choiceIcons.page
   // Icon paths above are local constants. Names supplied by makers always use textContent.
   icon.innerHTML =

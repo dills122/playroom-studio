@@ -323,7 +323,8 @@ summary {
   border: 2px solid;
   border-radius: 50%;
 }
-#site .piece:is(:focus-visible, :hover) {
+#site .piece:focus-visible,
+#site .piece:is([data-play], [data-linked]):hover {
   outline: 3px dashed var(--accent);
   outline-offset: -3px;
   border-radius: 10px;

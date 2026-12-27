@@ -336,7 +336,8 @@ summary {
   border: 2px solid;
   border-radius: 50%;
 }
-#site .piece:is(:focus-visible, :hover) {
+#site .piece:focus-visible,
+#site .piece:is([data-play], [data-linked]):hover {
   outline: 3px dashed var(--accent);
   outline-offset: -3px;
   border-radius: 10px;
@@ -412,6 +413,10 @@ summary {
   line-height: 1.2;
   font-size: 1rem;
 }
+.playBar.retry {
+  background: #fff0bc;
+  border-color: #934114;
+}
 .playBar span {
   overflow-wrap: anywhere;
 }
@@ -432,6 +437,7 @@ summary {
 #site .piece.landing {
   outline: 4px dashed var(--accent);
   outline-offset: -3px;
+  box-shadow: inset 0 0 0 6px var(--gold), 0 0 0 2px var(--ink);
   border-radius: 20%;
   background: color-mix(in srgb, var(--gold) 22%, transparent);
 }
@@ -490,7 +496,7 @@ summary {
 }
 @media (max-width: 570px) {
   #site.interactiveHome .paper {
-    max-width: max(264px, calc((100dvh - 256px) * 0.67));
+    max-width: max(238px, calc((100dvh - 275px) * 0.67));
     margin: auto;
   }
   #site.interactiveHome #words {
@@ -526,9 +532,17 @@ summary {
   width: clamp(74px, 13cqw, 134px);
   filter: drop-shadow(0 4px 0 var(--shadow));
 }
-.mascot svg {
+.mascot svg,
+.mascot img {
   display: block;
   width: 100%;
+}
+.mascot img {
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.comicPanel .bubble, .cardText {
+  white-space: pre-wrap;
 }
 .comicPanel,
 .pageSection .flipCard {
@@ -679,13 +693,6 @@ if(typeof module==="object"&&module.exports)module.exports=api;else Object.assig
 <script id="parts">// A project stores offsets, never SVG or user-provided layer definitions.
 // Only the workshop turns decorative details into extra engine hit targets.
 const layoutLayer = (frame, key) => frame.layers.find((l) => l.key === key)
-function translateLayer(layer, delta) {
-  if (!delta) return
-  for (const [i, axis] of ['dx', 'dy'].entries()) {
-    if (layer.bind?.[axis]) layer.bind[axis] = layer.bind[axis].map((n) => n + delta[i])
-    else layer[axis] = (layer[axis] || 0) + delta[i]
-  }
-}
 function flowerParts(f, editing) {
   const colors = ['#ff879e', '#84cffe', '#cea0ff', '#ffc761', '#fc99cf', '#62d79b', '#ff9b67']
   f.layers = f.layers.flatMap((l) => {
@@ -963,6 +970,7 @@ const $ = (selector) => document.querySelector(selector)
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 const themes = ['Lagoon', 'Peach', 'Lilac', 'Meadow', 'Lemon']
 const motionNames = {
+  sketch: 'Move',
   orbit: 'Tilt',
   garden: 'Grow',
   lift: 'Bend cable',
@@ -1042,6 +1050,13 @@ function labelFor(p, key, original) {
     b.name.trim() || (words.length > 16 ? words.slice(0, 15).join('') + '…' : words.join('')) || original
   )
 }
+function translateLayer(layer, delta) {
+  if (!delta) return
+  for (const [i, axis] of ['dx', 'dy'].entries()) {
+    if (layer.bind?.[axis]) layer.bind[axis] = layer.bind[axis].map((n) => n + delta[i])
+    else layer[axis] = (layer[axis] || 0) + delta[i]
+  }
+}
 function scene(p, starter, key, editing = false) {
   const s = structuredClone(starter)
   s.value = p.value
@@ -1061,7 +1076,7 @@ function scene(p, starter, key, editing = false) {
       translateLayer(l, b[frame])
     }
   }
-  return drawingParts(p, s, editing, starter)
+  return p.starter === 'sketch' ? s : drawingParts(p, s, editing, starter)
 }
 function linkName(label, p, dest) {
   if (!dest || dest.unlisted) return label
@@ -1210,7 +1225,7 @@ function visit(p, drawings, startAt, onPage) {
     drawing = null
     const source = pageDrawing(p, page)
     const view = drawingContext(p, page)
-    const starter = !page.plain && source && drawings[source.starter]
+    const starter = !page.plain && source && drawingFor(source, drawings)
     document.body.dataset.theme = view.theme
     const interactiveHome = !!starter && page.art.some((a) => a.play)
     $('#site').classList.toggle('interactiveHome', interactiveHome)
@@ -1250,7 +1265,9 @@ function visit(p, drawings, startAt, onPage) {
     } else nav.replaceChildren(...pages)
     heading.textContent = title(page)
     $('#words').textContent = page.text
-    drive.hidden = root.hidden = $('#directory').hidden = !starter
+    root.hidden = !starter
+    drive.hidden = !starter || (source.starter === 'sketch' && !sketchMoves(source))
+    $('#directory').hidden = !starter || !controls(starter).size
     paper.hidden = !starter && !page.art.length
     paper.classList.toggle('blank', !starter)
     $('#directory details').open = false
@@ -1265,8 +1282,10 @@ function visit(p, drawings, startAt, onPage) {
         }
       : page
     artwork($('#pieces'), p, visible, null, openPage)
-    endPlay = playBoard(paper, p, visible, openPage, () =>
-      followPictures($('#pieces'), visible.art, drawing?.report)
+    endPlay = playBoard(
+      paper, p, visible, openPage,
+      () => followPictures($('#pieces'), visible.art, drawing?.report),
+      onPage && ((pieces) => onPage(page.id, pieces))
     )
     if (starter) {
       function activate(key) {
@@ -1308,7 +1327,7 @@ function visit(p, drawings, startAt, onPage) {
       heading.focus({ preventScroll: true })
       window.scrollTo(0, 0)
     }
-    onPage?.(page.id)
+    if (!endPlay) onPage?.(page.id)
   }
   const initial = findPage(startAt) || p.pages[0]
   const current = findPage(history.state?.studioPage) || initial
@@ -1319,6 +1338,47 @@ function visit(p, drawings, startAt, onPage) {
       if (event.key === 'Escape') window.parent.postMessage('studio-exit-preview', '*')
     })
   openPage(current, false, false)
+}
+
+// The project stores only points, ink numbers and button keys. Build both
+// Connected frames locally, including in an exported site.
+const inks = ['#212c52', '#c83660', '#1767c2', '#138154', '#8b44c4', '#ef911a']
+function sketchDrawing(model) {
+  const { nodes, paths, joins } = model.sketch
+  function frame(width, height) {
+    const layers = []
+    if (paths.length) {
+      const svg = paths.map(({ ink, points }) => {
+        const d = points.map(([x, y]) => Math.round(x * width / 100) + ' ' + Math.round(y * height / 100)).join(' L')
+        return '<path d="M' + d + ' l0.1 0" stroke="' + inks[ink] + '" fill="none" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>'
+      }).join('')
+      layers.push({ type: 'art', key: 'ink', label: 'My drawing', width, height, x: width / 2, y: height / 2, svg })
+    }
+    joins.forEach(([from, to], i) => {
+      layers.push({ type: 'connector', key: 'line' + i, label: 'Line', kind: 'straight', from, to, stroke: 6 })
+    })
+    for (const [i, dot] of nodes.entries()) {
+      const w = width === 520 ? 128 : 158
+      const x = (n) => clamp(width * n / 100, w / 2 + 6, width - w / 2 - 6)
+      const y = (n) => clamp(height * n / 100, 41, height - 41)
+      layers.push({
+        type: 'control', key: dot.key, label: 'Button ' + (i + 1),
+        width: w, height: 66, x: x(dot.x), y: y(dot.y), radius: 22, caption: 'Button', fontSize: 24,
+        bind: { x: [x(dot.x), x(dot.endX)], y: [y(dot.y), y(dot.endY)] },
+      })
+    }
+    return { width, height, layers }
+  }
+  return {
+    format: 'playroom-connected', version: 1, title: 'My drawing', parameter: 'Move',
+    value: model.value, wide: frame(1000, 580), tall: frame(520, 775),
+  }
+}
+function sketchMoves(source) {
+  return source.sketch.nodes.some((a) => a.x !== a.endX || a.y !== a.endY)
+}
+function drawingFor(source, library) {
+  return source.starter === 'sketch' ? sketchDrawing(source) : library[source.starter]
 }
 
 // Positions are fractions of the current paper. Both sides use the same grid.
@@ -1371,7 +1431,7 @@ function dropSites(paper, page, source) {
 }
 
 // Visitor positions live only in this page view. Closing it discards every move.
-function playBoard(paper, project, page, navigate, follow) {
+function playBoard(paper, project, page, navigate, follow, stage) {
   const bar = $('.playBar')
   bar.hidden = !page.art.some((a) => a.play)
   if (bar.hidden) return
@@ -1380,6 +1440,16 @@ function playBoard(paper, project, page, navigate, follow) {
   const intro = 'Drag a piece or tap it, then tap where it goes.'
   const nodes = Array.from(paper.querySelectorAll('.piece'))
   const positions = page.art.map(({ x, y }) => ({ x, y }))
+  function shareArrangement() {
+    if (!stage) return
+    const moved = []
+    positions.forEach(({ x, y }, i) => {
+      const a = page.art[i]
+      if ((a.play === 'free' || a.play === 'grid') && (x !== a.x || y !== a.y))
+        moved.push([i, +x.toFixed(4), +y.toFixed(4)])
+    })
+    stage(moved)
+  }
   const resize = new ResizeObserver(() =>
     paper.toggleAttribute('data-tall', paper.clientHeight > paper.clientWidth)
   )
@@ -1399,6 +1469,7 @@ function playBoard(paper, project, page, navigate, follow) {
     active = pointer = null
   }
   function restore() {
+    bar.classList.remove('retry')
     if (active) place(active.node, { ...active.item, ...positions[active.index] })
     resetMarks()
     follow()
@@ -1414,6 +1485,7 @@ function playBoard(paper, project, page, navigate, follow) {
       if (a.play) node.setAttribute('aria-pressed', 'false')
     })
     follow()
+    shareArrangement()
   }
   function pickUp(node) {
     restore()
@@ -1464,6 +1536,13 @@ function playBoard(paper, project, page, navigate, follow) {
   }
   function putDown(site) {
     const { node, item, index } = active
+    if (site && item.retry) {
+      restore()
+      bar.classList.add('retry')
+      notice.textContent = '↺ ' + (item.message || 'Try another piece!')
+      node.focus({ preventScroll: true })
+      return
+    }
     if (item.play === 'drop' && !site) {
       restore()
       notice.textContent = 'Almost! Try a highlighted spot.'
@@ -1481,6 +1560,7 @@ function playBoard(paper, project, page, navigate, follow) {
     resetMarks()
     const dest = project.pages.find((q) => q.id === next)
     if (dest) return navigate(dest)
+    if (!site) shareArrangement()
     node.classList.add('landed')
     notice.textContent =
       item.message || (site ? 'It fits!' : 'Placed! Move it again or reset the pieces.')
@@ -1600,8 +1680,15 @@ function sectionNode(tag, className, text) {
   if (text != null) node.textContent = text
   return node
 }
-function mascot(icon) {
+function mascot(icon, portrait) {
   const pic = sectionNode('span', 'mascot')
+  if (portrait) {
+    const image = new Image()
+    image.src = portrait.src
+    image.alt = portrait.alt
+    pic.append(image)
+    return pic
+  }
   pic.innerHTML = sticker(icon)
   pic.setAttribute('role', 'img')
   pic.setAttribute('aria-label', icon)
@@ -1609,7 +1696,7 @@ function mascot(icon) {
 }
 function comicPanel(item) {
   const panel = sectionNode('div', 'comicPanel')
-  panel.append(sectionNode('span', 'bubble', item.text), mascot(item.icon))
+  panel.append(sectionNode('span', 'bubble', item.text), mascot(item.icon, item.portrait))
   return panel
 }
 function flipCard(item) {

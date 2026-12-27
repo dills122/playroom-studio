@@ -25,10 +25,13 @@ function validate(p) {
   }
   const string = (v, max) => typeof v === 'string' && v.length <= max
   const within = (v, min, max) => Number.isFinite(v) && v >= min && v <= max
+  const picture = (item) =>
+    string(item?.alt, 180) && typeof item.src === 'string' &&
+    /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+=*$/i.test(item.src)
   check(
     p?.format === 'playroom-studio-1' &&
       typeof p.starter === 'string' &&
-      Object.hasOwn(PlayroomStarters, p.starter)
+      (p.starter === 'sketch' || Object.hasOwn(PlayroomStarters, p.starter))
   )
   check(
     themes.includes(p.theme) &&
@@ -36,11 +39,35 @@ function validate(p) {
       Array.isArray(p.pages) &&
       p.pages[0]?.id === 'home'
   )
-  const ids = new Set()
+  const ids = new Set(p.pages.map((page) => page.id))
+  check(ids.size === p.pages.length)
   function checkDrawing(model) {
-    check(model && typeof model.starter === 'string' && Object.hasOwn(PlayroomStarters, model.starter))
+    check(model && typeof model.starter === 'string' &&
+      (model.starter === 'sketch' || Object.hasOwn(PlayroomStarters, model.starter)))
     check(within(model.value, 0, 100) && model.buttons && typeof model.buttons === 'object')
-    for (const key of controls(PlayroomStarters[model.starter]).keys()) {
+    if (model.starter === 'sketch') {
+      const { nodes, joins, paths } = model.sketch
+      check(Array.isArray(nodes) && nodes.length <= 40 && Array.isArray(joins) && joins.length <= 120)
+      check(Array.isArray(paths) && paths.length <= 200)
+      const keys = new Set()
+      for (const node of nodes) {
+        check(typeof node.key === 'string' && /^dot\d{1,8}$/.test(node.key) && !keys.has(node.key))
+        keys.add(node.key)
+        check([node.x, node.y, node.endX, node.endY].every((n) => within(n, 0, 100)))
+      }
+      for (const pair of joins)
+        check(Array.isArray(pair) && pair.length === 2 && pair.every((k) => keys.has(k)) && pair[0] !== pair[1])
+      let count = 0
+      for (const stroke of paths) {
+        check(Number.isInteger(stroke.ink) && within(stroke.ink, 0, inks.length - 1))
+        check(Array.isArray(stroke.points) && stroke.points.length > 0)
+        count += stroke.points.length
+        check(count <= 20000)
+        for (const pt of stroke.points)
+          check(Array.isArray(pt) && pt.length === 2 && pt.every((n) => within(n, 0, 100)))
+      }
+    }
+    for (const key of controls(drawingFor(model, PlayroomStarters)).keys()) {
       const b = model.buttons[key]
       check(string(b.name, 16) && (b.page === '' || ids.has(b.page)))
       for (const f of ['wide', 'tall'])
@@ -66,21 +93,20 @@ function validate(p) {
     check(page.plain === undefined || typeof page.plain === 'boolean')
     check(
       string(page.id, 50) &&
-        !ids.has(page.id) &&
         string(page.title, 55) &&
         string(page.text, 4000) &&
         Array.isArray(page.art)
     )
-    ids.add(page.id)
     check(page.theme === undefined || themes.includes(page.theme))
     if (page.drawing !== undefined)
       check(page.id !== 'home' && page.drawing && typeof page.drawing === 'object')
     const model = pageDrawing(p, page)
-    const drawing = model && PlayroomStarters[model.starter]
+    if (model) checkDrawing(model)
+    const drawing = model && drawingFor(model, PlayroomStarters)
     const pieceIds = new Set()
     for (const item of page.art) {
       if (item.pin !== undefined) {
-        check(drawing && item.pin && typeof item.pin === 'object' && !Array.isArray(item.pin))
+        check(drawing && model.starter !== 'sketch' && item.pin && typeof item.pin === 'object' && !Array.isArray(item.pin))
         for (const [v, pin] of Object.entries(item.pin)) {
           check(
             ['wide', 'tall'].includes(v) &&
@@ -108,11 +134,7 @@ function validate(p) {
           typeof item.kind === 'string'
       )
       if (item.kind === 'Picture') {
-        check(
-          string(item.alt, 180) &&
-            typeof item.src === 'string' &&
-            /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+=*$/i.test(item.src)
-        )
+        check(picture(item))
       } else if (item.kind === 'Words') check(string(item.words, 40))
       else check(Object.hasOwn(stamps, item.kind))
       if (item.id !== undefined) {
@@ -120,6 +142,8 @@ function validate(p) {
         pieceIds.add(item.id)
       }
       check(item.play === undefined || ['free', 'grid', 'drop'].includes(item.play))
+      if (item.retry !== undefined)
+        check(item.retry === true && item.play === 'drop' && !item.page && item.target !== 'links')
       check(item.message === undefined || string(item.message, 120))
     }
     for (const item of page.art) {
@@ -136,17 +160,16 @@ function validate(p) {
       )
     }
   }
-  checkDrawing(p)
   for (const page of p.pages) {
     const validLink = (id) => id === undefined || id === '' || (id !== page.id && ids.has(id))
     for (const item of page.art) check(validLink(item.page))
-    if (page.drawing) checkDrawing(page.drawing)
     if (page.sections !== undefined) {
       check(Array.isArray(page.sections))
       for (const section of page.sections) {
         check(section && ['comic', 'cards', 'quiz'].includes(section.kind))
         check(Array.isArray(section.items) && section.items.length >= 2 && section.items.length <= 6)
         for (const entry of section.items) {
+          if (entry.portrait !== undefined) check(section.kind === 'comic' && picture(entry.portrait))
           check(
             string(entry.text, 90) && Object.hasOwn(stamps, entry.icon) && typeof entry.icon === 'string'
           )
@@ -172,12 +195,13 @@ function visitorFile(project, startAt = 'home', galleryKey) {
   const drawings = {}
   for (const page of project.pages) {
     const model = pageDrawing(project, page)
-    if (model && !page.plain) drawings[model.starter] = PlayroomStarters[model.starter]
+    if (model && !page.plain && model.starter !== 'sketch')
+      drawings[model.starter] = PlayroomStarters[model.starter]
   }
   const illustrated = Object.keys(drawings).length > 0
   // Only the gallery player needs to follow navigation for its Remix button.
   const follow = galleryKey
-    ? `, id => parent.postMessage({gallery: ${encode(galleryKey)}, page: id}, '*')`
+    ? `, (id, pieces) => parent.postMessage({gallery: ${encode(galleryKey)}, page: id, pieces}, '*')`
     : ''
   const notices = [$('#studioNotice').textContent, $('#notices').textContent]
   if (illustrated) notices.push($('#starterNotice').textContent)

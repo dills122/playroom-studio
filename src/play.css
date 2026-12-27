@@ -68,6 +68,10 @@
   line-height: 1.2;
   font-size: 1rem;
 }
+.playBar.retry {
+  background: #fff0bc;
+  border-color: #934114;
+}
 .playBar span {
   overflow-wrap: anywhere;
 }
@@ -88,6 +92,7 @@
 #site .piece.landing {
   outline: 4px dashed var(--accent);
   outline-offset: -3px;
+  box-shadow: inset 0 0 0 6px var(--gold), 0 0 0 2px var(--ink);
   border-radius: 20%;
   background: color-mix(in srgb, var(--gold) 22%, transparent);
 }
@@ -146,7 +151,7 @@
 }
 @media (max-width: 570px) {
   #site.interactiveHome .paper {
-    max-width: max(264px, calc((100dvh - 256px) * 0.67));
+    max-width: max(238px, calc((100dvh - 275px) * 0.67));
     margin: auto;
   }
   #site.interactiveHome #words {

@@ -1,0 +1,34 @@
+<dialog id="sketchPad" aria-labelledby="sketchTitle">
+ <header class="row">
+  <h2 id="sketchTitle">Draw your own</h2>
+  <button id="sketchUndo">↶ Undo</button>
+  <button id="sketchCancel" data-close>Cancel</button>
+  <button id="sketchUse" class="green">Use drawing</button>
+ </header>
+ <div class="row" id="sketchTools">
+  <button data-mode="pen">✎ Pen</button>
+  <button data-mode="erase">Eraser</button>
+  <button data-mode="add">＋ Button</button>
+  <button data-mode="join">Join</button>
+  <button data-mode="move">Move</button>
+  <button id="sketchShape">Tall view</button>
+ </div>
+ <div id="inkTray" class="row" aria-label="Pen colors"></div>
+ <p id="sketchHelp" role="status"></p>
+ <div id="sketchSurface" tabindex="0" role="group" aria-label="Drawing paper" aria-describedby="sketchHelp">
+  <div id="sketchScene"></div>
+  <svg viewBox="0 0 1000 580" aria-hidden="true"><path fill="none" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+ </div>
+ <div id="sketchOptions">
+  <div class="row" id="sketchSelection">
+   <label>Button words <input id="sketchName" maxlength="16" autocomplete="off"></label>
+   <button id="sketchDelete">Remove button</button>
+  </div>
+  <div class="row" id="poses">
+   <button id="sketchStart">Start</button>
+   <input type="range" min="0" max="100" value="0" id="sketchMotion" aria-label="Try the motion">
+   <button id="sketchFinish">Finish</button>
+  </div>
+  <p>Choose <b>Finish</b> and move a button. Slide between Start and Finish to see it travel.</p>
+ </div>
+</dialog>

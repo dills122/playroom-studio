@@ -34,9 +34,9 @@ const trips = {
   ],
   hive: [
     '0>item6 dragon',
-    '1 home',
+    '1 dial-07',
     'item9 snow',
-    '1 home',
+    '1 dial-10',
     'item12 magma',
     '2>0 aurora',
     '1 home',

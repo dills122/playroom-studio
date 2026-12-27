@@ -187,6 +187,12 @@ async function maker() {
   await p.check('#grid')
   await p.uncheck('#showDrawing')
   assert.ok(await p.locator('#picture').isHidden())
+  await p.click('#preview')
+  assert.doesNotMatch(
+    await p.locator('iframe').getAttribute('srcdoc'),
+    /"format":"playroom-connected"|Playroom starter artwork/
+  )
+  await p.click('#edit')
   await p.click('#undo')
   assert.ok(await p.locator('#picture').isVisible())
   await p.goto(new URL('index.html#remix/garden', entry).href)
@@ -194,15 +200,17 @@ async function maker() {
   await p.uncheck('#showDrawing')
   await p.click('#preview')
   await piece(f, 0).waitFor()
-  assert.doesNotMatch(
-    await p.locator('iframe').getAttribute('srcdoc'),
-    /"format":"playroom-connected"|Playroom starter artwork/
-  )
+  // Hiding Bloom Box must still leave the drum machine's Clockwork in the site.
+  const packed = await p.locator('iframe').getAttribute('srcdoc')
+  assert.doesNotMatch(packed, /"garden":\{"format":"playroom-connected"/)
+  assert.match(packed, /"gears":\{"format":"playroom-connected"/)
+  assert.match(packed, /Playroom starter artwork/)
   assert.equal(await piece(f, 0).getAttribute('data-play'), null)
   await piece(f, 0).click()
   assert.equal(await f.locator('h1').innerText(), 'Pip')
   await p.click('#edit')
-  await p.check('#showDrawing')
+  await p.click('#pickDrawing')
+  await p.click('[data-scene=garden]')
   await p.click('#preview')
   await f.locator('#slider').waitFor()
   assert.match(await p.locator('iframe').getAttribute('srcdoc'), /Playroom starter artwork/)

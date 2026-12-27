@@ -1,4 +1,5 @@
 const scenes = {
+  sketch: ['Lagoon', 'Draw your own', 'button'],
   orbit: ['Lagoon', 'Tilt a ring of planets', 'planet'],
   lift: ['Peach', 'Bend the cable car line', 'car'],
   gears: ['Lilac', 'Turn the big wheels', 'gear'],
@@ -13,7 +14,7 @@ const hasDrawing = () => !!pageDrawing(project, page()) && !page().plain
 // A plain page can still use the + Page dialog to link from Home.
 const model = () => pageDrawing(project, page()) || project
 const context = () => drawingContext(project, page())
-const starter = () => PlayroomStarters[model().starter]
+const starter = () => drawingFor(model(), PlayroomStarters)
 const item = () => page().art[artIndex]
 const currentButton = () => model().buttons[chosen]
 const variant = () => (map.report.width === starter().wide.width ? 'wide' : 'tall')
@@ -31,6 +32,8 @@ function screen(id) {
   window.scrollTo(0, 0)
 }
 function freshDrawing(key) {
+  if (key === 'sketch')
+    return { starter: 'sketch', value: 0, buttons: {}, sketch: { nodes: [], joins: [], paths: [] } }
   const s = PlayroomStarters[key]
   return {
     starter: key,
@@ -40,7 +43,8 @@ function freshDrawing(key) {
     ),
   }
 }
-function start(key, blank = false) {
+function start(key) {
+  const blank = key === 'sketch'
   openSite({
     format: 'playroom-studio-1',
     ...freshDrawing(key),
@@ -91,15 +95,34 @@ async function showShelf() {
       ...sites
         .sort((a, b) => b.time - a.time)
         .map((record) => {
-          const b = button(title(record.project.pages[0]), () => openSite(record.project, record.id))
+          const site = record.project
+          const last = site.pages.find((q) => q.id === record.pageId) || site.pages[0]
+          const b = button('', () => openSite(site, record.id, last.id))
+          const pic = sectionNode('span', 'savedArt')
+          pic.dataset.theme = last.theme || site.theme
+          pic.setAttribute('aria-hidden', 'true')
+          const hero = last.art.find((a) => a.kind === 'Picture')
+          if (hero) {
+            const img = new Image()
+            img.alt = ''
+            img.src = hero.src
+            pic.append(img)
+          } else {
+            const first = last.art.find((a) => a.kind !== 'Words')
+            pic.innerHTML = sticker(first?.kind || last.sections?.[0].items[0].icon || 'Star')
+          }
+          const name = sectionNode('span', 'savedTitle', title(site.pages[0]))
+          if (site.pages.length > 1)
+            name.append(sectionNode('small', 'resume', 'Continue · ' + pageName(site, last)))
           const small = document.createElement('small')
           small.textContent =
             (record.project.pages[0].plain
               ? 'Blank canvas'
-              : PlayroomStarters[record.project.starter].title) +
+              : PlayroomStarters[record.project.starter]?.title || 'My drawing') +
             ' · ' +
             new Date(record.time).toLocaleString()
-          b.append(small)
+          name.append(small)
+          b.append(pic, name)
           return b
         })
     )
@@ -141,7 +164,7 @@ function openSite(p, id, startAt = 'home') {
 function save() {
   const count = ++serial
   $('#status').textContent = 'Saving…'
-  latest = storeSite({ id: siteId, project: structuredClone(project), time: Date.now() }).then(
+  latest = storeSite({ id: siteId, project: structuredClone(project), pageId, time: Date.now() }).then(
     () => {
       if (serial === count) {
         available = true
@@ -221,6 +244,7 @@ function pageTabs() {
   const links = project.pages.map((target) => {
     const b = button(pageName(project, target), () => {
       turn(target.id)
+      save()
       $('#heading').focus({ preventScroll: true })
     })
     if (target === page()) b.setAttribute('aria-current', 'page')
@@ -239,21 +263,30 @@ function turn(id, state = {}) {
   pageTabs()
   $('#heading').value = page().title
   $('#writing').value = page().text
+  fitWords($('#writing'))
   $('#pageSecret').hidden = home()
   $('#secret').checked = !!page().unlisted
   $('#page').dataset.theme = page().theme || project.theme
   showPageTools()
   $('#removePage').hidden = home()
-  $('#picture').hidden = $('#drive').hidden = $('#linkTab').hidden = !hasDrawing()
+  const handmade = model().starter === 'sketch'
+  $('#picture').hidden = !hasDrawing()
+  $('#drive').hidden = !hasDrawing() || (handmade && !sketchMoves(model()))
+  $('#linkTab').hidden = !hasDrawing() || !chosen
   $('#paper').classList.toggle('blank', !hasDrawing())
-  $('#sceneSwitch').hidden = !home()
+  $('#sceneSwitch').hidden = !home() || !hasDrawing()
+  $('#pickDrawing').hidden = !home()
+  $('#pickDrawing').textContent = hasDrawing() ? 'Change drawing' : '＋ Choose a drawing'
   $('#arrange').hidden = !hasDrawing()
+  $('#arrange').textContent = handmade ? 'Edit drawing' : 'Move parts'
   $('#showDrawing').checked = hasDrawing()
   $('#grid').checked = $('#paper').classList.toggle('gridOn', !!page().grid)
   $('#dial').value = model().value
   $('output').value = model().value
   $('#drive label').textContent = motionNames[model().starter]
-  $('#hint').textContent = hasDrawing()
+  $('#hint').textContent = hasDrawing() && handmade
+    ? chosen ? 'Tap a button to link it to a page. Edit drawing changes the lines and motion.' : 'Use Edit drawing to add buttons to your picture.'
+    : hasDrawing()
     ? 'Tap a ' + scenes[model().starter][2] + ' to give it a link. Try Move parts to change the drawing.'
     : 'Drag pieces into place. Use Play rules to let visitors move them.'
   map?.destroy()
@@ -306,12 +339,13 @@ function coverHint(frame) {
         .slice(0, 28) +
       ' covers ' +
       button.label +
-      ' · Check fit'
+      (model().starter === 'sketch' ? ' · Edit drawing' : ' · Check fit')
     hint.hidden = false
     break
   }
 }
 $('#fixCover').onclick = () => {
+  if (model().starter === 'sketch') return openSketch()
   openDrawing()
   $('#workCheck').click()
 }
@@ -319,6 +353,7 @@ function refresh() {
   map?.update(scene(context(), starter(), tool === 'link' ? chosen : null))
 }
 function openDrawing(pin = false) {
+  if (model().starter === 'sketch') return openSketch()
   const state = { artIndex, tool, chosen }
   const screen = variant()
   moveParts(
@@ -363,7 +398,7 @@ function positionTools() {
   } else {
     $('#tools').append($('#move'))
     $('#myArt').prepend($('#pinPiece'))
-    $('#layers').before($('#sizeControl'))
+    $('#myArt').append($('#sizeControl'))
   }
 }
 smallScreen.addEventListener('change', positionTools)
@@ -434,8 +469,9 @@ function tools() {
   $('#artTools').hidden = !art
   $('#linkTools').hidden = art
   $('#move').hidden = art && !item()
-  $('#pinPiece').hidden = !(art && item() && hasDrawing())
+  $('#pinPiece').hidden = !(art && item() && hasDrawing() && model().starter !== 'sketch')
   $('#sizeControl').hidden = !art || !item()
+  $('#layers').hidden = !art || !item()
   const hasPages = project.pages.length > 1
   $('#linkShortcut').hidden = hasPages || !!(art && item()?.play)
   $('#nearby').hidden = !hasPages || !!(art && item()?.play)
@@ -464,6 +500,8 @@ function tools() {
   if (art) {
     $('#myArt').hidden = !item()
     if (!item()) return
+    const kind = item().kind === 'Picture' ? 'picture' : item().kind === 'Words' ? 'words' : 'sticker'
+    $('#remove').textContent = 'Remove ' + kind
     $('#wordEntry').hidden = item().kind !== 'Words'
     $('#signText').value = item().words || ''
     $('#front').disabled = artIndex === page().art.length - 1
@@ -510,7 +548,7 @@ function tools() {
 }
 // Try nearby empty spots before covering an existing sticker or a picture button.
 // The author can still drag pieces together to make a collage.
-function freeSpot(size) {
+function freeSpot(size, requireRoom = false) {
   const rect = paper.getBoundingClientRect()
   const side = (paper.clientWidth * size) / 100
   const occupied = Array.from(paper.querySelectorAll('.piece,.pr-hit,[data-layer="hiveTitle"]'), (el) =>
@@ -543,7 +581,7 @@ function freeSpot(size) {
     }
     if (!score) break
   }
-  return result
+  return requireRoom && best > 0 ? null : result
 }
 function addArt(data, point) {
   begin()
@@ -610,7 +648,10 @@ input('heading', (el) => {
   page().title = el.value
   pageTabs()
 })
-input('writing', (el) => (page().text = el.value))
+input('writing', (el) => {
+  page().text = el.value
+  fitWords(el)
+})
 input('dial', (el) => {
   model().value = el.valueAsNumber
   map.set(model().value)
@@ -688,7 +729,7 @@ function newPage(key, fromArt = false) {
       : 'Visitors can see page names in the menu.'
   }
   $('#newSecret').onchange()
-  const noDrawing = pageDrawing(project, page()) ? page().plain : project.pages[0].plain
+  const noDrawing = (pageDrawing(project, page()) ? page().plain : project.pages[0].plain) || !controls(starter()).size
   $('#fromHome').hidden = fromArt || !!noDrawing
   $('#fromHome label').textContent = page().drawing
     ? 'Link from a button on this page'
@@ -957,7 +998,10 @@ paper.addEventListener('lostpointercapture', (e) => {
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close()
 $('#save').onclick = async () => {
   await latest
-  $('#drawingNotice').hidden = !project.pages.some((q) => !q.plain && pageDrawing(project, q))
+  $('#drawingNotice').hidden = !project.pages.some((q) => {
+    const source = pageDrawing(project, q)
+    return !q.plain && source && source.starter !== 'sketch'
+  })
   $('#saveInfo').textContent = available
     ? 'Saved in this browser. Clearing browser data can erase your sites.'
     : 'Browser storage failed. Save a project file now to keep your work.'
@@ -1048,7 +1092,7 @@ $('#remixNote a').onclick = async (event) => {
 }
 // Load the six illustrated projects only when a gallery visitor asks for one.
 // A classic script also works on disk without a local server or fetch().
-async function galleryCopy(key, startAt) {
+async function galleryCopy(key, startAt, placed) {
   if (!window.StudioCollection) {
     await new Promise((resolve, reject) => {
       const script = document.createElement('script')
@@ -1061,7 +1105,27 @@ async function galleryCopy(key, startAt) {
   const { project, tip } = window.StudioCollection[key]
   const target = project.pages.find((q) => q.id === startAt && q.id !== 'home')
   openSite(validate(project), undefined, target?.id)
-  $('#remixNote span').textContent = target
+  // Only transfer free placements from this board. Keep the initial puzzle
+  // state, and let Undo restore the whole arrangement in one step.
+  let moved = false
+  for (const row of placed?.split('~') || []) {
+    if (!/^\d+,\d+(?:\.\d+)?,\d+(?:\.\d+)?$/.test(row)) continue
+    const [index, x, y] = row.split(',').map(Number)
+    const piece = page().art[index]
+    if (!piece || !['free', 'grid'].includes(piece.play) || x > 100 || y > 100) continue
+    if (!moved) begin()
+    moved = true
+    Object.assign(piece, { x, y })
+    delete piece.pin
+  }
+  if (moved) {
+    drawArt()
+    tools()
+    save()
+  }
+  $('#remixNote span').textContent = moved
+    ? 'Your copy keeps the pieces where you put them. Undo brings back the starting spots.'
+    : target
     ? 'Your copy! Change this page, then try Preview. The original stays in the gallery.'
     : 'Your copy! ' + tip
   $('#remixNote').hidden = false
@@ -1070,26 +1134,22 @@ async function openRemixLink() {
   const blank = location.hash === '#blank'
   const door = location.hash === '#remix-door'
   const crown = location.hash === '#remix-crown'
-  const match = location.hash.match(/^#(remix|layout|parts|wireframe)\/([a-z]+)(?:\/([\w-]+))?$/)
+  const match = location.hash.match(/^#(remix|layout|parts|wireframe)\/([a-z]+)(?:\/([\w-]+))?(?:\?placed=([0-9.,~]+))?$/)
   if (location.hash !== '#remix-garden' && !match && !blank && !door && !crown) return
   history.replaceState(null, '', location.href.split('#')[0])
   if (!$('#shelf').hidden || (await canLeave())) {
     $('#choicesDialog').close()
     $('dialog[open]')?.close()
     $('iframe').removeAttribute('srcdoc')
-    if (blank) return start('orbit', true)
+    if (blank) return start('sketch')
     if (door) return openSite(validate(JSON.parse($('#doorExample').textContent)))
-    if (crown) {
-      openSite(validate(JSON.parse($('#crownExample').textContent)))
-      turn('clues')
-      $('#heading').focus({ preventScroll: true })
-      return
-    }
+    if (crown) return openSite(validate(JSON.parse($('#crownExample').textContent)), undefined, 'clues')
     if (!match) return remix()
     try {
       if (!Object.hasOwn(PlayroomStarters, match[2])) throw Error('Unknown starter')
       if (match[1] === 'parts') start(match[2])
-      else await galleryCopy(match[2], match[1] === 'remix' ? match[3] : undefined)
+      else if (match[1] === 'remix') await galleryCopy(match[2], match[3], match[4])
+      else await galleryCopy(match[2])
       if (match[1] !== 'remix') $('#arrange').click()
       if (match[1] === 'wireframe') $('#wiresMode').click()
     } catch {

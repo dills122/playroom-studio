@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="src/workshop.css">
 <link rel="stylesheet" href="src/choices.css">
 <link rel="stylesheet" href="src/page-tools.css">
+<link rel="stylesheet" href="src/sketch-pad.css">
 <script id="engine">@@engine@@</script>
 <script id="parts">@@parts@@</script>
 <script id="common">@@common@@</script>
@@ -57,6 +58,7 @@
  <div id="remixNote" hidden><a href="gallery/index.html">‹ Gallery</a><span></span><button id="hideTip" aria-label="Hide remix tip">×</button></div>
  <div class="workbench">
   <section aria-label="Your page" id="page" class="slab">
+   <div class="row" id="editActivities" hidden></div>
    <label class="sr" for="heading">Page title</label>
    <input id="heading" maxlength="55" placeholder="Give this page a name">
    <label class="sr" for="writing">Your words</label>
@@ -64,9 +66,10 @@
    <label class="secretOption" id="pageSecret" hidden><input type="checkbox" id="secret"> Leave this page out of the visitor menu</label>
    <div class="boardTools">
     <label><input type="checkbox" id="grid"> Snap to grid</label>
-    <label id="sceneSwitch"><input type="checkbox" id="showDrawing"> Starter drawing</label>
+    <label id="sceneSwitch"><input type="checkbox" id="showDrawing"> Show drawing</label>
     <button id="addToPage" class="green" hidden>＋ Add to page</button>
     <button id="arrange" class="green">Move parts</button>
+    <button id="pickDrawing" class="green" hidden>＋ Choose a drawing</button>
     <button id="playRule" class="gold">⚡ Play rules</button>
    </div>
    <div id="paper" class="paper">
@@ -83,6 +86,7 @@
     <label for="dial"></label><input id="dial" type="range" min="0" max="100"><output for="dial"></output>
    </div>
    <button id="fixCover" class="gold" hidden></button>
+   <div class="row" id="layers" hidden><button id="duplicate" class="green">Copy</button><button id="front">To front</button><button id="remove">Remove picture</button></div>
    <p id="hint"></p>
    <div id="sections"></div>
    <div class="row" id="sectionActions" hidden>
@@ -108,7 +112,6 @@
      <select id="artLink"></select></div>
      <button id="changePlay" class="gold" hidden></button>
      <label id="sizeControl" class="row">Size <input type="range" id="size" min="10" max="58"></label>
-     <div class="row" id="layers"><button id="duplicate">Copy</button><button id="front">To front</button><button id="remove">Remove</button></div>
     </div>
    </div>
    <div id="linkTools" hidden>
@@ -135,15 +138,22 @@
 @@workshop@@
 <dialog id="extras" aria-labelledby="extraTitle">
  <h2 id="extraTitle">Add to this page</h2>
+ <div class="row" id="extraArt">
+  <button class="green" id="extraSticker">＋ Sticker</button>
+  <button class="green" id="extraPicture">＋ Picture</button>
+  <button class="green" id="extraWords">＋ Words</button>
+ </div>
  <div class="extraPicks"></div>
  <button data-close>Cancel</button>
 </dialog>
 <dialog id="drawings" aria-labelledby="drawingTitle">
- <h2 id="drawingTitle">Choose a moving drawing</h2>
- <p>Tap a picture to add it here. Home stays the same.</p>
+ <h2 id="drawingTitle">Choose a drawing</h2>
+ <p>Pick a starter or draw your own. Your words and pictures stay on the page.</p>
+ <button id="makeSketch" class="gold">✎ Draw your own</button>
  <div id="drawingList"></div>
  <div class="row"><button data-close>Cancel</button><button id="hidePicture">Hide drawing</button></div>
 </dialog>
+@@sketch@@
 <dialog id="switchDrawing" aria-labelledby="changeTitle">
  <h2 id="changeTitle">Switch drawings?</h2>
  <p id="changeNote"></p>
@@ -167,6 +177,7 @@
 </dialog>
 <dialog id="icons" aria-labelledby="iconTitle">
  <h2 id="iconTitle">Choose a sticker</h2>
+ <div id="castList" hidden></div>
  <div id="iconList"></div>
  <button data-close>Cancel</button>
 </dialog>
@@ -208,6 +219,7 @@
    </div>
   </div>
   <label id="reply" hidden>What should it say?<input id="ruleText" maxlength="120" placeholder="You did it!"></label>
+  <label class="secretOption" id="retryOption" hidden><input type="checkbox" id="retry"> Give a hint and send the piece back</label>
   <p id="explain" role="status"></p>
   <div class="row"><button type="button" data-close>Cancel</button><button id="applyPlay" class="green">Done</button></div>
  </form>
@@ -233,7 +245,7 @@
  <button id="export" class="green">Download website</button>
  <p>Open this file in a browser, even offline. It includes every page and picture. Anyone with a copy can read it and pass it on.</p>
  <p>Studio doesn’t upload your project. Your words and pictures stay yours.</p>
- <p id="drawingNotice" hidden>Ask permission before sharing Playroom drawings. To leave them out, turn off <b>Starter drawing</b> on Home and hide drawings on other pages.</p>
+ <p id="drawingNotice" hidden>Ask permission before sharing Playroom drawings. To leave them out, turn off <b>Show drawing</b> on Home and hide drawings on other pages.</p>
  <div class="row"><button data-close>Done</button><button id="forget">Delete from My sites</button></div>
 </dialog>
 <dialog id="deleting" aria-labelledby="deleteTitle">
@@ -254,5 +266,6 @@
 <script src="src/workshop.js"></script>
 <script src="src/maker.js"></script>
 <script src="src/page-tools.js"></script>
+<script src="src/sketch-pad.js"></script>
 <script src="src/editor.js"></script>
 </body></html>

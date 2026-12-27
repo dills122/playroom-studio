@@ -23,9 +23,17 @@
   width: clamp(74px, 13cqw, 134px);
   filter: drop-shadow(0 4px 0 var(--shadow));
 }
-.mascot svg {
+.mascot svg,
+.mascot img {
   display: block;
   width: 100%;
+}
+.mascot img {
+  aspect-ratio: 1;
+  object-fit: contain;
+}
+.comicPanel .bubble, .cardText {
+  white-space: pre-wrap;
 }
 .comicPanel,
 .pageSection .flipCard {

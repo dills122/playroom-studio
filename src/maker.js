@@ -10,6 +10,7 @@ function fixTargets(page) {
     if (!ok) {
       delete a.target
       delete a.play
+      delete a.retry
       delete a.message
     }
   }
@@ -102,6 +103,9 @@ function showRuleOptions() {
   $('#applyPlay').textContent = creating ? 'Make & link page' : 'Done'
   $('#destLabel').textContent = match ? 'After a match' : 'When tapped'
   $('#reply').hidden = mode === 'fixed' || choice || (route && $('#afterDrop').value !== '')
+  $('#retryOption').hidden = !match || $('#reply').hidden
+  const retry = !$('#retryOption').hidden && $('#retry').checked
+  $('#ruleText').placeholder = retry ? 'Try another one!' : 'You did it!'
   $('#applyPlay').disabled = match && !$('#target').value
   if (showName) {
     $('#resultName').focus({ preventScroll: true })
@@ -119,6 +123,8 @@ function showRuleOptions() {
       ? 'Turn the starter drawing back on to use this target.'
       : choice
       ? 'Dropping it on a linked piece opens that piece’s page.'
+      : retry
+      ? 'This piece is a wrong guess. It goes back so visitors can try again.'
       : 'A miss sends the piece back. Try the match in Preview.',
   }[mode]
 }
@@ -127,6 +133,7 @@ function loadRule() {
   const a = page().art[index]
   $('#ruleForm').elements.mode.value = a.play || 'fixed'
   $('#ruleText').value = a.message || ''
+  $('#retry').checked = !!a.retry
   const pages = project.pages
     .filter((q) => q !== page())
     .map((q) => [q.id, 'Open ' + pageName(project, q)])
@@ -192,6 +199,7 @@ function saveRule(event) {
   const a = page().art[i]
   begin()
   delete a.target
+  delete a.retry
   delete a.message
   delete a.play
   const mode = ruleMode()
@@ -217,6 +225,7 @@ function saveRule(event) {
     })
   }
   if (!$('#reply').hidden) a.message = $('#ruleText').value.trim()
+  if (!$('#retryOption').hidden && $('#retry').checked) a.retry = true
   fixTargets(page())
   $('#rules').close()
   if (creating) {
@@ -231,13 +240,13 @@ function saveRule(event) {
   $('#preview').focus({ preventScroll: true })
 }
 function setupMaker() {
-  $('#blank').onclick = () => start('orbit', true)
+  $('#blank').onclick = () => start('sketch')
   $('#playRule').onclick = $('#changePlay').onclick = openRules
   $('#actor').onchange = loadRule
   // A text field can fire change between pointerdown and click. Replacing
   // the submit button's text during that gesture drops the click in WebKit.
   $('#ruleForm').onchange = (event) => {
-    if (event.target.matches('[name="mode"], #target, #afterDrop')) showRuleOptions()
+    if (event.target.matches('[name="mode"], #target, #afterDrop, #retry')) showRuleOptions()
   }
   $('#ruleForm').onsubmit = saveRule
   $('#catDemo').innerHTML = sticker('Heart') + ' → ' + sticker('Cat')
@@ -295,7 +304,16 @@ function setupMaker() {
     const copy = { ...item() }
     delete copy.id
     delete copy.pin
-    addArt(copy)
+    // A big copy can completely hide its original. Try a smaller free spot.
+    for (const scale of [1, 0.85, 0.7, 0.55, 0.4]) {
+      const size = Math.max(minSize(copy), Math.round(copy.size * scale))
+      // On a full board, use the least crowded spot for the smallest copy.
+      const point = freeSpot(size, scale > 0.4)
+      if (!point) continue
+      addArt({ ...copy, size }, point)
+      if (size < copy.size) $('#hint').textContent = 'Made the copy smaller to fit. Drag its corner to resize it.'
+      return
+    }
   }
   $('#front').onclick = () => {
     begin()

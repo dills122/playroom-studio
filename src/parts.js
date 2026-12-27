@@ -1,13 +1,6 @@
 // A project stores offsets, never SVG or user-provided layer definitions.
 // Only the workshop turns decorative details into extra engine hit targets.
 const layoutLayer = (frame, key) => frame.layers.find((l) => l.key === key)
-function translateLayer(layer, delta) {
-  if (!delta) return
-  for (const [i, axis] of ['dx', 'dy'].entries()) {
-    if (layer.bind?.[axis]) layer.bind[axis] = layer.bind[axis].map((n) => n + delta[i])
-    else layer[axis] = (layer[axis] || 0) + delta[i]
-  }
-}
 function flowerParts(f, editing) {
   const colors = ['#ff879e', '#84cffe', '#cea0ff', '#ffc761', '#fc99cf', '#62d79b', '#ff9b67']
   f.layers = f.layers.flatMap((l) => {

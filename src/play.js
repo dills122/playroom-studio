@@ -48,7 +48,7 @@ function dropSites(paper, page, source) {
 }
 
 // Visitor positions live only in this page view. Closing it discards every move.
-function playBoard(paper, project, page, navigate, follow) {
+function playBoard(paper, project, page, navigate, follow, stage) {
   const bar = $('.playBar')
   bar.hidden = !page.art.some((a) => a.play)
   if (bar.hidden) return
@@ -57,6 +57,16 @@ function playBoard(paper, project, page, navigate, follow) {
   const intro = 'Drag a piece or tap it, then tap where it goes.'
   const nodes = Array.from(paper.querySelectorAll('.piece'))
   const positions = page.art.map(({ x, y }) => ({ x, y }))
+  function shareArrangement() {
+    if (!stage) return
+    const moved = []
+    positions.forEach(({ x, y }, i) => {
+      const a = page.art[i]
+      if ((a.play === 'free' || a.play === 'grid') && (x !== a.x || y !== a.y))
+        moved.push([i, +x.toFixed(4), +y.toFixed(4)])
+    })
+    stage(moved)
+  }
   const resize = new ResizeObserver(() =>
     paper.toggleAttribute('data-tall', paper.clientHeight > paper.clientWidth)
   )
@@ -76,6 +86,7 @@ function playBoard(paper, project, page, navigate, follow) {
     active = pointer = null
   }
   function restore() {
+    bar.classList.remove('retry')
     if (active) place(active.node, { ...active.item, ...positions[active.index] })
     resetMarks()
     follow()
@@ -91,6 +102,7 @@ function playBoard(paper, project, page, navigate, follow) {
       if (a.play) node.setAttribute('aria-pressed', 'false')
     })
     follow()
+    shareArrangement()
   }
   function pickUp(node) {
     restore()
@@ -141,6 +153,13 @@ function playBoard(paper, project, page, navigate, follow) {
   }
   function putDown(site) {
     const { node, item, index } = active
+    if (site && item.retry) {
+      restore()
+      bar.classList.add('retry')
+      notice.textContent = '↺ ' + (item.message || 'Try another piece!')
+      node.focus({ preventScroll: true })
+      return
+    }
     if (item.play === 'drop' && !site) {
       restore()
       notice.textContent = 'Almost! Try a highlighted spot.'
@@ -158,6 +177,7 @@ function playBoard(paper, project, page, navigate, follow) {
     resetMarks()
     const dest = project.pages.find((q) => q.id === next)
     if (dest) return navigate(dest)
+    if (!site) shareArrangement()
     node.classList.add('landed')
     notice.textContent =
       item.message || (site ? 'It fits!' : 'Placed! Move it again or reset the pieces.')

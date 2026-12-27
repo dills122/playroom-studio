@@ -7,8 +7,15 @@ function sectionNode(tag, className, text) {
   if (text != null) node.textContent = text
   return node
 }
-function mascot(icon) {
+function mascot(icon, portrait) {
   const pic = sectionNode('span', 'mascot')
+  if (portrait) {
+    const image = new Image()
+    image.src = portrait.src
+    image.alt = portrait.alt
+    pic.append(image)
+    return pic
+  }
   pic.innerHTML = sticker(icon)
   pic.setAttribute('role', 'img')
   pic.setAttribute('aria-label', icon)
@@ -16,7 +23,7 @@ function mascot(icon) {
 }
 function comicPanel(item) {
   const panel = sectionNode('div', 'comicPanel')
-  panel.append(sectionNode('span', 'bubble', item.text), mascot(item.icon))
+  panel.append(sectionNode('span', 'bubble', item.text), mascot(item.icon, item.portrait))
   return panel
 }
 function flipCard(item) {

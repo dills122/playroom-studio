@@ -50,7 +50,7 @@ async function keys() {
   await p.keyboard.insertText('The small robot shop')
   await press('Tab')
   assert.ok(await focused('#writing'))
-  for (const control of ['#grid', '#showDrawing', '#arrange', '#playRule']) {
+  for (const control of ['#grid', '#showDrawing', '#arrange', '#pickDrawing', '#playRule']) {
     await press('Tab')
     assert.ok(await focused(control))
   }
@@ -89,6 +89,8 @@ async function keys() {
   await tabTo('#saved button', 4)
   await press('Enter')
   await p.locator('#heading').waitFor()
+  assert.equal(await p.inputValue('#heading'), 'My inventions')
+  await p.locator('#pages button').first().click()
   assert.equal(await p.inputValue('#heading'), 'The small robot shop')
   assert.equal(await p.locator('#pages button').nth(1).textContent(), 'My inventions')
   assert.equal(await p.locator('#picture [data-key=item0]').textContent(), original)

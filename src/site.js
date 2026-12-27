@@ -3,6 +3,7 @@ const $ = (selector) => document.querySelector(selector)
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 const themes = ['Lagoon', 'Peach', 'Lilac', 'Meadow', 'Lemon']
 const motionNames = {
+  sketch: 'Move',
   orbit: 'Tilt',
   garden: 'Grow',
   lift: 'Bend cable',
@@ -82,6 +83,13 @@ function labelFor(p, key, original) {
     b.name.trim() || (words.length > 16 ? words.slice(0, 15).join('') + '…' : words.join('')) || original
   )
 }
+function translateLayer(layer, delta) {
+  if (!delta) return
+  for (const [i, axis] of ['dx', 'dy'].entries()) {
+    if (layer.bind?.[axis]) layer.bind[axis] = layer.bind[axis].map((n) => n + delta[i])
+    else layer[axis] = (layer[axis] || 0) + delta[i]
+  }
+}
 function scene(p, starter, key, editing = false) {
   const s = structuredClone(starter)
   s.value = p.value
@@ -101,7 +109,7 @@ function scene(p, starter, key, editing = false) {
       translateLayer(l, b[frame])
     }
   }
-  return drawingParts(p, s, editing, starter)
+  return p.starter === 'sketch' ? s : drawingParts(p, s, editing, starter)
 }
 function linkName(label, p, dest) {
   if (!dest || dest.unlisted) return label
@@ -250,7 +258,7 @@ function visit(p, drawings, startAt, onPage) {
     drawing = null
     const source = pageDrawing(p, page)
     const view = drawingContext(p, page)
-    const starter = !page.plain && source && drawings[source.starter]
+    const starter = !page.plain && source && drawingFor(source, drawings)
     document.body.dataset.theme = view.theme
     const interactiveHome = !!starter && page.art.some((a) => a.play)
     $('#site').classList.toggle('interactiveHome', interactiveHome)
@@ -290,7 +298,9 @@ function visit(p, drawings, startAt, onPage) {
     } else nav.replaceChildren(...pages)
     heading.textContent = title(page)
     $('#words').textContent = page.text
-    drive.hidden = root.hidden = $('#directory').hidden = !starter
+    root.hidden = !starter
+    drive.hidden = !starter || (source.starter === 'sketch' && !sketchMoves(source))
+    $('#directory').hidden = !starter || !controls(starter).size
     paper.hidden = !starter && !page.art.length
     paper.classList.toggle('blank', !starter)
     $('#directory details').open = false
@@ -305,8 +315,10 @@ function visit(p, drawings, startAt, onPage) {
         }
       : page
     artwork($('#pieces'), p, visible, null, openPage)
-    endPlay = playBoard(paper, p, visible, openPage, () =>
-      followPictures($('#pieces'), visible.art, drawing?.report)
+    endPlay = playBoard(
+      paper, p, visible, openPage,
+      () => followPictures($('#pieces'), visible.art, drawing?.report),
+      onPage && ((pieces) => onPage(page.id, pieces))
     )
     if (starter) {
       function activate(key) {
@@ -348,7 +360,7 @@ function visit(p, drawings, startAt, onPage) {
       heading.focus({ preventScroll: true })
       window.scrollTo(0, 0)
     }
-    onPage?.(page.id)
+    if (!endPlay) onPage?.(page.id)
   }
   const initial = findPage(startAt) || p.pages[0]
   const current = findPage(history.state?.studioPage) || initial

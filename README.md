@@ -6,7 +6,7 @@
   <strong><a href="https://dills122.github.io/playroom-studio/">Open Studio</a> &nbsp;·&nbsp; <a href="https://dills122.github.io/playroom-studio/gallery/">Play the gallery</a> &nbsp;·&nbsp; <a href="#for-educators">For educators</a> &nbsp;·&nbsp; <a href="https://github.com/dills122/playroom-studio/archive/refs/heads/main.zip">Offline Studio (ZIP)</a></strong>
 </p>
 
-**Playroom Studio** lets you build an interactive website in your browser. [Start blank](https://dills122.github.io/playroom-studio/#blank) or pick one of six moving illustrations. Make a planet open your sketchbook or a hungry flower tell a joke when you feed it. No account, installation or coding required.
+**Playroom Studio** lets you build an interactive website in your browser. [Start blank](https://dills122.github.io/playroom-studio/#blank) to [draw your own map](GUIDE.md#draw-your-own-map) or pick one of six moving illustrations. Make a planet open your sketchbook or a hungry flower tell a joke when you feed it. No account, installation or coding required.
 
 ## Try a remix
 

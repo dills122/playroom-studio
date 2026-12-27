@@ -9,6 +9,32 @@ function showPageTools() {
 function drawSections() {
   renderSections($('#sections'), page().sections, null, sectionBar)
   $('#sectionActions').hidden = !page().sections?.length
+  const quick = $('#editActivities')
+  quick.replaceChildren()
+  quick.hidden = !page().sections?.length
+  const labels = { comic: 'comic', cards: 'cards', quiz: 'quiz' }
+  const counts = {}
+  for (const [i, section] of (page().sections || []).entries()) {
+    const kind = section.kind
+    counts[kind] = (counts[kind] || 0) + 1
+    const suffix = counts[kind] > 1 ? ' ' + counts[kind] : ''
+    const b = button('Edit ' + labels[kind] + suffix, () => editSection(structuredClone(section), i))
+    b.className = 'gold'
+    quick.append(b)
+  }
+}
+// Fit the full sentence without turning the page text into a second scroll area.
+function fitWords(el) {
+  if (CSS.supports('field-sizing', 'content') || !el.clientWidth) return
+  el.style.height = 'auto'
+  el.style.height = el.scrollHeight + el.offsetHeight - el.clientHeight + 'px'
+}
+if (!CSS.supports('field-sizing', 'content')) {
+  const resize = new ResizeObserver(() => {
+    for (const el of document.querySelectorAll('#writing, #entries textarea')) fitWords(el)
+  })
+  resize.observe($('#page'))
+  resize.observe($('#sectionEditor'))
 }
 function showEmptyBoard() {
   const empty = !hasDrawing() && !page().art.length
@@ -81,67 +107,135 @@ function extraPicks(root) {
   }
 }
 for (const root of document.querySelectorAll('.extraPicks')) extraPicks(root)
+$('#extraPicture').onclick = () => {
+  $('#extras').close()
+  $('#upload').click()
+}
+$('#extraWords').onclick = () => {
+  $('#extras').close()
+  $('#addWords').click()
+}
+$('#extraSticker').onclick = () => {
+  $('#extras').close()
+  chooseIcon((kind) => addArt({ kind }))
+}
+
+function chooseIcon(choose, entry, cast = false) {
+  const list = $('#iconList')
+  const pictures = $('#castList')
+  pictures.replaceChildren()
+  list.replaceChildren()
+  function option(icon, portrait) {
+    const pick = button('', () => {
+      $('#icons').close()
+      choose(icon, portrait)
+    })
+    pick.setAttribute('aria-label', portrait ? portrait.alt || 'Picture' : icon)
+    if (entry) pick.setAttribute('aria-pressed', portrait
+      ? entry.portrait?.src === portrait.src
+      : !entry.portrait && entry.icon === icon)
+    pick.append(mascot(icon, portrait))
+    return pick
+  }
+  // Keep a snapshot in the panel so removing the source picture is harmless.
+  if (cast) {
+    const seen = new Set()
+    for (const source of [page(), ...project.pages]) {
+      for (const a of source.art) {
+        if (a.kind !== 'Picture' || seen.has(a.src)) continue
+        seen.add(a.src)
+        pictures.append(option('Star', { src: a.src, alt: a.alt }))
+      }
+    }
+  }
+  pictures.hidden = !pictures.childElementCount
+  $('#iconTitle').textContent = pictures.hidden ? 'Choose a sticker' : 'Choose a character'
+  for (const name of Object.keys(stamps)) list.append(option(name))
+  $('#icons').showModal()
+  $('#icons').scrollTop = 0
+  $('#icons button').focus({ preventScroll: true })
+}
 $('#trySections').onclick = () => $('#preview').click()
 function moreTools() {
   const drawing = $('#extras [data-add=drawing]')
-  drawing.hidden = home()
-  drawing.lastChild.textContent = page().drawing ? 'Change drawing' : 'Moving drawing'
+  drawing.lastChild.textContent = hasDrawing() ? 'Change drawing' : 'Moving drawing'
   $('#extras').showModal()
 }
 for (const id of ['moreSections', 'homeExtras', 'addToPage']) $('#' + id).onclick = moreTools
 
 let drawingPreviews
+$('#pickDrawing').onclick = chooseDrawing
+$('#makeSketch').onclick = () => selectDrawing('sketch')
 function chooseDrawing() {
   const list = $('#drawingList')
   $('#hidePicture').hidden = !hasDrawing()
+  const old = pageDrawing(project, page())
+  $('#makeSketch').textContent = old?.sketch && (old.sketch.paths.length || old.sketch.nodes.length)
+    ? '✎ Edit your drawing' : '✎ Draw your own'
   $('#drawings').showModal()
   drawingPreviews ??= buildShelf(list, selectDrawing)
   for (const preview of drawingPreviews) preview.refresh()
   for (const b of list.querySelectorAll('button.pick'))
     b.setAttribute('aria-pressed', hasDrawing() && b.dataset.scene === model().starter)
-  const selected = list.querySelector('.pick[aria-pressed=true]') || list.querySelector('.pick')
+  const selected = list.querySelector('.pick[aria-pressed=true]') || $('#makeSketch')
   selected.focus({ preventScroll: true })
   $('#drawings').scrollTop = 0
 }
 function selectDrawing(key) {
-  const old = page().drawing
-  if (!old || old.starter === key) return applyDrawing(key)
+  const old = pageDrawing(project, page())
+  const empty = !hasDrawing() && !old?.sketch?.paths.length && !old?.sketch?.nodes.length && !old?.layout &&
+    !page().art.some((a) => a.pin || a.target?.startsWith('button:')) &&
+    !Object.values(old?.buttons || {}).some((b) => b.name || b.page || [...b.wide, ...b.tall].some(Boolean))
+  const use = () => {
+    $('#drawings').close()
+    if (key === 'sketch') openSketch()
+    else applyDrawing(key)
+  }
+  if (!old || empty || old.starter === key) return use()
   $('#changeNote').textContent =
     'Switch to ' +
-    PlayroomStarters[key].title +
+    (PlayroomStarters[key]?.title || 'your own drawing') +
     '? Your pieces and activities stay. The old drawing’s moves, button links, pins and drop targets will go away. You can undo this.'
   $('#swap').onclick = () => {
     $('#switchDrawing').close()
-    applyDrawing(key)
+    use()
   }
   $('#switchDrawing').showModal()
 }
 $('#hidePicture').onclick = () => applyDrawing('')
-function applyDrawing(key) {
+function applyDrawing(key, draft) {
   $('#drawings').close()
   const here = page()
-  if (hasDrawing() && here.drawing?.starter === key) return
+  const old = pageDrawing(project, here)
+  if (hasDrawing() && old?.starter === key && !draft) return
   begin()
   here.plain = !key
-  if (key && here.drawing?.starter !== key) {
+  if (key && (draft || old?.starter !== key)) {
+    const drawing = draft || freshDrawing(key)
     for (const a of here.art) {
       if (a.pin) {
         const { x, y } = picturePosition(a, map?.report)
         Object.assign(a, { x, y })
         delete a.pin
       }
-      if (a.target?.startsWith('button:')) {
+      if (a.target?.startsWith('button:') &&
+          (old?.starter !== key || !Object.hasOwn(drawing.buttons, a.target.slice(7)))) {
         delete a.target
+        delete a.retry
         delete a.play
         delete a.message
         a.page = ''
       }
     }
-    here.drawing = freshDrawing(key)
+    if (home()) {
+      delete project.layout
+      delete project.sketch
+      Object.assign(project, drawing)
+    } else here.drawing = drawing
   }
   turn(pageId)
   save()
-  $(key ? '#arrange' : '#quickStart:not([hidden]) button, #addToPage:not([hidden])').focus()
+  $(key ? '#arrange' : home() ? '#pickDrawing' : '#quickStart:not([hidden]) button, #addToPage:not([hidden])').focus()
   if (key) $('#paper').scrollIntoView({ block: 'nearest' })
 }
 
@@ -168,7 +262,7 @@ function sectionBar(index) {
       bar.append(move)
     }
   }
-  const remove = button('Remove', () => {
+  const remove = button('Remove ' + sectionNames[data.kind].toLowerCase(), () => {
     begin()
     sections.splice(index, 1)
     updateSections(Math.min(index, sections.length - 1))
@@ -230,35 +324,29 @@ function editSection(draft, pos) {
     items.forEach((entry, i) => {
       const row = sectionNode('div', 'entry')
       const pic = button('', () => {
-        $('#iconList').replaceChildren()
-        for (const icon of Object.keys(stamps)) {
-          const pick = button('', () => {
-            entry.icon = icon
-            drawIcon()
-            $('#icons').close()
-          })
-          pick.setAttribute('aria-label', icon)
-          pick.setAttribute('aria-pressed', entry.icon === icon)
-          pick.innerHTML = sticker(icon)
-          $('#iconList').append(pick)
-        }
-        $('#icons').showModal()
-        $('#iconList [aria-pressed=true]').focus()
+        chooseIcon((icon, portrait) => {
+          entry.icon = icon
+          if (portrait) entry.portrait = portrait
+          else delete entry.portrait
+          drawIcon()
+        }, entry, kind === 'comic')
       })
       function drawIcon() {
-        pic.innerHTML = sticker(entry.icon)
-        pic.setAttribute('aria-label', 'Change sticker ' + (i + 1) + ', ' + entry.icon)
+        pic.replaceChildren(mascot(entry.icon, entry.portrait))
+        pic.setAttribute('aria-label', 'Change sticker ' + (i + 1) + ', ' + (entry.portrait?.alt || entry.icon))
       }
       drawIcon()
       const content = sectionNode('div', 'entryFields')
       function field(label, prop) {
         const line = sectionNode('label', '', label + ' ' + (i + 1))
-        const input = document.createElement('input')
+        const input = document.createElement('textarea')
+        input.rows = 1
         input.maxLength = prop === 'back' ? 120 : 90
         input.required = true
         input.value = entry[prop]
         input.oninput = () => {
           entry[prop] = input.value
+          fitWords(input)
         }
         line.append(input)
         content.append(line)
@@ -285,12 +373,13 @@ function editSection(draft, pos) {
           else if (draft.correct > i) draft.correct--
         }
         rows()
-        $('#entries').children[Math.min(i, items.length - 1)].querySelector('input').focus()
+        $('#entries').children[Math.min(i, items.length - 1)].querySelector('textarea').focus()
       })
       remove.disabled = items.length <= 2
       remove.setAttribute('aria-label', 'Remove ' + unit + ' ' + (i + 1))
       row.append(pic, content, remove)
       $('#entries').append(row)
+      for (const el of row.querySelectorAll('textarea')) fitWords(el)
     })
   }
   rows()
@@ -298,11 +387,11 @@ function editSection(draft, pos) {
   $('#moreEntries').onclick = () => {
     items.push({ icon: 'Star', text: '', ...(kind === 'cards' ? { back: '' } : {}) })
     rows()
-    $('#entries').lastChild.querySelector('input').focus()
+    $('#entries').lastChild.querySelector('textarea').focus()
   }
   $('#sectionForm').onsubmit = (e) => {
     e.preventDefault()
-    for (const el of dialog.querySelectorAll('input[required]')) {
+    for (const el of dialog.querySelectorAll('[required]')) {
       if (!el.value.trim()) {
         el.value = ''
         el.reportValidity()
@@ -333,5 +422,6 @@ function editSection(draft, pos) {
     updateSections(index)
   }
   dialog.showModal()
+  for (const el of dialog.querySelectorAll('textarea')) fitWords(el)
   dialog.scrollTop = 0
 }
