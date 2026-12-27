@@ -1,0 +1,48 @@
+/* Hallmark · Catalogue / Print shop · playful field notes · masthead / inline footer
+   For builders studying first-time authorship · P5 H4 E4 S5 R4 V4 */
+@font-face{font-family:Fredoka;src:url(../fonts/fredoka-700.woff2);font-weight:700}
+@font-face{font-family:Nunito;src:url(../fonts/nunito-400.woff2)}
+@font-face{font-family:Nunito;src:url(../fonts/nunito-700.woff2);font-weight:700}
+:root{--paper:oklch(97% .035 86);--sheet:oklch(99% .014 91);--ink:oklch(26% .065 256);--sky:oklch(82% .09 224);--gold:oklch(87% .155 84);--melon:oklch(76% .143 34);--mint:oklch(81% .112 162);--lilac:oklch(81% .102 305);--link:oklch(40% .156 249);--red:oklch(49% .188 27);--shade:oklch(25% .08 246/.6);--grain:oklch(40% .1 79/.12);--body:Nunito,sans-serif;--title:Fredoka,sans-serif}
+*{box-sizing:border-box}
+html,body{overflow-x:clip}
+body{background:radial-gradient(var(--grain) .8px, transparent 1px) 0 0/7px 7px,var(--paper);color:var(--ink);margin:0 auto;padding:24px clamp(16px,4vw,60px);max-width:1230px;font:18px/1.47 var(--body)}
+header{text-align:center;border-block:5px double}
+.strip,footer,.head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;font-weight:700;font-size:16px}
+h1,h2,h3,strong{font:700 clamp(2rem,5vw,3.4rem)/1.08 var(--title);margin:0;overflow-wrap:anywhere}
+h1{font-size:clamp(2.5rem,6.6vw,5.7rem);letter-spacing:-.035em}
+h1 span{color:var(--red)}
+header p{max-width:64ch;margin:16px auto 4px}
+a{color:var(--link);text-underline-offset:.18em;font-weight:700}
+nav,#filters,.links{display:flex;gap:8px 12px;flex-wrap:wrap;align-items:center;justify-content:center;padding:8px 0}
+nav a,.links a{padding:10px 5px}
+button,summary{font:700 1rem/1.25 var(--body);cursor:pointer;color:inherit;min-height:44px;background:var(--sheet);border:2px solid;border-radius:9px;padding:10px 16px;box-shadow:0 3px var(--ink)}
+button[aria-pressed=true]{background:var(--ink);color:var(--sheet);border-color:var(--ink)}
+button:active{transform:translateY(2px);box-shadow:none}
+:focus-visible{outline:4px solid var(--link);outline-offset:4px}
+#filters{margin:20px auto}
+#cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+#cards button{text-align:left;border-radius:16px 16px 26px 16px;border-width:3px;padding:9px 9px 18px;box-shadow:4px 5px var(--ink)}
+#cards button>span:last-child,small,strong{display:block;margin:5px 9px}
+small{letter-spacing:.09em;text-transform:uppercase;font-size:13px;padding-top:9px}
+strong,h3{font-size:clamp(1.5rem,2.2vw,1.95rem)}
+.scene,.banner{background:repeating-linear-gradient(135deg,transparent 0 8px,var(--grain) 9px 10px),var(--paint);display:flex;align-items:center;justify-content:center;border-radius:7px 7px 18px 7px;border:2px solid}
+.mint{--paint:var(--mint)}.gold{--paint:var(--gold)}.sky{--paint:var(--sky)}.lilac{--paint:var(--lilac)}.melon{--paint:var(--melon)}
+svg{width:min(76%,250px);transition:transform .17s}
+@media(hover:hover){button:hover,summary:hover{background:var(--gold);color:var(--ink)}button:hover svg{transform:rotate(-4deg) scale(1.06)}a:hover{color:var(--red)}}
+@media(prefers-reduced-motion:reduce){svg{transition:none}}
+.note{font-size:16px;max-width:78ch;margin:24px auto;text-align:center}
+#trail,#study{max-width:740px;margin:68px auto}
+details{margin:14px 0}summary{font-size:21px}details button{margin:0 8px 8px 0}details[open] summary,.bet{background:var(--gold)}
+footer{border-top:2px solid}
+dialog{color:var(--ink);background:var(--sheet);padding:0 clamp(15px,4vw,32px) 12px;max-width:min(94%,690px);max-height:90dvh;border:3px solid;border-radius:20px;box-shadow:5px 7px var(--ink)}
+body:has(dialog[open]){overflow-y:hidden}
+dialog::backdrop{background:var(--shade)}
+.head:first-child{position:sticky;top:0;background:var(--sheet)}
+.banner{margin:8px auto 22px;padding:12px;gap:10px}
+.banner h2{font-size:clamp(1.6rem,4vw,2.4rem)}
+.banner svg{width:32%;flex:none}
+.bet{padding:14px;border-radius:9px}
+.links{justify-content:start;font-size:16px;gap:0 8px}
+@media(max-width:920px){#cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){#cards{grid-template-columns:minmax(0,1fr)}body{font-size:17px}#filters button{padding:8px 10px}#filters{gap:12px 7px}nav{font-size:15px;gap:0}.strip,.head{font-size:14px}.banner{flex-direction:column}.banner svg{width:48%}}
