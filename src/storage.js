@@ -52,6 +52,7 @@ function validate(p) {
     }
   }
   for (const page of p.pages) {
+    check(page.unlisted === undefined || typeof page.unlisted === 'boolean')
     check(page.grid === undefined || typeof page.grid === 'boolean')
     check(page.plain === undefined || typeof page.plain === 'boolean')
     check(
@@ -78,6 +79,7 @@ function validate(p) {
           if (pin.path !== undefined)
             check(
               pin.group &&
+                [pin.ox, pin.oy].every((n) => n === undefined || within(n, -5000, 5000)) &&
                 within(pin.t, 0, 1) &&
                 PlayroomStarters[p.starter][v].layers.some(
                   (l) => l.key === pin.path && ['track', 'connector'].includes(l.type)

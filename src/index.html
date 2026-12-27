@@ -47,6 +47,7 @@
    <input id="heading" maxlength="55" placeholder="Give this page a name">
    <label class="sr" for="writing">Your words</label>
    <textarea id="writing" maxlength="4000" rows="2" placeholder="Write something here…"></textarea>
+   <label class="secretOption" id="pageSecret" hidden><input type="checkbox" id="secret"> Leave this page out of the visitor menu</label>
    <div class="boardTools">
     <label><input type="checkbox" id="grid"> Snap to grid</label>
     <label id="sceneSwitch"><input type="checkbox" id="showDrawing"> Starter drawing</label>
@@ -60,6 +61,7 @@
    <div id="drive" class="drive">
     <label for="dial"></label><input id="dial" type="range" min="0" max="100"><output for="dial"></output>
    </div>
+   <button id="fixCover" class="gold" hidden></button>
    <p id="hint"></p><button id="removePage" hidden>Remove page</button>
   </section>
 
@@ -82,6 +84,7 @@
    </div>
    <div id="linkTools" hidden>
     <label for="which">Pick a button</label><select id="which"></select>
+    <p class="screenNote" id="linkScreenNote" hidden></p>
     <label for="label">Button words</label><input id="label" maxlength="16">
     <label for="go">Opens this page</label><select id="go"></select>
     <button id="connect" class="gold">＋ Make &amp; link a page</button>
@@ -90,6 +93,7 @@
    <div id="move" hidden>
     <h2>Move it</h2>
     <div id="selectedName"></div>
+    <button id="pinPiece" class="green" hidden>Pin to drawing</button>
     <div class="row" id="arrows"><button aria-label="Move left">←</button><button aria-label="Move up">↑</button><button aria-label="Move down">↓</button><button aria-label="Move right">→</button><button id="reset">Reset</button></div>
     <button id="linkShortcut" class="gold">Link to a page</button>
     <select id="nearby" aria-label="Link to a page" hidden></select>
@@ -133,7 +137,9 @@
   <div id="ruleDest">
    <label id="destLabel" for="afterDrop">When tapped</label>
    <select id="afterDrop"></select>
-   <label id="newResult" hidden>New page name<input id="resultName" maxlength="55" placeholder="You found the treasure!"></label>
+   <div id="newResult" hidden><label>New page name<input id="resultName" maxlength="55" placeholder="You found the treasure!"></label>
+    <label class="secretOption"><input type="checkbox" id="resultSecret"> Leave this surprise out of the visitor menu</label>
+   </div>
   </div>
   <label id="reply" hidden>What should it say?<input id="ruleText" maxlength="120" placeholder="You did it!"></label>
   <p id="explain" role="status"></p>
@@ -143,7 +149,10 @@
 <dialog id="add" aria-labelledby="newTitle">
  <form id="newForm"><h2 id="newTitle">Make a page</h2>
  <label for="newName">Page name</label><input id="newName" placeholder="My drawings" required maxlength="55" autofocus>
+ <label class="secretOption"><input type="checkbox" id="newSecret"> Leave this page out of the visitor menu</label>
+ <p id="secretHint">Visitors can see page names in the menu.</p>
  <div id="fromHome"><label for="newLink">Link from a home button</label><select id="newLink"></select>
+  <p class="screenNote" id="newScreenNote" hidden></p>
   <div id="fromWords"><label for="linkWords">Button words</label><input id="linkWords" maxlength="16"></div>
  </div>
  <p id="replace"></p>
@@ -174,6 +183,7 @@
 <script src="src/storage.js"></script>
 <script src="src/choices.js"></script>
 <script src="src/wires.js"></script>
+<script src="src/fit.js"></script>
 <script src="src/workshop.js"></script>
 <script src="src/maker.js"></script>
 <script src="src/editor.js"></script>

@@ -229,6 +229,8 @@ function turn(id, state = {}) {
   pageTabs()
   $('#heading').value = page().title
   $('#writing').value = page().text
+  $('#pageSecret').hidden = home()
+  $('#secret').checked = !!page().unlisted
   $('#page').dataset.theme = project.theme
   $('#removePage').hidden = home()
   $('#picture').hidden = $('#drive').hidden = $('#linkTab').hidden = !hasDrawing()
@@ -241,7 +243,7 @@ function turn(id, state = {}) {
   $('output').value = project.value
   $('#drive label').textContent = motionNames[project.starter]
   $('#hint').textContent = hasDrawing()
-    ? 'Drag a ' + scenes[project.starter][2] + ' to move it. Add a sticker and try Play rules.'
+    ? 'Tap a ' + scenes[project.starter][2] + ' to give it a link. Try Move parts to change the drawing.'
     : 'Drag pieces into place. Use Play rules to let visitors move them.'
   map?.destroy()
   map = null
@@ -253,38 +255,94 @@ function turn(id, state = {}) {
       change: (report) => {
         markLinks($('#picture'), project)
         followPictures($('#pieces'), page().art, report)
+        coverHint(report)
+        syncDrawingTools(report)
       },
     })
   }
   drawArt()
   tools()
 }
+// Connected falls back to the first button if a selection disappears.
+// Keep the chosen link, but highlight it only on screens where it exists.
+function syncDrawingTools(report) {
+  const visible = tool === 'link' && report.controls.some((l) => l.key === chosen)
+  const wanted = visible ? chosen : null
+  if ((report.selected ?? null) !== wanted)
+    queueMicrotask(() => {
+      if (map?.report === report) map.select(wanted)
+    })
+  for (const b of $('#arrows').children) b.disabled = tool === 'link' && !visible
+  if (tool === 'art' && item()) {
+    const screen = report.width === starter().wide.width ? 'wide' : 'tall'
+    $('#pinPiece').textContent = item().pin?.[screen]?.group ? 'Change pin' : 'Pin to drawing'
+  }
+}
+function coverHint(frame) {
+  const hint = $('#fixCover')
+  hint.hidden = true
+  if (!frame) return
+  for (const [i, a] of page().art.entries()) {
+    const button = pictureProblem(frame, picturePosition(a, frame))
+    if (!button) continue
+    hint.textContent =
+      pieceName(a, i)
+        .replace(/^\d+ · /, '')
+        .slice(0, 28) +
+      ' covers ' +
+      button.label +
+      ' · Check fit'
+    hint.hidden = false
+    break
+  }
+}
+$('#fixCover').onclick = () => {
+  openDrawing()
+  $('#workCheck').click()
+}
 function refresh() {
   map?.update(scene(project, starter(), tool === 'link' ? chosen : null))
 }
-$('#arrange').onclick = () =>
-  moveParts(project, starter(), (changes, pins) => {
+function openDrawing(pin = false) {
+  const state = { artIndex, tool, chosen }
+  const screen = variant()
+  moveParts(project, starter(), { screen, index: artIndex, pin }, (changes, pins, sizes, lastScreen) => {
     begin()
     Object.assign(project, changes)
     page().art.forEach((a, i) => {
       if (pins[i]) a.pin = pins[i]
+      a.size = sizes[i]
     })
-    turn('home')
+    turn('home', state)
     save()
-    $('#arrange').focus({ preventScroll: true })
+    if (screen !== lastScreen)
+      $('#hint').textContent =
+        'Back on ' + screenName(screen) + '. ' + screenName(lastScreen) + ' keeps its own positions.'
+    $(pin ? '#pinPiece' : '#arrange').focus({ preventScroll: true })
   })
+}
+$('#arrange').onclick = () => openDrawing()
+$('#pinPiece').onclick = () => openDrawing(true)
+$('#secret').onchange = () => {
+  begin()
+  page().unlisted = $('#secret').checked
+  save()
+}
 function drawArt() {
   artwork($('#pieces'), project, page(), (i) => selectArt(i, true))
   if (map) followPictures($('#pieces'), page().art, map.report)
+  coverHint(map?.report)
   $('#empty').hidden = hasDrawing() || page().art.length > 0
 }
 const smallScreen = matchMedia('(max-width:850px)')
 function positionTools() {
   if (smallScreen.matches) {
     $('#paper').after($('#move'))
+    $('#selectedName').after($('#pinPiece'))
     $('#arrows').before($('#sizeControl'))
   } else {
     $('#tools').append($('#move'))
+    $('#myArt').prepend($('#pinPiece'))
     $('#layers').before($('#sizeControl'))
   }
 }
@@ -321,10 +379,24 @@ function selectArt(index, scroll = false) {
   tools()
   if (scroll) showSelection()
 }
+function screenNote(key) {
+  if (!key) return ''
+  const s = starter()
+  return !layoutLayer(s.wide, key) ? 'Tall only' : !layoutLayer(s.tall, key) ? 'Wide only' : ''
+}
+function noteScreen(node, key) {
+  const note = screenNote(key)
+  node.hidden = !note
+  node.textContent = note
+    ? note + '. On the other screen, use All picture buttons to open this link.'
+    : ''
+}
 function buttonOptions() {
   return Array.from(controls(starter()), ([key, name]) => [
     key,
-    labelFor(project, key, name) + (project.buttons[key].page ? ' ↗' : ''),
+    labelFor(project, key, name) +
+      (project.buttons[key].page ? ' ↗' : '') +
+      (screenNote(key) ? ' · ' + screenNote(key) : ''),
   ])
 }
 function route() {
@@ -335,11 +407,14 @@ function route() {
 }
 function tools() {
   const art = tool === 'art'
+  if (map) syncDrawingTools(map.report)
+  else for (const b of $('#arrows').children) b.disabled = false
   $('#artTab').setAttribute('aria-pressed', art)
   $('#linkTab').setAttribute('aria-pressed', !art)
   $('#artTools').hidden = !art
   $('#linkTools').hidden = art
   $('#move').hidden = art && !item()
+  $('#pinPiece').hidden = !(art && item() && hasDrawing())
   $('#sizeControl').hidden = !art || !item()
   const hasPages = project.pages.length > 1
   $('#linkShortcut').hidden = hasPages || !!(art && item()?.play)
@@ -356,7 +431,9 @@ function tools() {
   }
   $('#selectedName').textContent = art
     ? item()?.kind || ''
-    : labelFor(project, chosen, controls(starter()).get(chosen))
+    : [labelFor(project, chosen, controls(starter()).get(chosen)), screenNote(chosen)]
+        .filter(Boolean)
+        .join(' · ')
   $('#moveHint').textContent = art
     ? 'Drag or tap an arrow.'
     : 'Move on this screen only. Words and links work on both sizes.'
@@ -396,6 +473,7 @@ function tools() {
   } else {
     const opts = buttonOptions()
     fill($('#which'), opts, chosen)
+    noteScreen($('#linkScreenNote'), chosen)
     $('#label').value = currentButton().name
     $('#label').placeholder = labelFor(project, chosen, controls(starter()).get(chosen))
     fill(
@@ -411,7 +489,7 @@ function tools() {
 function freeSpot(size) {
   const rect = paper.getBoundingClientRect()
   const side = (paper.clientWidth * size) / 100
-  const occupied = Array.from(paper.querySelectorAll('.piece,.pr-hit'), (el) =>
+  const occupied = Array.from(paper.querySelectorAll('.piece,.pr-hit,[data-layer="hiveTitle"]'), (el) =>
     el.getBoundingClientRect()
   )
   const candidates = [
@@ -514,7 +592,12 @@ input('dial', (el) => {
 })
 input('label', (el) => {
   currentButton().name = el.value
-  $('#selectedName').textContent = labelFor(project, chosen, controls(starter()).get(chosen))
+  $('#selectedName').textContent = [
+    labelFor(project, chosen, controls(starter()).get(chosen)),
+    screenNote(chosen),
+  ]
+    .filter(Boolean)
+    .join(' · ')
   fill($('#which'), buttonOptions(), chosen)
   refresh()
 })
@@ -571,6 +654,13 @@ async function addPicture(file, point) {
 }
 function newPage(key, fromArt = false) {
   $('#newName').value = ''
+  $('#newSecret').checked = false
+  $('#newSecret').onchange = () => {
+    $('#secretHint').textContent = $('#newSecret').checked
+      ? 'Give friends a link to find it. Anyone with the site can visit.'
+      : 'Visitors can see page names in the menu.'
+  }
+  $('#newSecret').onchange()
   $('#fromHome').hidden = fromArt || project.pages[0].plain
   fill($('#newLink'), [['', 'Page list only'], ...buttonOptions()], key)
   if (fromArt)
@@ -583,6 +673,7 @@ function newPage(key, fromArt = false) {
 }
 function replacement() {
   const id = $('#newLink').value
+  noteScreen($('#newScreenNote'), id)
   const target = project.pages.find((q) => q.id === project.buttons[id]?.page)
   $('#fromWords').hidden = !id
   $('#linkWords').value = id ? labelFor(project, id, controls(starter()).get(id)) : ''
@@ -603,15 +694,20 @@ $('#newForm').onsubmit = (e) => {
   const key = $('#newLink').value
   begin()
   if ($('#newForm').dataset.fromArt === 'true') item().page = id
-  project.pages.push({ id, title: name, text: '', art: [] })
+  project.pages.push({ id, title: name, text: '', art: [], unlisted: $('#newSecret').checked })
   if (key) {
     project.buttons[key].name = $('#linkWords').value.trim() || controls(starter()).get(key)
     project.buttons[key].page = id
   }
   $('#add').close()
+  writeNewPage(id)
+}
+function writeNewPage(id) {
   turn(id)
   save()
-  $('#writing').focus()
+  $('#writing').focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+  $('#writing').scrollIntoView({ block: 'nearest' })
 }
 // Keep offsets in the track or group coordinate system so motion still works.
 const paper = $('#paper')
@@ -626,8 +722,9 @@ function moveArt(x, y, resizing = false) {
   const point = piecePoint(paper, item().size, x, y, page().grid)
   const pin = map && item().pin?.[variant()]
   if (!pin) Object.assign(item(), point)
-  else if (!resizing) item().pin[variant()] = pinAt(map.report, pin.group, point.x, point.y)
+  else if (!resizing) item().pin[variant()] = shiftPin(map.report, pin, point)
   place($('#pieces').children[artIndex], picturePosition(item(), map?.report))
+  if (!drag) coverHint(map?.report)
 }
 function origin() {
   if (tool === 'art') {
@@ -712,7 +809,13 @@ paper.onkeydown = (e) => {
 paper.onpointerdown = (e) => {
   if (e.button || drag) return
   const target = e.target.closest('.pr-hit,.piece')
-  if (!target) return
+  if (!target) {
+    const key = e.target.closest('[data-layer]')?.dataset.layer
+    if (!key || !hasDrawing() || !/^(cog[012]|tower[01]|post[01])$/.test(key)) return
+    const id = key.startsWith('cog') ? 'wheel' + key.at(-1) : 'tower' + key.at(-1)
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, handle: id }
+    return
+  }
   drag = {
     id: e.pointerId,
     x: e.clientX,
@@ -722,6 +825,48 @@ paper.onpointerdown = (e) => {
     resize: e.target.closest('.resizeGrip') ? page().art[+target.dataset.index].size : null,
   }
 }
+// Wheels and towers look draggable in the regular editor too. Use the same
+// motion bounds as Move parts and save the entire gesture in one undo step.
+function handleDrag(key) {
+  const v = variant()
+  const drawing = scene(project, starter(), null, true)
+  const frame = drawing[v]
+  const source = layoutLayer(frame, key)
+  const resolved = layoutLayer(Playroom.resolveConnected(frame, project.value), key)
+  const constrain = partConstraint(
+    frame,
+    starter()[v],
+    source,
+    resolved,
+    project.value,
+    pictureObstacles(frame, page().art)
+  )
+  const start = project.layout?.[v]?.[key] || [0, 0]
+  const slot = frame.layers.indexOf(source)
+  let shift
+  function move(delta, slide = constrain) {
+    shift = slide(...delta)
+    frame.layers[slot] = Playroom.moveLayer(source, resolved, ...shift)
+    if (project.starter === 'lift') rigLift(frame, starter()[v])
+    project.layout ??= { wide: {}, tall: {} }
+    project.layout[v][key] = start.map((n, i) => n + shift[i])
+    refresh()
+  }
+  return {
+    move(dx, dy) {
+      const snap = (x) => (page().grid ? Math.round(x / 10) * 10 : x)
+      move([snap((dx * frame.width) / paper.clientWidth), snap((dy * frame.height) / paper.clientHeight)])
+    },
+    finish() {
+      for (let pass = 0; pass < 3; pass++) {
+        const correction = constrain.check()
+        if (!correction) return true
+        if (pass < 2) move(shift, correction)
+      }
+      return false
+    },
+  }
+}
 paper.onpointermove = (e) => {
   if (!drag || e.pointerId !== drag.id || !e.buttons) return
   const dx = e.clientX - drag.x,
@@ -729,11 +874,15 @@ paper.onpointermove = (e) => {
   if (!drag.before) {
     if (Math.hypot(dx, dy) < 5) return
     paper.setPointerCapture(e.pointerId)
-    if (drag.key) pick(drag.key)
-    else selectArt(drag.index)
     drag.before = snapshot()
-    drag.origin = origin()
+    if (drag.handle) drag.motion = handleDrag(drag.handle)
+    else {
+      if (drag.key) pick(drag.key)
+      else selectArt(drag.index)
+      drag.origin = origin()
+    }
   }
+  if (drag.motion) return drag.motion.move(dx, dy)
   const o = drag.origin
   if (drag.resize) {
     item().size = clamp(
@@ -750,15 +899,17 @@ paper.onpointermove = (e) => {
 }
 function finishDrag(e) {
   if (!drag || e.pointerId !== drag.id) return
-  const { before } = drag
+  const { before, motion } = drag
   drag = null
   if (!before) return
-  if (e.type === 'pointercancel') {
+  if (e.type === 'pointercancel' || (motion && !motion.finish())) {
     project = before.project
     turn(before.pageId, before)
+    if (motion) $('#hint').textContent = 'Try a smaller move so the buttons have room.'
   } else {
     remember(before)
     save()
+    coverHint(map?.report)
   }
 }
 window.addEventListener('pointerup', finishDrag)

@@ -48,7 +48,7 @@ const delta = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1])
 async function check(p) {
   await p.click('#workCheck')
   const result = await p.innerText('#workResult')
-  assert.match(result, /Your buttons fit on both screens/)
+  assert.match(result, /Button centers are clear on both screens/)
 }
 async function download(p, id) {
   const [file] = await Promise.all([p.waitForEvent('download'), p.click(id)])

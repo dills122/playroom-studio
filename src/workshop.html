@@ -23,6 +23,7 @@
         </div>
         <button id="zoom" aria-pressed="false" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M16 16l6 6M6 10h8"/><path class="plus" d="M10 6v8"/></svg><span>Zoom in</span></button>
       </div>
+      <div id="pinHint" role="status" hidden></div>
       <div id="workView"><div id="workSheet">
         <div id="workBoard" tabindex="0" role="group" aria-label="Move the selected part with arrow keys"></div>
         <div id="workOverlay" aria-hidden="true"></div>
@@ -47,12 +48,17 @@
         <select id="wirePicture" aria-label="Choose a picture"></select>
         <label for="wireParent">Moves with</label>
         <select id="wireParent"></select>
+        <div id="pinScope">
+          <span id="pinWhere"></span>
+          <button id="pinOther" hidden></button>
+        </div>
       </div>
       <div class="workActions">
         <button id="workReset" title="Put everything back where it started">Reset</button>
         <button id="workCheck" class="gold" title="Check that buttons have enough room">Check fit</button>
       </div>
       <p id="workResult" role="status"></p>
+      <button id="findSpot" hidden>Find a clear spot</button>
     </div>
   </div>
 </dialog>

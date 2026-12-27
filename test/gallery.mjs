@@ -216,7 +216,14 @@ async function play(width) {
       assert.ok(await f.locator('body').evaluate((el) => el.scrollWidth <= innerWidth + 1))
     }
     await choose(f.locator('nav summary'))
-    assert.equal(await f.locator('nav button').count(), project.pages.length)
+    assert.equal(
+      await f.locator('nav button').count(),
+      project.pages.filter((page) => !page.unlisted).length
+    )
+    if (key === 'hive') {
+      for (const name of ['Inside!', 'Second lock'])
+        assert.equal(await f.locator('nav').getByText(name, { exact: true }).count(), 0)
+    }
     await choose(p.locator('#leave'))
     console.log(width, key, '→', steps.map((s) => s.split(' ')[1]).join(' → '))
   }

@@ -710,6 +710,12 @@ function rigLift(f, original) {
     const hook = layoutLayer(f, 'hook' + l.key.slice(4))
     hook.fx = -(l.dx || 0)
     hook.fy = -l.y - (l.dy || 0)
+    // The mounting dot is painted inside the car. Keep its center on the
+    // cable end of the hanger even when the car is moved independently.
+    l.svg = l.svg.replace(
+      /^<circle cx="[^"]+" cy="[^"]+"/,
+      '<circle cx="' + (l.width / 2 + hook.fx) + '" cy="' + (l.height / 2 + hook.fy) + '"'
+    )
   }
 }
 const makeParts = {
@@ -771,6 +777,14 @@ function drawingParts(project, drawing, editing, starter) {
 const $ = (selector) => document.querySelector(selector)
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 const themes = ['Lagoon', 'Peach', 'Lilac', 'Meadow', 'Lemon']
+const motionNames = {
+  orbit: 'Tilt',
+  garden: 'Grow',
+  lift: 'Bend cable',
+  gears: 'Spin',
+  hive: 'Spread out',
+  tree: 'Stretch',
+}
 const stamps = {
   Star: '<path fill="#ffce37" d="M48 6Q50 0 54 8L66 34 94 37Q100 38 93 45L72 63 78 90Q79 97 72 93L50 78 24 92Q17 96 20 88L27 61 6 42Q1 36 9 35L37 32Z"/><path d="M39 48v4m21-4v4M43 60q7 9 14-1"/>',
   Heart:
@@ -822,7 +836,7 @@ function controls(starter) {
 function labelFor(p, key, original) {
   const b = p.buttons[key]
   const target = p.pages.find((page) => page.id === b.page)
-  const words = target ? Array.from(pageName(p, target)) : []
+  const words = target && !target.unlisted ? Array.from(pageName(p, target)) : []
   return (
     b.name.trim() || (words.length > 16 ? words.slice(0, 15).join('') + '…' : words.join('')) || original
   )
@@ -849,7 +863,7 @@ function scene(p, starter, key, editing = false) {
   return drawingParts(p, s, editing, starter)
 }
 function linkName(label, p, dest) {
-  if (!dest) return label
+  if (!dest || dest.unlisted) return label
   const name = pageName(p, dest)
   return label === name ? name : label + ' → ' + name
 }
@@ -890,13 +904,15 @@ function picturePosition(item, report) {
   const pin = report && item.pin?.[report.width === 520 ? 'tall' : 'wide']
   if (!pin) return item
   const point = pin.path && pathSampler(layoutLayer(report, pin.path))?.(pin.t)
-  const p =
-    point ||
-    (pin.group ? layoutLayer(report, pin.group).matrix.transformPoint({ x: pin.x, y: pin.y }) : pin)
+  const p = point
+    ? { x: point.x + (pin.ox || 0), y: point.y + (pin.oy || 0) }
+    : pin.group
+    ? layoutLayer(report, pin.group).matrix.transformPoint({ x: pin.x, y: pin.y })
+    : pin
   // A line can approach the paper edge more closely than a loose picture.
   // Fit the picture to the available room instead of sliding it off the line.
   const room = 2 * Math.min(p.x, p.y, report.width - p.x, report.height - p.y)
-  const size = pin.group ? Math.min(item.size, Math.max(4, (100 * room) / report.width)) : item.size
+  const size = pin.group ? Math.min(item.size, Math.max(10, (100 * room) / report.width)) : item.size
   const half = Math.min(29, size / 2)
   const margin = (half * report.width) / report.height
   return {
@@ -944,11 +960,13 @@ function artwork(root, p, page, choose, navigate) {
       if (choose || dest || item.play || target)
         node.setAttribute(
           'aria-label',
-          (item.play ? 'Move ' : '') + pieceName(item, i) + (dest ? ' → ' + pageName(p, dest) : '')
+          (item.play ? 'Move ' : '') +
+            pieceName(item, i) +
+            (dest && !dest.unlisted ? ' → ' + pageName(p, dest) : '')
         )
       if (dest) {
         node.dataset.linked = ''
-        node.title = 'Open ' + pageName(p, dest)
+        node.title = dest.unlisted ? 'Open a surprise' : 'Open ' + pageName(p, dest)
       }
       if (item.kind === 'Picture') {
         const img = document.createElement('img')
@@ -999,13 +1017,15 @@ function visit(p, starter, startAt) {
     // Keep the starting piece and its target together on short screens.
     if (interactiveHome) $('#site').append(nav)
     else heading.before(nav)
-    const pages = p.pages.map((target) => {
-      const b = button(pageName(p, target), () => openPage(target))
-      if (target === page) b.setAttribute('aria-current', 'page')
-      return b
-    })
+    const pages = p.pages
+      .filter((target) => target.id === 'home' || !target.unlisted)
+      .map((target) => {
+        const b = button(pageName(p, target), () => openPage(target))
+        if (target === page) b.setAttribute('aria-current', 'page')
+        return b
+      })
     // A long list can give away a story's endings before the reader starts.
-    if (pages.length > 6) {
+    if (p.pages.length > 6 && pages.length > 1) {
       const more = document.createElement('details')
       more.innerHTML = '<summary class="key">All pages</summary><div class="row"></div>'
       nav.replaceChildren(pages.shift(), more)
@@ -1056,7 +1076,7 @@ function visit(p, starter, startAt) {
         })
       )
       const dial = $('input')
-      $('label').textContent = starter.parameter
+      $('label').textContent = motionNames[p.starter]
       dial.value = p.value
       dial.oninput = () => {
         p.value = dial.valueAsNumber
@@ -1599,6 +1619,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <input id="heading" maxlength="55" placeholder="Give this page a name">
    <label class="sr" for="writing">Your words</label>
    <textarea id="writing" maxlength="4000" rows="2" placeholder="Write something here…"></textarea>
+   <label class="secretOption" id="pageSecret" hidden><input type="checkbox" id="secret"> Leave this page out of the visitor menu</label>
    <div class="boardTools">
     <label><input type="checkbox" id="grid"> Snap to grid</label>
     <label id="sceneSwitch"><input type="checkbox" id="showDrawing"> Starter drawing</label>
@@ -1612,6 +1633,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <div id="drive" class="drive">
     <label for="dial"></label><input id="dial" type="range" min="0" max="100"><output for="dial"></output>
    </div>
+   <button id="fixCover" class="gold" hidden></button>
    <p id="hint"></p><button id="removePage" hidden>Remove page</button>
   </section>
 
@@ -1634,6 +1656,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    </div>
    <div id="linkTools" hidden>
     <label for="which">Pick a button</label><select id="which"></select>
+    <p class="screenNote" id="linkScreenNote" hidden></p>
     <label for="label">Button words</label><input id="label" maxlength="16">
     <label for="go">Opens this page</label><select id="go"></select>
     <button id="connect" class="gold">＋ Make &amp; link a page</button>
@@ -1642,6 +1665,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <div id="move" hidden>
     <h2>Move it</h2>
     <div id="selectedName"></div>
+    <button id="pinPiece" class="green" hidden>Pin to drawing</button>
     <div class="row" id="arrows"><button aria-label="Move left">←</button><button aria-label="Move up">↑</button><button aria-label="Move down">↓</button><button aria-label="Move right">→</button><button id="reset">Reset</button></div>
     <button id="linkShortcut" class="gold">Link to a page</button>
     <select id="nearby" aria-label="Link to a page" hidden></select>
@@ -1676,6 +1700,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         </div>
         <button id="zoom" aria-pressed="false" title="Zoom in"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M16 16l6 6M6 10h8"/><path class="plus" d="M10 6v8"/></svg><span>Zoom in</span></button>
       </div>
+      <div id="pinHint" role="status" hidden></div>
       <div id="workView"><div id="workSheet">
         <div id="workBoard" tabindex="0" role="group" aria-label="Move the selected part with arrow keys"></div>
         <div id="workOverlay" aria-hidden="true"></div>
@@ -1700,12 +1725,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <select id="wirePicture" aria-label="Choose a picture"></select>
         <label for="wireParent">Moves with</label>
         <select id="wireParent"></select>
+        <div id="pinScope">
+          <span id="pinWhere"></span>
+          <button id="pinOther" hidden></button>
+        </div>
       </div>
       <div class="workActions">
         <button id="workReset" title="Put everything back where it started">Reset</button>
         <button id="workCheck" class="gold" title="Check that buttons have enough room">Check fit</button>
       </div>
       <p id="workResult" role="status"></p>
+      <button id="findSpot" hidden>Find a clear spot</button>
     </div>
   </div>
 </dialog>
@@ -1743,7 +1773,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="ruleDest">
    <label id="destLabel" for="afterDrop">When tapped</label>
    <select id="afterDrop"></select>
-   <label id="newResult" hidden>New page name<input id="resultName" maxlength="55" placeholder="You found the treasure!"></label>
+   <div id="newResult" hidden><label>New page name<input id="resultName" maxlength="55" placeholder="You found the treasure!"></label>
+    <label class="secretOption"><input type="checkbox" id="resultSecret"> Leave this surprise out of the visitor menu</label>
+   </div>
   </div>
   <label id="reply" hidden>What should it say?<input id="ruleText" maxlength="120" placeholder="You did it!"></label>
   <p id="explain" role="status"></p>
@@ -1753,7 +1785,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <dialog id="add" aria-labelledby="newTitle">
  <form id="newForm"><h2 id="newTitle">Make a page</h2>
  <label for="newName">Page name</label><input id="newName" placeholder="My drawings" required maxlength="55" autofocus>
+ <label class="secretOption"><input type="checkbox" id="newSecret"> Leave this page out of the visitor menu</label>
+ <p id="secretHint">Visitors can see page names in the menu.</p>
  <div id="fromHome"><label for="newLink">Link from a home button</label><select id="newLink"></select>
+  <p class="screenNote" id="newScreenNote" hidden></p>
   <div id="fromWords"><label for="linkWords">Button words</label><input id="linkWords" maxlength="16"></div>
  </div>
  <p id="replace"></p>
@@ -1784,6 +1819,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="src/storage.js"></script>
 <script src="src/choices.js"></script>
 <script src="src/wires.js"></script>
+<script src="src/fit.js"></script>
 <script src="src/workshop.js"></script>
 <script src="src/maker.js"></script>
 <script src="src/editor.js"></script>

@@ -112,7 +112,11 @@ function choiceIcon(select, option) {
       // Connected draws a 24-unit symbol beside the button words. Show the
       // symbol at full size next to our own label, even for very wide buttons.
       const badge = drawing.querySelector('.pr-face + g')
-      if (badge && drawing.querySelector('.pr-caption')) {
+      if (
+        badge &&
+        (drawing.querySelector('.pr-caption') ||
+          (project.starter === 'gears' && badge.getAttribute('stroke-width') === '1.75'))
+      ) {
         badge.removeAttribute('transform')
         drawing.replaceChildren(badge)
         drawing.setAttribute('viewBox', '-2 -2 28 28')

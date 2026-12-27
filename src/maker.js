@@ -96,12 +96,17 @@ function showRuleOptions() {
   $('#targets').hidden = !match
   $('#ruleDest').hidden = !route
   const creating = route && $('#afterDrop').value === '+'
+  const showName = creating && $('#newResult').hidden && $('#rules').open
   $('#newResult').hidden = !creating
   $('#resultName').required = creating
   $('#applyPlay').textContent = creating ? 'Make & link page' : 'Done'
   $('#destLabel').textContent = match ? 'After a match' : 'When tapped'
   $('#reply').hidden = mode === 'fixed' || choice || (route && $('#afterDrop').value !== '')
   $('#applyPlay').disabled = match && !$('#target').value
+  if (showName) {
+    $('#resultName').focus({ preventScroll: true })
+    $('#newResult').scrollIntoView({ block: 'nearest' })
+  }
   for (const b of $('#targetPics').children)
     b.setAttribute('aria-pressed', b.value === $('#target').value)
   $('#explain').textContent = {
@@ -126,6 +131,7 @@ function loadRule() {
     .filter((q) => q !== page())
     .map((q) => [q.id, 'Open ' + pageName(project, q)])
   $('#resultName').value = ''
+  $('#resultSecret').checked = false
   fill($('#afterDrop'), [['', 'Stay on this page'], ['+', '＋ Make a new page'], ...pages], a.page || '')
   const options = []
   const tray = $('#targetPics')
@@ -201,15 +207,19 @@ function saveRule(event) {
   a.page = $('#ruleDest').hidden ? '' : $('#afterDrop').value
   if (creating) {
     a.page = uid()
-    project.pages.push({ id: a.page, title: name, text: '', art: [] })
+    project.pages.push({
+      id: a.page,
+      title: name,
+      text: '',
+      art: [],
+      unlisted: $('#resultSecret').checked,
+    })
   }
   if (!$('#reply').hidden) a.message = $('#ruleText').value.trim()
   fixTargets(page())
   $('#rules').close()
   if (creating) {
-    turn(a.page)
-    save()
-    $('#writing').focus()
+    writeNewPage(a.page)
     return
   }
   drawArt()

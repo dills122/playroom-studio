@@ -217,6 +217,12 @@ function rigLift(f, original) {
     const hook = layoutLayer(f, 'hook' + l.key.slice(4))
     hook.fx = -(l.dx || 0)
     hook.fy = -l.y - (l.dy || 0)
+    // The mounting dot is painted inside the car. Keep its center on the
+    // cable end of the hanger even when the car is moved independently.
+    l.svg = l.svg.replace(
+      /^<circle cx="[^"]+" cy="[^"]+"/,
+      '<circle cx="' + (l.width / 2 + hook.fx) + '" cy="' + (l.height / 2 + hook.fy) + '"'
+    )
   }
 }
 const makeParts = {

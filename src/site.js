@@ -2,6 +2,14 @@
 const $ = (selector) => document.querySelector(selector)
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
 const themes = ['Lagoon', 'Peach', 'Lilac', 'Meadow', 'Lemon']
+const motionNames = {
+  orbit: 'Tilt',
+  garden: 'Grow',
+  lift: 'Bend cable',
+  gears: 'Spin',
+  hive: 'Spread out',
+  tree: 'Stretch',
+}
 const stamps = {
   Star: '<path fill="#ffce37" d="M48 6Q50 0 54 8L66 34 94 37Q100 38 93 45L72 63 78 90Q79 97 72 93L50 78 24 92Q17 96 20 88L27 61 6 42Q1 36 9 35L37 32Z"/><path d="M39 48v4m21-4v4M43 60q7 9 14-1"/>',
   Heart:
@@ -53,7 +61,7 @@ function controls(starter) {
 function labelFor(p, key, original) {
   const b = p.buttons[key]
   const target = p.pages.find((page) => page.id === b.page)
-  const words = target ? Array.from(pageName(p, target)) : []
+  const words = target && !target.unlisted ? Array.from(pageName(p, target)) : []
   return (
     b.name.trim() || (words.length > 16 ? words.slice(0, 15).join('') + '…' : words.join('')) || original
   )
@@ -80,7 +88,7 @@ function scene(p, starter, key, editing = false) {
   return drawingParts(p, s, editing, starter)
 }
 function linkName(label, p, dest) {
-  if (!dest) return label
+  if (!dest || dest.unlisted) return label
   const name = pageName(p, dest)
   return label === name ? name : label + ' → ' + name
 }
@@ -121,13 +129,15 @@ function picturePosition(item, report) {
   const pin = report && item.pin?.[report.width === 520 ? 'tall' : 'wide']
   if (!pin) return item
   const point = pin.path && pathSampler(layoutLayer(report, pin.path))?.(pin.t)
-  const p =
-    point ||
-    (pin.group ? layoutLayer(report, pin.group).matrix.transformPoint({ x: pin.x, y: pin.y }) : pin)
+  const p = point
+    ? { x: point.x + (pin.ox || 0), y: point.y + (pin.oy || 0) }
+    : pin.group
+    ? layoutLayer(report, pin.group).matrix.transformPoint({ x: pin.x, y: pin.y })
+    : pin
   // A line can approach the paper edge more closely than a loose picture.
   // Fit the picture to the available room instead of sliding it off the line.
   const room = 2 * Math.min(p.x, p.y, report.width - p.x, report.height - p.y)
-  const size = pin.group ? Math.min(item.size, Math.max(4, (100 * room) / report.width)) : item.size
+  const size = pin.group ? Math.min(item.size, Math.max(10, (100 * room) / report.width)) : item.size
   const half = Math.min(29, size / 2)
   const margin = (half * report.width) / report.height
   return {
@@ -175,11 +185,13 @@ function artwork(root, p, page, choose, navigate) {
       if (choose || dest || item.play || target)
         node.setAttribute(
           'aria-label',
-          (item.play ? 'Move ' : '') + pieceName(item, i) + (dest ? ' → ' + pageName(p, dest) : '')
+          (item.play ? 'Move ' : '') +
+            pieceName(item, i) +
+            (dest && !dest.unlisted ? ' → ' + pageName(p, dest) : '')
         )
       if (dest) {
         node.dataset.linked = ''
-        node.title = 'Open ' + pageName(p, dest)
+        node.title = dest.unlisted ? 'Open a surprise' : 'Open ' + pageName(p, dest)
       }
       if (item.kind === 'Picture') {
         const img = document.createElement('img')
@@ -230,13 +242,15 @@ function visit(p, starter, startAt) {
     // Keep the starting piece and its target together on short screens.
     if (interactiveHome) $('#site').append(nav)
     else heading.before(nav)
-    const pages = p.pages.map((target) => {
-      const b = button(pageName(p, target), () => openPage(target))
-      if (target === page) b.setAttribute('aria-current', 'page')
-      return b
-    })
+    const pages = p.pages
+      .filter((target) => target.id === 'home' || !target.unlisted)
+      .map((target) => {
+        const b = button(pageName(p, target), () => openPage(target))
+        if (target === page) b.setAttribute('aria-current', 'page')
+        return b
+      })
     // A long list can give away a story's endings before the reader starts.
-    if (pages.length > 6) {
+    if (p.pages.length > 6 && pages.length > 1) {
       const more = document.createElement('details')
       more.innerHTML = '<summary class="key">All pages</summary><div class="row"></div>'
       nav.replaceChildren(pages.shift(), more)
@@ -287,7 +301,7 @@ function visit(p, starter, startAt) {
         })
       )
       const dial = $('input')
-      $('label').textContent = starter.parameter
+      $('label').textContent = motionNames[p.starter]
       dial.value = p.value
       dial.oninput = () => {
         p.value = dial.valueAsNumber

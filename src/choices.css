@@ -102,7 +102,7 @@ button.choose[aria-busy='true']::after {
 }
 .choiceIcon .pr-face {
   stroke: currentColor;
-  fill: var(--pop);
+  fill: var(--pop, var(--white));
 }
 #choicesDialog {
   background: var(--paper);

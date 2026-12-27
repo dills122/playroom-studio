@@ -31,11 +31,11 @@ Use **Zoom in** to work on a small detail. With a keyboard, focus the drawing an
 
 1. Open [Moon Mail](index.html#wireframe/orbit) or choose **Move parts → Move together** on any illustrated Home page.
 2. Drag the dotted orbit or its yellow handle. The planets and the mail carrier travel with it. Pull an orange diamond to stretch the ring, or choose **Orbit width** and tap **Wider**. Try **Tilt**, then switch to **Move pieces** to change a single planet.
-3. Add a sticker, picture or words in the main editor. In **Move together**, drag its corner badge onto a line. Try following the cable in [Sky Lift](index.html#wireframe/lift) as you move **Bend cable**. Pictures pinned near an edge can shrink to stay on the line.
-4. To attach something where it sits, choose **My picture** and pick what it **Moves with**. The green check means the picture is attached. Choose **Stay here** to let the drawing move without it. When you copy a picture, the new copy starts unattached.
-5. Try **Wide** and **Tall**. Each keeps its own attachments. Finish with **Done**, then **Preview**. Visitors can still pick up and play with game pieces. **Reset pieces** returns them to their saved spots.
+3. Add a sticker, picture or words in the main editor. Choose **Pin to drawing**. Tap the **+** on the picture and tap a green part or a dotted line. You can also drag the **+** to the drawing. Drag the picture itself in the main editor to reposition it while keeping its pin.
+4. You can also use **My picture** and **Moves with**. In [Sky Lift](index.html#wireframe/lift) choose **Ride the cable** to follow the bend, or **Cable and cars** to follow the whole lift. A green check means the picture is attached. A purple dotted line helps trace a faraway attachment. **Stay here** releases the picture. A duplicate starts unattached.
+5. **Move parts** opens on the layout you were editing. Choose **Also pin on Tall** or **Also pin on Wide** to attach the picture on the other layout and switch to it. If a different pin exists, Studio offers to replace it. You can undo the copy. Finish with **Done**, then **Preview**. Visitors can still pick up and play with game pieces. **Reset pieces** returns them to their saved spots.
 
-**Wide** and **Tall** keep separate arrangements. Petal shapes carry over to both. **Check fit** checks picture buttons against one another, the frame and linked or playable pieces at every slider setting in both sizes. Decorative artwork and labels can still overlap, so try **Preview** too. The menu of picture buttons includes the extra wide gear button and the four extra tall hive cells.
+**Wide** and **Tall** keep separate arrangements. Petal shapes carry over to both. **Check fit** checks picture buttons against one another, the frame and linked or playable pieces at all 101 slider settings on both screens. It also flags stickers covering a button center and pictures that shrink too much at an edge. **Find a clear spot** looks for room on the named screen. If it offers to shrink a picture, the size changes on both screens. Decorative edges and labels can still overlap, so try **Preview** too. **All picture buttons** includes the extra Wide gear and the four extra Tall hive cells.
 
 **Escape** cancels a drag. **Reset** takes you back to the layout you opened. **Cancel** discards this round of changes. **Done** saves it to the editor as one undoable change. Apply it before refreshing or leaving the page. A saved project keeps these adjustments and its downloaded website plays them offline.
 
@@ -79,7 +79,9 @@ Choose **★ Play & remix** in Studio, open the [local gallery](http://127.0.0.1
 1. Pick **Planet Play**. Type over the title and greeting. Try **Tilt**. See how the planets move together.
 2. In **Paint box**, choose a color. Tap a sticker and drag it. Try **Undo** and **Redo**. Pick a sticker or picture in the list to resize or remove it.
 3. Pick **Draw** on the picture, then **Make & link a page**. Name it **Drawings**. Write a line, add a picture and describe it. You can also make a page with **＋ Page** first and choose it later under **Buttons**.
-4. Choose **Home**, then **Preview**. Follow the planet, return home and try **Phone view**. The page list reaches every page, including pages without a matching button. **All picture buttons** offers a larger alternative to the drawing.
+4. Choose **Home**, then **Preview**. Follow the planet, return home and try **Phone view**. The visitor menu includes every listed page. **All picture buttons** offers a larger alternative to the drawing.
+
+For a surprise, choose **Leave this page out of the visitor menu** and give visitors a link or play rule that leads there. Test the route from Home in Preview. You can always reach the page from the editor. This hides the shortcut and the destination name in automatic link labels. Anyone with a copy of the site can still read its contents.
 5. Choose **Back to editor**. Wait for **Saved here**, refresh the browser and open your site from **My sites**. Choose **Save** to get a copy you can keep.
 
 Want to explore an example?
@@ -129,6 +131,8 @@ npm test
 [The picture menu tests](test/choices.mjs) use the same controls a maker sees. They check Bloom Box flower and petal choices from 320 to 1280 pixels, keyboard focus, Undo, duplicate pictures, page links, play rules and Moon Mail’s attachment and resize controls. Run `node test/choices.mjs` after building or open the [control preview](test/choices.preview.html) to inspect the button states.
 
 [First-use walkthroughs](research/first-use.html) follow six independent AI testers through the picture controls. Compare two ways to attach a sticker to Sky Lift and see where Wide and Tall gave different results.
+
+[Six follow-up walkthroughs](research/retest.html) show the fixes, what the next testers found and the gestures that needed another try. Run `node test/first-use.mjs` to check screen selection, tap-to-pin, copying, motion, collision recovery, surprise pages and short screens.
 
 To update a gallery project, open its `.playroom` file in Studio, edit it and use **Save project**. Replace the corresponding file in `gallery/`. Update its cover page ID, picture index, description and remix tip in [src/collection.json](src/collection.json) as needed. Rebuild to pack the projects into `gallery/collection.js` for offline loading. The starter shelf only loads this script when you open a remix. The [gallery checks](test/gallery.mjs) exercise all six routes, phone-sized touch input, remix isolation, saving, reopening and an offline export.
 

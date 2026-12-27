@@ -898,3 +898,68 @@ iframe.narrow {
     font-size: 0.94rem;
   }
 }
+
+/* Keep the choice and the way out in view, even on a short phone. */
+#rules,
+#add {
+  max-height: 92dvh;
+  scroll-padding-block: 12px 84px;
+  overscroll-behavior: contain;
+}
+#ruleForm > .row,
+#newForm > .row {
+  position: sticky;
+  bottom: -1px;
+  z-index: 1;
+  background: var(--paper);
+  padding: 10px 0 6px;
+  border-top: 2px dashed var(--line);
+}
+#pinPiece {
+  margin: 8px 0 11px;
+}
+#move #pinPiece {
+  margin: 5px 3px 9px 6px;
+}
+#myArt #pinPiece {
+  width: 100%;
+}
+#page .secretOption,
+dialog .secretOption {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  margin: 8px 0;
+  font: 700 16px/1.25 var(--body);
+  text-align: left;
+  cursor: pointer;
+}
+.secretOption input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+  min-height: 22px;
+  flex: none;
+  margin: 0;
+  accent-color: var(--accent, var(--focus));
+}
+#secretHint,
+.screenNote {
+  font-size: 15px;
+  line-height: 1.28;
+}
+.screenNote {
+  margin: 8px 0;
+  padding: 8px;
+  background: var(--gold);
+  border-radius: 9px;
+}
+#picture :is([data-layer^='cog'], [data-layer^='tower'], [data-layer^='post']) svg {
+  pointer-events: visiblePainted;
+  cursor: grab;
+  touch-action: none;
+}
+#picture [data-layer^='cog'] svg {
+  pointer-events: auto;
+  border-radius: 50%;
+}

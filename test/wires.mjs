@@ -44,7 +44,7 @@ async function drag(p, selector, dx, dy, cancel = false) {
 }
 async function check(p) {
   await p.click('#workCheck')
-  assert.match(await p.innerText('#workResult'), /Your buttons fit on both screens/)
+  assert.match(await p.innerText('#workResult'), /Button centers are clear on both screens/)
 }
 async function download(p, id) {
   const [file] = await Promise.all([p.waitForEvent('download'), p.click(id)])
@@ -166,6 +166,7 @@ async function others() {
     close(loose, await center(p, picture), key + ' loose piece shifted')
     await check(p)
     await p.click('#workUndo')
+    await choose(p, '#wirePicture', '0')
     await choose(p, '#wireParent', group)
     await drag(p, grip(group), 11, 7)
     assert.ok(dist(loose, await center(p, picture)) > 3, key + ' attached piece stayed put')
@@ -178,9 +179,9 @@ async function others() {
   await p.close()
 }
 async function snap() {
-  for (const [key, route, group] of [
-    ['orbit', 'orbit', 'ring'],
-    ['lift', 'cable', 'liftRig'],
+  for (const [key, route] of [
+    ['orbit', 'orbit'],
+    ['lift', 'cable'],
   ]) {
     const p = await open()
     await p.goto(entry)
@@ -198,7 +199,7 @@ async function snap() {
     const origin = await center(p, badge),
       dest = await pos()
     await drag(p, badge, dest[0] - origin[0], dest[1] - origin[1])
-    assert.equal(await p.inputValue('#wireParent'), group)
+    assert.equal(await p.inputValue('#wireParent'), 'ride:' + route)
     close(await center(p, picture), dest, 'Snap on ' + route)
     await p.locator('#workDial').press('Home')
     close(await center(p, picture), await pos(), 'Slider detached a sticker from ' + route)
