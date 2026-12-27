@@ -233,7 +233,11 @@ function setupMaker() {
   $('#blank').onclick = () => start('orbit', true)
   $('#playRule').onclick = $('#changePlay').onclick = openRules
   $('#actor').onchange = loadRule
-  $('#ruleForm').onchange = showRuleOptions
+  // A text field can fire change between pointerdown and click. Replacing
+  // the submit button's text during that gesture drops the click in WebKit.
+  $('#ruleForm').onchange = (event) => {
+    if (event.target.matches('[name="mode"], #target, #afterDrop')) showRuleOptions()
+  }
   $('#ruleForm').onsubmit = saveRule
   $('#catDemo').innerHTML = sticker('Heart') + ' → ' + sticker('Cat')
   $('#tryGame').onclick = () => {
