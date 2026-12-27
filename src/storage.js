@@ -1,0 +1,117 @@
+// Store only author choices. Shapes and runtime always come from this build.
+let connection
+function database() {
+  return (connection ??= new Promise((resolve, reject) => {
+    const request = indexedDB.open('playroom-studio', 1)
+    request.onupgradeneeded = () => request.result.createObjectStore('sites', { keyPath: 'id' })
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error)
+    request.onblocked = () => reject(Error('Storage is busy'))
+  }))
+}
+async function storeSite(record) {
+  const db = await database()
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('sites', record ? 'readwrite' : 'readonly')
+    const store = tx.objectStore('sites')
+    const req = record ? store.put(record) : store.getAll()
+    tx.oncomplete = () => resolve(req.result)
+    tx.onabort = () => reject(tx.error)
+  })
+}
+function validate(p) {
+  const check = (ok) => {
+    if (!ok) throw Error('Unreadable project')
+  }
+  const string = (v, max) => typeof v === 'string' && v.length <= max
+  const within = (v, min, max) => Number.isFinite(v) && v >= min && v <= max
+  check(
+    p?.format === 'playroom-studio-1' &&
+      typeof p.starter === 'string' &&
+      Object.hasOwn(PlayroomStarters, p.starter)
+  )
+  check(
+    themes.includes(p.theme) &&
+      within(p.value, 0, 100) &&
+      Array.isArray(p.pages) &&
+      p.pages[0]?.id === 'home'
+  )
+  const ids = new Set()
+  for (const page of p.pages) {
+    check(
+      string(page.id, 50) &&
+        !ids.has(page.id) &&
+        string(page.title, 55) &&
+        string(page.text, 4000) &&
+        Array.isArray(page.art)
+    )
+    ids.add(page.id)
+    for (const item of page.art) {
+      check(
+        within(item.size, 10, 66) &&
+          within(item.x, 0, 100) &&
+          within(item.y, 0, 100) &&
+          typeof item.kind === 'string'
+      )
+      if (item.kind === 'Picture') {
+        check(
+          string(item.alt, 180) &&
+            typeof item.src === 'string' &&
+            /^data:image\/(?:jpeg|png|webp);base64,[a-z0-9+/]+=*$/i.test(item.src)
+        )
+      } else check(Object.hasOwn(stamps, item.kind))
+    }
+  }
+  for (const key of controls(PlayroomStarters[p.starter]).keys()) {
+    const b = p.buttons[key]
+    check(string(b.name, 16) && (b.page === '' || ids.has(b.page)))
+    for (const f of ['wide', 'tall'])
+      check(Array.isArray(b[f]) && b[f].length === 2 && b[f].every((v) => within(v, -1500, 1500)))
+  }
+  return p
+}
+function visitorFile(project) {
+  const encode = (value) => JSON.stringify(value).replaceAll('<', '\\u003c')
+  return `<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My site</title>
+<style>${$('#runtime').textContent}</style>
+<script type="text/plain">${$('#notices').textContent}</script>
+<script>${$('#engine').textContent}</script>
+<script>${$('#common').textContent}</script></head>
+<body><main id="site">
+<nav class="row" aria-label="Pages"></nav><h1 tabindex="-1"></h1><p id="words"></p>
+<div class="paper"><div id="picture"></div><div id="pieces"></div></div>
+<div class="drive"><label for="slider"></label><input type="range" id="slider" min="0" max="100"><output for="slider"></output></div>
+<div id="directory"><div id="response" role="status"></div><details><summary>All picture buttons</summary><div id="choices" class="row"></div></details></div>
+</main><script>visit(${encode(project)},${encode(
+    PlayroomStarters[project.starter]
+  )})</script></body></html>`
+}
+function download(p, site) {
+  const data = site ? visitorFile(p) : JSON.stringify(p)
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(
+    new Blob([data], { type: site ? 'text/html;charset=utf-8' : 'application/octet-stream' })
+  )
+  a.download = title(p.pages[0]).replace(/[/\\:*?"<>|]/g, '-') + (site ? '.html' : '.playroom')
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+}
+async function picture(file) {
+  if (!['image/png', 'image/jpeg', 'image/webp'].includes(file.type)) throw Error()
+  const url = URL.createObjectURL(file)
+  try {
+    const img = new Image()
+    img.src = url
+    await img.decode()
+    const canvas = document.createElement('canvas')
+    const scale = Math.min(1, 1080 / Math.max(img.width, img.height))
+    canvas.width = Math.max(1, Math.round(img.width * scale))
+    canvas.height = Math.max(1, Math.round(img.height * scale))
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+    return { kind: 'Picture', src: canvas.toDataURL('image/webp', 0.86), alt: '' }
+  } finally {
+    URL.revokeObjectURL(url)
+  }
+}

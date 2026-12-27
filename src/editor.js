@@ -1,0 +1,616 @@
+const scenes = {
+  orbit: ['Lagoon', 'Tilt a ring of planets', 'planet'],
+  lift: ['Peach', 'Bend the cable car line', 'car'],
+  gears: ['Lilac', 'Turn the big wheels', 'gear'],
+  garden: ['Meadow', 'Grow a row of flowers', 'flower'],
+  hive: ['Lemon', 'Spread out the hive', 'cell'],
+  tree: ['Lagoon', 'Stretch the branches', 'leaf'],
+}
+const uid = () => crypto.randomUUID()
+const page = () => project.pages.find((q) => q.id === pageId)
+const home = () => pageId === 'home'
+const starter = () => PlayroomStarters[project.starter]
+const item = () => page().art[artIndex]
+const currentButton = () => project.buttons[chosen]
+const variant = () => (map.report.width === starter().wide.width ? 'wide' : 'tall')
+let project, siteId, pageId, chosen, artIndex, tool, map, drag, past, future, group
+let serial = 0,
+  latest,
+  available = true,
+  opening = 0
+const thumbs = []
+function report(message) {
+  $('#message').textContent = message
+  $('#notice').showModal()
+}
+function screen(id) {
+  for (const name of ['shelf', 'editor', 'visitor']) $('#' + name).hidden = name !== id
+  window.scrollTo(0, 0)
+}
+function start(key) {
+  const s = PlayroomStarters[key]
+  openSite({
+    format: 'playroom-studio-1',
+    starter: key,
+    theme: scenes[key][0],
+    value: s.value,
+    pages: [
+      { id: 'home', title: 'My ' + s.title, text: 'Welcome to my little corner of the web!', art: [] },
+    ],
+    buttons: Object.fromEntries(
+      Array.from(controls(s).keys(), (id) => [id, { name: '', page: '', wide: [0, 0], tall: [0, 0] }])
+    ),
+  })
+}
+function buildShelf() {
+  for (const [key, s] of Object.entries(PlayroomStarters)) {
+    const card = document.createElement('div')
+    card.className = 'sample slab'
+    card.dataset.theme = scenes[key][0]
+    card.innerHTML = '<div class="thumb" inert aria-hidden="true"></div>'
+    const b = button(s.title, () => start(key))
+    b.className = 'pick'
+    b.dataset.starter = key
+    const line = document.createElement('span')
+    line.textContent = scenes[key][1]
+    b.append(line)
+    card.append(b)
+    $('#starters').append(card)
+    thumbs.push(Playroom.connected(card.firstChild, s, { variant: 'wide', mode: 'presentation' }))
+  }
+}
+async function showShelf() {
+  const count = ++opening
+  $('#saved').replaceChildren()
+  map?.destroy()
+  map = null
+  screen('shelf')
+  $('#recent').hidden = true
+  try {
+    await latest
+    const sites = await storeSite()
+    if (count !== opening || $('#shelf').hidden) return
+    $('#saved').replaceChildren(
+      ...sites
+        .sort((a, b) => b.time - a.time)
+        .map((record) => {
+          const b = button(title(record.project.pages[0]), () => openSite(record.project, record.id))
+          const small = document.createElement('small')
+          small.textContent =
+            PlayroomStarters[record.project.starter].title +
+            ' · ' +
+            new Date(record.time).toLocaleString()
+          b.append(small)
+          return b
+        })
+    )
+    $('#recent').hidden = !sites.length
+  } catch {
+    $('#storageInfo').textContent = 'Browser storage is unavailable. Use Save project to keep a file.'
+  }
+}
+function openSite(p, id) {
+  ++opening
+  project = structuredClone(p)
+  siteId = id || uid()
+  past = []
+  future = []
+  group = null
+  screen('editor')
+  turn('home')
+  save()
+  if (!matchMedia('(pointer:coarse)').matches) {
+    $('#heading').focus({ preventScroll: true })
+    $('#heading').select()
+  }
+}
+function save() {
+  const count = ++serial
+  $('#status').textContent = 'Saving…'
+  latest = storeSite({ id: siteId, project: structuredClone(project), time: Date.now() }).then(
+    () => {
+      if (serial === count) {
+        available = true
+        $('#status').textContent = 'Saved here ✓'
+      }
+    },
+    () => {
+      if (serial === count) {
+        available = false
+        $('#status').textContent = 'Save a file now'
+      }
+    }
+  )
+  historyButtons()
+}
+function snapshot() {
+  return { project: structuredClone(project), pageId, chosen, artIndex, tool }
+}
+function remember(previous) {
+  past.push(previous)
+  if (past.length > 50) past.shift()
+  future = []
+}
+function begin(source = null) {
+  if (!source || source !== group) remember(snapshot())
+  group = source
+}
+function historyButtons() {
+  $('#undo').disabled = !past.length
+  $('#redo').disabled = !future.length
+}
+function step(from, to) {
+  if (!from.length || drag) return
+  to.push(snapshot())
+  const state = from.pop()
+  project = state.project
+  turn(state.pageId, state)
+  save()
+}
+$('#undo').onclick = () => step(past, future)
+$('#redo').onclick = () => step(future, past)
+document.addEventListener('keydown', (e) => {
+  if ($('#editor').hidden || $('dialog[open]')) return
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+    e.preventDefault()
+    if (e.shiftKey) step(future, past)
+    else step(past, future)
+  }
+})
+function input(id, change) {
+  const el = $('#' + id)
+  el.oninput = () => {
+    begin(el)
+    change(el)
+    save()
+  }
+  el.onblur = el.onchange = () => {
+    group = null
+  }
+}
+function fill(select, pairs, value) {
+  select.replaceChildren(...pairs.map(([id, label]) => new Option(label, id)))
+  select.value = value
+}
+function pageTabs() {
+  const links = project.pages.map((target, i) => {
+    const b = button(i ? title(target) : 'Home', () => {
+      turn(target.id)
+      $('#heading').focus({ preventScroll: true })
+    })
+    if (target === page()) b.setAttribute('aria-current', 'page')
+    return b
+  })
+  const add = button('＋ Page', () => newPage(''))
+  add.className = 'gold'
+  $('#pages').replaceChildren(...links, add)
+}
+function turn(id, state = {}) {
+  group = null
+  pageId = id
+  artIndex = state.artIndex ?? page().art.length - 1
+  chosen = state.chosen ?? controls(starter()).keys().next().value
+  tool = state.tool || 'art'
+  pageTabs()
+  $('#heading').value = page().title
+  $('#writing').value = page().text
+  $('#page').dataset.theme = project.theme
+  $('#removePage').hidden = home()
+  $('#picture').hidden = $('#drive').hidden = $('#linkTab').hidden = !home()
+  $('#paper').classList.toggle('blank', !home())
+  $('#dial').value = project.value
+  $('output').value = project.value
+  $('#drive label').textContent = starter().parameter
+  $('#hint').textContent = home()
+    ? 'Pick a ' + scenes[project.starter][2] + ' to link it to a page. Drag it to move it.'
+    : 'Add a picture or sticker, then drag it into place.'
+  map?.destroy()
+  map = null
+  if (home()) {
+    map = Playroom.connected($('#picture'), scene(project, starter(), tool === 'link' ? chosen : null), {
+      mode: 'presentation',
+      breakpoint: 540,
+      activate: (key) => pick(key, true),
+      change: () => markLinks($('#picture'), project),
+    })
+  }
+  drawArt()
+  tools()
+}
+function refresh() {
+  map?.update(scene(project, starter(), tool === 'link' ? chosen : null))
+}
+function drawArt() {
+  artwork($('#pieces'), page(), (i) => selectArt(i, true))
+}
+function reveal() {
+  if (matchMedia('(max-width:850px)').matches) $('#tools').scrollIntoView({ block: 'nearest' })
+}
+function pick(key, scroll = false) {
+  group = null
+  chosen = key
+  tool = 'link'
+  map.select(key)
+  tools()
+  if (scroll) reveal()
+}
+function selectArt(index, scroll = false) {
+  group = null
+  artIndex = index
+  tool = 'art'
+  map?.select(null)
+  tools()
+  if (scroll) reveal()
+}
+function buttonOptions() {
+  return Array.from(controls(starter()), ([key, name]) => [
+    key,
+    labelFor(project, key, name) + (project.buttons[key].page ? ' ↗' : ''),
+  ])
+}
+function route() {
+  const dest = project.pages.find((q) => q.id === currentButton().page)
+  $('#route').textContent = dest
+    ? 'In Preview this opens “' + title(dest) + '”.'
+    : 'In Preview this button lights up.'
+}
+function tools() {
+  const art = tool === 'art'
+  $('#artTab').setAttribute('aria-pressed', art)
+  $('#linkTab').setAttribute('aria-pressed', !art)
+  $('#artTools').hidden = !art
+  $('#linkTools').hidden = art
+  $('#move').hidden = art && !item()
+  $('#moveHint').textContent = art
+    ? 'Drag or tap an arrow.'
+    : 'Move on this screen only. Words and links work on both sizes.'
+  for (const b of $('#colors').children) b.setAttribute('aria-pressed', b.dataset.theme === project.theme)
+  for (const piece of $('#pieces').children)
+    piece.setAttribute('aria-pressed', art && +piece.dataset.index === artIndex)
+  if (art) {
+    $('#myArt').hidden = !item()
+    if (!item()) return
+    fill(
+      $('#piece'),
+      page().art.map((a, i) => [i, a.kind + ' ' + (i + 1)]),
+      artIndex
+    )
+    $('#size').value = item().size
+    $('#caption').hidden = item().kind !== 'Picture'
+    $('#description').value = item().alt || ''
+  } else {
+    const opts = buttonOptions()
+    fill($('#which'), opts, chosen)
+    $('#label').value = currentButton().name
+    $('#label').placeholder = labelFor(project, chosen, controls(starter()).get(chosen))
+    fill(
+      $('#go'),
+      [['', 'Light up'], ...project.pages.slice(1).map((q) => [q.id, title(q)])],
+      currentButton().page
+    )
+    route()
+  }
+}
+function addArt(data) {
+  begin()
+  const n = page().art.length
+  page().art.push({
+    ...data,
+    x: n ? 25 + ((n * 17) % 53) : 50,
+    y: n ? 24 + ((n * 23) % 55) : 50,
+    size: data.kind === 'Picture' ? 42 : 17,
+  })
+  drawArt()
+  selectArt(n)
+  save()
+}
+for (const color of themes) {
+  const b = button('', () => {
+    if (project.theme === color) return
+    begin()
+    project.theme = color
+    $('#page').dataset.theme = color
+    tools()
+    save()
+  })
+  b.dataset.theme = color
+  b.setAttribute('aria-label', color)
+  b.title = color
+  $('#colors').append(b)
+}
+for (const kind in stamps) {
+  const b = button('', () => addArt({ kind }))
+  b.innerHTML = sticker(kind)
+  b.setAttribute('aria-label', 'Add ' + kind)
+  b.title = kind
+  $('#stickers').append(b)
+}
+$('#artTab').onclick = () => selectArt(artIndex)
+$('#linkTab').onclick = () => pick(chosen)
+$('#which').onchange = (e) => pick(e.target.value)
+$('#piece').onchange = (e) => selectArt(+e.target.value)
+$('#go').onchange = (e) => {
+  begin()
+  currentButton().page = e.target.value
+  tools()
+  refresh()
+  save()
+}
+input('heading', (el) => {
+  page().title = el.value
+  pageTabs()
+})
+input('writing', (el) => (page().text = el.value))
+input('dial', (el) => {
+  project.value = el.valueAsNumber
+  map.set(project.value)
+  $('output').value = project.value
+})
+input('label', (el) => {
+  currentButton().name = el.value
+  fill($('#which'), buttonOptions(), chosen)
+  refresh()
+})
+input('size', (el) => {
+  item().size = el.valueAsNumber
+  moveArt(item().x, item().y)
+})
+input('description', (el) => (item().alt = el.value))
+$('#removePage').onclick = () => {
+  if (home()) return
+  begin()
+  const id = pageId
+  project.pages = project.pages.filter((p) => p.id !== id)
+  for (const b of Object.values(project.buttons)) if (b.page === id) b.page = ''
+  turn('home')
+  save()
+  $('#hint').textContent = 'Page removed. Choose Undo to bring it back.'
+  $('#undo').focus()
+}
+$('#remove').onclick = () => {
+  begin()
+  page().art.splice(artIndex, 1)
+  drawArt()
+  selectArt(page().art.length - 1)
+  save()
+}
+$('#upload').onclick = () => $('#photo').click()
+$('#photo').onchange = async (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  e.target.value = ''
+  const target = page()
+  try {
+    const result = await picture(file)
+    if (target === page() && !$('#editor').hidden) {
+      addArt(result)
+      $('#description').focus()
+    }
+  } catch {
+    report('This picture did not open. Try a PNG, JPEG or WebP picture.')
+  }
+}
+function newPage(key) {
+  $('#newName').value = ''
+  fill($('#newLink'), [['', 'Page list only'], ...buttonOptions()], key)
+  replacement()
+  $('#add').showModal()
+}
+function replacement() {
+  const id = $('#newLink').value
+  const target = project.pages.find((q) => q.id === project.buttons[id]?.page)
+  $('#replace').textContent = target
+    ? 'This changes the link. “' + title(target) + '” stays in your page list.'
+    : 'You can change this later in Buttons.'
+}
+$('#newLink').onchange = replacement
+$('#connect').onclick = () => newPage(chosen)
+$('#newForm').onsubmit = (e) => {
+  e.preventDefault()
+  const name = $('#newName').value.trim()
+  if (!name) {
+    $('#newName').focus()
+    return
+  }
+  const id = uid()
+  const key = $('#newLink').value
+  begin()
+  project.pages.push({ id, title: name, text: '', art: [] })
+  if (key) project.buttons[key].page = id
+  $('#add').close()
+  turn(id)
+  save()
+  $('#writing').focus()
+}
+// Keep offsets in the track or group coordinate system so motion still works.
+const paper = $('#paper')
+function moveArt(x, y) {
+  const half = item().size / 2
+  const margin = Math.min(49, (half * paper.clientWidth) / paper.clientHeight)
+  item().x = clamp(x, half, 100 - half)
+  item().y = clamp(y, margin, 100 - margin)
+  place($('#pieces').children[artIndex], item())
+}
+function origin() {
+  if (tool === 'art') return { x: item().x, y: item().y }
+  const frame = variant()
+  const subject = map.report.controls.find((c) => c.key === chosen)
+  if (!subject) return null
+  const [x, y] = currentButton()[frame]
+  return {
+    x,
+    y,
+    frame,
+    subject,
+    inverse: subject.space.inverse(),
+    width: map.report.width,
+    height: map.report.height,
+  }
+}
+function offset(o, dx, dy) {
+  if (!o.frame) {
+    moveArt(o.x + dx, o.y + dy)
+    return
+  }
+  const { subject, inverse, width, height } = o
+  const d = new DOMPoint(
+    clamp(dx, subject.width / 2 - subject.center.x, width - subject.width / 2 - subject.center.x),
+    clamp(dy, subject.height / 2 - subject.center.y, height - subject.height / 2 - subject.center.y),
+    0,
+    0
+  ).matrixTransform(inverse)
+  currentButton()[o.frame] = [Math.round(o.x + d.x), Math.round(o.y + d.y)]
+  refresh()
+}
+function nudge(i) {
+  const o = origin()
+  if (!o) {
+    report('That button is in the other layout. Try a different screen width.')
+    return
+  }
+  begin()
+  if (i === 4) {
+    if (tool === 'art') moveArt(50, 50)
+    else {
+      currentButton()[o.frame] = [0, 0]
+      refresh()
+    }
+  } else {
+    const [x, y] = [
+      [-1, 0],
+      [0, -1],
+      [0, 1],
+      [1, 0],
+    ][i]
+    const scale = tool === 'art' ? 3 : 12
+    offset(o, x * scale, y * scale)
+  }
+  save()
+}
+Array.from($('#move .row').children).forEach((b, i) => (b.onclick = () => nudge(i)))
+paper.onkeydown = (e) => {
+  const index = ['ArrowLeft', 'ArrowUp', 'ArrowDown', 'ArrowRight'].indexOf(e.key)
+  if (index < 0) return
+  e.preventDefault()
+  if (e.target.dataset.key) pick(e.target.dataset.key)
+  else selectArt(+e.target.dataset.index)
+  nudge(index)
+}
+paper.onpointerdown = (e) => {
+  if (e.button || drag) return
+  const target = e.target.closest('.pr-hit,.piece')
+  if (!target) return
+  drag = {
+    id: e.pointerId,
+    x: e.clientX,
+    y: e.clientY,
+    key: target.dataset.key,
+    index: +target.dataset.index,
+  }
+}
+paper.onpointermove = (e) => {
+  if (!drag || e.pointerId !== drag.id || !e.buttons) return
+  const dx = e.clientX - drag.x,
+    dy = e.clientY - drag.y
+  if (!drag.before) {
+    if (Math.hypot(dx, dy) < 5) return
+    paper.setPointerCapture(e.pointerId)
+    if (drag.key) pick(drag.key)
+    else selectArt(drag.index)
+    drag.before = snapshot()
+    drag.origin = origin()
+  }
+  const o = drag.origin
+  if (o)
+    offset(o, (dx * (o.width || 100)) / paper.clientWidth, (dy * (o.height || 100)) / paper.clientHeight)
+}
+function finishDrag(e) {
+  if (!drag || e.pointerId !== drag.id) return
+  const { before } = drag
+  drag = null
+  if (!before) return
+  if (e.type === 'pointercancel') {
+    project = before.project
+    turn(before.pageId, before)
+  } else {
+    remember(before)
+    save()
+  }
+}
+window.addEventListener('pointerup', finishDrag)
+window.addEventListener('pointercancel', finishDrag)
+paper.addEventListener('lostpointercapture', finishDrag)
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close()
+$('#save').onclick = async () => {
+  await latest
+  $('#saveInfo').textContent = available
+    ? 'Saved in this browser. Clearing browser data can erase your sites.'
+    : 'Browser storage failed. Save a project file now to keep your work.'
+  $('#copies').showModal()
+}
+$('#export').onclick = () => download(project, true)
+$('#backup').onclick = () => download(project, false)
+$('#restore').onclick = () => $('#import').click()
+$('#import').onchange = async (e) => {
+  const file = e.target.files[0]
+  if (!file) return
+  e.target.value = ''
+  try {
+    openSite(validate(JSON.parse(await file.text())))
+  } catch {
+    report('Choose a Studio project ending in .playroom. A downloaded website opens in your browser.')
+  }
+}
+$('#forget').onclick = () => {
+  $('#copies').close()
+  $('#confirmText').textContent =
+    '“' +
+    title(project.pages[0]) +
+    '” and all its pages will leave this browser. You can open a project file again if you saved one.'
+  $('#deleting').showModal()
+}
+$('#confirm').onclick = async () => {
+  $('#deleting').close()
+  try {
+    await latest
+    const db = await database()
+    await new Promise((resolve, reject) => {
+      const tx = db.transaction('sites', 'readwrite')
+      tx.onabort = () => reject(tx.error)
+      tx.oncomplete = resolve
+      tx.objectStore('sites').delete(siteId)
+    })
+    showShelf()
+  } catch {
+    report('Could not delete this site. Check browser storage.')
+  }
+}
+$('#back').onclick = async () => {
+  await latest
+  if (
+    !available &&
+    !confirm(
+      'This site could not be saved here. Leave without saving? Choose Cancel to save a project file.'
+    )
+  )
+    return
+  showShelf()
+}
+$('#preview').onclick = () => {
+  $('#phone').setAttribute('aria-pressed', 'false')
+  $('iframe').classList.remove('narrow')
+  screen('visitor')
+  $('iframe').srcdoc = visitorFile(project)
+  $('#edit').focus()
+}
+$('#phone').onclick = () => {
+  $('#phone').setAttribute('aria-pressed', $('iframe').classList.toggle('narrow'))
+}
+$('#edit').onclick = () => {
+  $('iframe').removeAttribute('srcdoc')
+  screen('editor')
+  map?.refresh()
+  $('#preview').focus()
+}
+buildShelf()
+showShelf()

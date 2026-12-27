@@ -1,0 +1,172 @@
+// Shared by the editor and the standalone visitor document.
+const $ = (selector) => document.querySelector(selector)
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
+const themes = ['Lagoon', 'Peach', 'Lilac', 'Meadow', 'Lemon']
+const stamps = {
+  Star: '<path fill="#ffce37" d="M48 6Q50 0 54 8L66 34 94 37Q100 38 93 45L72 63 78 90Q79 97 72 93L50 78 24 92Q17 96 20 88L27 61 6 42Q1 36 9 35L37 32Z"/><path d="M39 48v4m21-4v4M43 60q7 9 14-1"/>',
+  Heart:
+    '<path fill="#ff757e" d="M50 92C9 64-5 33 16 16Q33 2 51 26C72-4 100 21 92 44Q88 63 50 92Z"/><path stroke="white" d="M20 36q0-9 8-11"/>',
+  Flower:
+    '<path fill="#ffa0de" d="M35 24C31-4 72-4 67 24 94 9 108 48 80 50 110 60 85 94 66 73 69 104 28 102 34 73 10 93-9 56 20 48-7 43 9 9 35 24Z"/><circle cx="50" cy="49" r="19" fill="#ffd342"/>',
+  Bolt: '<path fill="#ffc238" d="M44 5h37L59 40h26L25 96l15-40H16z"/>',
+  Saturn:
+    '<circle cx="50" cy="49" r="34" fill="#a595ff"/><path fill="#ffcc61" d="M16 49Q-23 90 63 60Q117 37 80 30L82 37Q98 37 54 53Q1 70 16 57Z"/><path stroke="white" d="M32 35q3-6 10-7"/>',
+  Rainbow:
+    '<path d="M6 75C6-5 94-5 94 75Z" fill="#ff8080"/><path fill="#ffdf42" d="M17 75C17 10 83 10 83 75Z"/><path fill="#52d9c0" d="M28 75C28 26 72 26 72 75Z"/><path fill="white" d="M39 75C39 41 61 41 61 75Z"/>',
+  Cat: '<path fill="#ffac50" d="M9 57 14 9 36 26Q50 21 65 26L89 9 92 62C92 100 5 99 9 57Z"/><path d="M31 49v4m37-4v4M48 60h5l-3 3v3q-6 11-12 1m12-1q6 11 12 1M6 59l17 4M5 75l17-5m55-7 18-6M77 70l17 5"/>',
+  Comet:
+    '<path fill="#fff3a9" d="M24 18 92 6 66 25 94 28 58 46 75 51 36 66z"/><circle cx="32" cy="53" r="26" fill="#79dafc"/><path stroke="white" d="M17 50q1-9 12-11"/>',
+}
+const sticker = (name) =>
+  '<svg viewBox="0 0 100 100" aria-hidden="true" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="4.5" fill="none">' +
+  stamps[name] +
+  '</svg>'
+function button(text, action) {
+  const b = document.createElement('button')
+  b.type = 'button'
+  b.textContent = text
+  b.onclick = action
+  return b
+}
+function title(page) {
+  return page.title.trim() || 'Untitled'
+}
+function controls(starter) {
+  const map = new Map()
+  for (const frame of [starter.wide, starter.tall])
+    for (const l of frame.layers) if (l.type === 'control') map.set(l.key, l.label)
+  return map
+}
+function labelFor(p, key, original) {
+  const b = p.buttons[key]
+  const target = p.pages.find((page) => page.id === b.page)
+  return b.name.trim() || (target && title(target).slice(0, 16)) || original
+}
+function scene(p, starter, key) {
+  const s = structuredClone(starter)
+  s.value = p.value
+  s.selected = key
+  for (const frame of ['wide', 'tall']) {
+    for (const l of s[frame].layers) {
+      if (l.type !== 'control') continue
+      const b = p.buttons[l.key]
+      l.label = labelFor(p, l.key, l.label)
+      if (l.caption) {
+        l.caption = l.label
+        l.fontSize = Math.min(
+          l.fontSize || 23,
+          ((l.width - (l.captionX > l.width * 0.55 ? 63 : 12)) * 1.65) / l.caption.length
+        )
+      }
+      for (const [i, prop] of ['dx', 'dy'].entries()) {
+        const delta = b[frame][i]
+        if (l.bind?.[prop]) l.bind[prop] = l.bind[prop].map((v) => v + delta)
+        else l[prop] = (l[prop] || 0) + delta
+      }
+    }
+  }
+  return s
+}
+function markLinks(root, p) {
+  for (const hit of root.querySelectorAll('.pr-hit')) {
+    const key = hit.dataset.key,
+      layer = hit.parentElement
+    const dest = p.pages.find((page) => page.id === p.buttons[key].page)
+    const label = hit.textContent
+    hit.setAttribute('aria-label', dest ? label + ' → ' + title(dest) : label)
+    hit.title = dest ? label + ' → ' + title(dest) : label
+    if (dest || p.buttons[key].name.trim()) {
+      layer.dataset.badge = layer.querySelector('.pr-caption') ? (dest ? '↗' : '') : label
+    } else delete layer.dataset.badge
+  }
+}
+function place(node, item) {
+  node.style.width = item.size + '%'
+  node.style.left = item.x + '%'
+  const margin = Math.min(29, item.size / 2) + 'cqw'
+  node.style.top = 'clamp(' + margin + ', ' + item.y + '%, 100% - ' + margin + ')'
+}
+function artwork(root, page, choose) {
+  root.replaceChildren(
+    ...page.art.map((item, i) => {
+      const node = choose ? button('', () => choose(i)) : document.createElement('div')
+      node.className = 'piece'
+      node.dataset.index = i
+      if (choose) node.setAttribute('aria-label', (item.alt || item.kind) + ' ' + (i + 1))
+      if (item.kind === 'Picture') {
+        const img = document.createElement('img')
+        img.draggable = false
+        img.src = item.src
+        img.alt = item.alt
+        node.append(img)
+      } else node.innerHTML = sticker(item.kind)
+      place(node, item)
+      return node
+    })
+  )
+}
+function visit(p, starter) {
+  const nav = $('nav'),
+    heading = $('h1'),
+    paper = $('.paper'),
+    drive = $('.drive'),
+    root = $('#picture')
+  document.title = title(p.pages[0])
+  document.body.dataset.theme = p.theme
+  let drawing
+  function openPage(page, focus = true) {
+    drawing?.destroy()
+    const home = page === p.pages[0]
+    nav.replaceChildren(
+      ...p.pages.map((target, i) => {
+        const b = button(i ? title(target) : 'Home', () => openPage(target))
+        if (target === page) b.setAttribute('aria-current', 'page')
+        return b
+      })
+    )
+    heading.textContent = title(page)
+    $('#words').textContent = page.text
+    drive.hidden = root.hidden = $('#directory').hidden = !home
+    paper.hidden = !home && !page.art.length
+    paper.classList.toggle('blank', !home)
+    artwork($('#pieces'), page)
+    if (home) {
+      function activate(key) {
+        const dest = p.pages.find((target) => target.id === p.buttons[key].page)
+        if (dest) openPage(dest)
+        else $('#response').textContent = labelFor(p, key, controls(starter).get(key))
+      }
+      $('#response').textContent = ''
+      drawing = Playroom.connected(root, scene(p, starter), {
+        mode: 'presentation',
+        breakpoint: 540,
+        activate,
+        change: () => markLinks(root, p),
+      })
+      $('#choices').replaceChildren(
+        ...Array.from(controls(starter), ([key, original]) => {
+          const dest = p.pages.find((q) => q.id === p.buttons[key].page)
+          const action = button(labelFor(p, key, original) + (dest ? ' → ' + title(dest) : ''), () => {
+            drawing.select(key)
+            activate(key)
+          })
+          return action
+        })
+      )
+      const dial = $('input')
+      $('label').textContent = starter.parameter
+      dial.value = p.value
+      dial.oninput = () => {
+        p.value = dial.valueAsNumber
+        drawing.set(p.value)
+        $('output').value = p.value
+      }
+      $('output').value = p.value
+    }
+    if (focus) {
+      heading.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    }
+  }
+  openPage(p.pages[0], false)
+}

@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playroom Studio</title>
+<style id="runtime">@@runtime@@</style>
+<link rel="stylesheet" href="src/desk.css">
+<script id="engine">@@engine@@</script>
+<script id="common">@@common@@</script>
+<script type="text/plain" id="notices">@@notices@@</script>
+<script src="src/starters.js"></script>
+</head>
+<body>
+<main id="shelf">
+ <header class="mast">
+  <h1>Playroom <span>Studio</span></h1>
+  <p>Pick a picture to start your website.</p>
+ </header>
+ <section id="recent" hidden aria-labelledby="mine"><h2 id="mine">My sites</h2><div id="saved"></div></section>
+ <div id="starters"></div>
+ <footer><button id="restore">Open a project</button><a href="research/index.html">Field guide ↗</a></footer>
+ <p id="storageInfo">Your projects stay in this browser. Anyone using this profile can open them.</p>
+</main>
+
+<main id="editor" hidden>
+ <header class="toolbar slab">
+  <button id="back">‹ My sites</button>
+  <div class="pair"><button id="undo" title="Undo (Ctrl or ⌘ Z)"><svg aria-hidden="true" height="15" width="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2 2 7l5 5M3 7h9a6 6 0 0 1 6 6v3"/></svg> Undo</button><button id="redo" title="Redo (Ctrl or ⌘ Shift Z)"><svg aria-hidden="true" height="15" width="18" viewBox="0 0 20 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 2 2 7l5 5M3 7h9a6 6 0 0 1 6 6v3"/></svg> Redo</button></div>
+  <span id="status" role="status"></span>
+  <button id="save" class="gold">Save</button>
+  <button id="preview" class="green">▶ Preview</button>
+ </header>
+ <nav id="pages" class="row" aria-label="My pages"></nav>
+ <div class="workbench">
+  <section aria-label="Your page" id="page" class="slab">
+   <label class="sr" for="heading">Page title</label>
+   <input id="heading" maxlength="55" placeholder="Give this page a name">
+   <label class="sr" for="writing">Your words</label>
+   <textarea id="writing" maxlength="4000" rows="2" placeholder="Write something here…"></textarea>
+   <div id="paper" class="paper">
+    <div id="picture"></div><div id="pieces"></div>
+   </div>
+   <div id="drive" class="drive">
+    <label for="dial"></label><input id="dial" type="range" min="0" max="100"><output for="dial"></output>
+   </div>
+   <p id="hint"></p><button id="removePage" hidden>Remove page</button>
+  </section>
+
+  <aside id="tools" class="slab">
+   <div class="row" id="tabs"><button id="artTab">Paint box</button><button id="linkTab">Buttons</button></div>
+   <div id="artTools">
+    <h2>Site colors</h2><div id="colors" class="row"></div>
+    <h2>Stickers</h2><div id="stickers"></div>
+    <button id="upload">＋ Add a picture</button>
+    <div id="myArt" hidden><label for="piece">On this page</label><select id="piece"></select>
+     <div id="caption"><label for="description">Describe the picture</label><input id="description" maxlength="180" placeholder="What can you see?"></div>
+     <label class="row">Size <input type="range" id="size" min="10" max="58"></label>
+     <button id="remove">Remove</button>
+    </div>
+   </div>
+   <div id="linkTools" hidden>
+    <label for="which">Pick a button</label><select id="which"></select>
+    <label for="label">Button words</label><input id="label" maxlength="16">
+    <label for="go">Opens this page</label><select id="go"></select>
+    <button id="connect" class="gold">＋ Make &amp; link a page</button>
+    <p id="route"></p>
+   </div>
+   <div id="move" hidden>
+    <h2>Move it</h2>
+    <div class="row"><button aria-label="Move left">←</button><button aria-label="Move up">↑</button><button aria-label="Move down">↓</button><button aria-label="Move right">→</button><button id="reset">Reset</button></div>
+    <p id="moveHint"></p>
+   </div>
+  </aside>
+ </div>
+</main>
+
+<dialog id="add" aria-labelledby="newTitle">
+ <form id="newForm"><h2 id="newTitle">Make a page</h2>
+ <label for="newName">Page name</label><input id="newName" placeholder="My drawings" required maxlength="55" autofocus>
+ <label for="newLink">Link from a home button</label><select id="newLink"></select>
+ <p id="replace"></p>
+ <div class="row"><button type="button" data-close>Cancel</button><button class="green">Make page</button></div>
+ </form>
+</dialog>
+<dialog id="copies" aria-labelledby="saveTitle">
+ <h2 id="saveTitle">Save your site</h2>
+ <p id="saveInfo"></p>
+ <button id="backup" class="gold">Save project</button>
+ <p>Keep this file to edit later. Choose “Open a project” in My sites to bring it back.</p>
+ <button id="export" class="green">Download website</button>
+ <p>Open this file in a browser, even offline. It includes every page and picture. Anyone with a copy can read it and pass it on.</p>
+ <p>Nothing goes online. Keep the sample drawings private.</p>
+ <div class="row"><button data-close>Done</button><button id="forget">Delete from My sites</button></div>
+</dialog>
+<dialog id="deleting" aria-labelledby="deleteTitle">
+ <h2 id="deleteTitle">Delete this site?</h2>
+ <p id="confirmText"></p>
+ <div class="row"><button data-close autofocus>Keep it</button><button id="confirm">Delete site</button></div>
+</dialog>
+<dialog id="notice" aria-labelledby="message"><p id="message"></p><button data-close>Got it</button></dialog>
+<section id="visitor" hidden>
+ <div class="row"><button id="edit">‹ Back to editor</button><button id="phone" aria-pressed="false">Phone view</button></div>
+ <iframe sandbox="allow-scripts" title="Website preview"></iframe>
+</section>
+<input type="file" hidden id="import" accept=".playroom"><input type="file" hidden id="photo" accept="image/png,image/jpeg,image/webp">
+<script src="src/storage.js"></script>
+<script src="src/editor.js"></script>
+</body></html>
