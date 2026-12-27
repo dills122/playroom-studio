@@ -37,6 +37,20 @@ function validate(p) {
       p.pages[0]?.id === 'home'
   )
   const ids = new Set()
+  if (p.layout !== undefined) {
+    check(p.layout && typeof p.layout === 'object')
+    for (const variant of ['wide', 'tall']) {
+      const entries = Object.entries(p.layout[variant])
+      check(entries.length <= 250)
+      for (const [key, d] of entries)
+        check(
+          /^[a-zA-Z0-9_-]{1,60}$/.test(key) &&
+            Array.isArray(d) &&
+            d.length === 2 &&
+            d.every((n) => within(n, -1500, 1500))
+        )
+    }
+  }
   for (const page of p.pages) {
     check(page.grid === undefined || typeof page.grid === 'boolean')
     check(page.plain === undefined || typeof page.plain === 'boolean')

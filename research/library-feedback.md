@@ -1,6 +1,6 @@
 # Notes for Playroom
 
-These are follow-up ideas from a downstream consumer. Studio uses the unmodified 0.13.0 package. No library patch is required to run it.
+These notes started with Studio on 0.13.0. Studio now consumes the unmodified 0.14.0 package. The drawing editor uses the released coordinate conversion, movement, range inspection and frame comparison helpers. Studio supplies the part handles, gesture rules, layout history and game behavior.
 
 ## Responsive measurement
 
@@ -8,7 +8,11 @@ Switching from a wide preview to 390 CSS pixels produced “ResizeObserver loop 
 
 ## Matching controls
 
-The final wide gear is absent in the tall frame. The final four tall hive cells are absent in the wide frame. Studio builds a union of both sets of keys and keeps routes on the project. A helper that reports keys unique to each frame could help authors spot this before exporting. The alternative list remains valuable even for matching frames because a user can move two controls on top of one another.
+The final wide gear button is absent in the tall frame. The final four tall hive cells are absent in the wide frame. Studio builds a union of both sets of keys and keeps routes on the project. In 0.14.0, `compareFrames` reports the mismatch for **Check fit**. The alternative list remains valuable even for matching frames because an author can move two controls on top of one another.
+
+## Editable artwork
+
+The Bloom Box petals, Sky Lift supports and Hive Mind bee started inside larger pieces of SVG. Studio splits those particular drawings into layers in [parts.js](../src/parts.js). Distinct keys for movable elements in future starter files would let downstream editors skip that step. The early checks on Reef Revue also caught an overlap between Magic and the linked picture in the tall frame. Moving the picture down about 20 drawing units cleared it across the slider range.
 
 ## Content and focus
 

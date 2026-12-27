@@ -109,6 +109,9 @@ for (const [key, { project, cover, hook }] of Object.entries(window.StudioCollec
   const remix = card.querySelector('.remix')
   remix.href = remixURL(key)
   remix.setAttribute('aria-label', 'Remix ' + name)
+  const layout = card.querySelector('.layout')
+  layout.href = '../index.html#layout/' + key
+  layout.setAttribute('aria-label', 'Move parts in a copy of ' + name)
   $('#shelf').append(card)
 }
 

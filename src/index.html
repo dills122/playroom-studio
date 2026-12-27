@@ -6,6 +6,7 @@
 <title>Playroom Studio</title>
 <style id="runtime">@@runtime@@</style>
 <link rel="stylesheet" href="src/desk.css">
+<link rel="stylesheet" href="src/workshop.css">
 <script id="engine">@@engine@@</script>
 <script id="common">@@common@@</script>
 <script type="text/plain" id="notices">@@notices@@</script>
@@ -48,6 +49,7 @@
    <div class="boardTools">
     <label><input type="checkbox" id="grid"> Snap to grid</label>
     <label id="sceneSwitch"><input type="checkbox" id="showDrawing"> Starter drawing</label>
+    <button id="arrange" class="green">Move parts</button>
     <button id="playRule" class="gold">⚡ Play rules</button>
    </div>
    <div id="paper" class="paper">
@@ -96,6 +98,7 @@
  </div>
 </main>
 
+@@workshop@@
 <dialog id="firstRule" aria-labelledby="firstTitle">
  <h2 id="firstTitle">Give a piece a job</h2>
  <div id="catDemo" aria-hidden="true"></div>
@@ -160,6 +163,7 @@
 </section>
 <input type="file" hidden id="import" accept=".playroom"><input type="file" hidden id="photo" accept="image/png,image/jpeg,image/webp">
 <script src="src/storage.js"></script>
+<script src="src/workshop.js"></script>
 <script src="src/maker.js"></script>
 <script src="src/editor.js"></script>
 </body></html>

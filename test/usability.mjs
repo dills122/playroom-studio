@@ -49,7 +49,7 @@ async function keys() {
   await p.keyboard.insertText('The small robot shop')
   await press('Tab')
   assert.ok(await focused('#writing'))
-  for (const control of ['#grid', '#showDrawing', '#playRule']) {
+  for (const control of ['#grid', '#showDrawing', '#arrange', '#playRule']) {
     await press('Tab')
     assert.ok(await focused(control))
   }

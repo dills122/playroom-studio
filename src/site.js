@@ -58,7 +58,7 @@ function labelFor(p, key, original) {
     b.name.trim() || (words.length > 16 ? words.slice(0, 15).join('') + '…' : words.join('')) || original
   )
 }
-function scene(p, starter, key) {
+function scene(p, starter, key, editing = false) {
   const s = structuredClone(starter)
   s.value = p.value
   s.selected = key
@@ -74,14 +74,10 @@ function scene(p, starter, key) {
           ((l.width - (l.captionX > l.width * 0.55 ? 63 : 12)) * 1.65) / l.caption.length
         )
       }
-      for (const [i, prop] of ['dx', 'dy'].entries()) {
-        const delta = b[frame][i]
-        if (l.bind?.[prop]) l.bind[prop] = l.bind[prop].map((v) => v + delta)
-        else l[prop] = (l[prop] || 0) + delta
-      }
+      translateLayer(l, b[frame])
     }
   }
-  return s
+  return drawingParts(p, s, editing, starter)
 }
 function linkName(label, p, dest) {
   if (!dest) return label
@@ -92,6 +88,7 @@ function markLinks(root, p) {
   for (const hit of root.querySelectorAll('.pr-hit')) {
     const key = hit.dataset.key,
       layer = hit.parentElement
+    if (!p.buttons[key]) continue
     const dest = p.pages.find((page) => page.id === p.buttons[key].page)
     const label = hit.textContent
     hit.title = linkName(label, p, dest)

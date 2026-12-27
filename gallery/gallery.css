@@ -164,12 +164,18 @@ article:nth-child(even) img {
 }
 .actions {
   display: flex;
-  gap: 10px;
-  padding: 0 6px;
+  gap: 7px;
+  padding: 0 2px;
 }
 .actions a {
   flex: 1;
-  font-size: 1.18rem;
+  font-size: clamp(15px, 5.1cqw, 19px);
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.actions a.layout {
+  flex: 1.45;
+  background: #ded4ff;
 }
 .play svg {
   width: 17px;

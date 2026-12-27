@@ -1,0 +1,228 @@
+/* A focused space for arranging connected drawings. */
+#workshop {
+  --blue: #165572;
+  --tint: #ffb88d;
+  width: min(97vw, 1100px);
+  max-height: 96dvh;
+  max-width: none;
+  padding: 14px 18px;
+  text-align: center;
+  overscroll-behavior: contain;
+}
+#workshop::backdrop {
+  background: #15344a99;
+  backdrop-filter: blur(5px);
+}
+#workshop .workTop,
+#workshop .workRow,
+#workshop label,
+#workArrows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+  justify-content: center;
+}
+#workshop .workTop {
+  justify-content: space-between;
+}
+#workshop h2 {
+  font: 700 clamp(22px, 3vw, 34px) var(--title);
+  margin: 0;
+  color: var(--accent);
+}
+#workshop label {
+  margin: 0;
+  font-size: 17px;
+  gap: 6px;
+}
+#workshop select {
+  width: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+#workshop .motion {
+  flex: 1 1 160px;
+  max-width: 340px;
+  flex-wrap: nowrap;
+}
+#workshop input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--accent);
+}
+#workshop p {
+  margin: 8px auto;
+  line-height: 1.25;
+}
+#workshop #workResult {
+  margin: 10px auto 0;
+  min-height: 2.5em;
+  color: var(--accent);
+}
+#workshop #workResult[data-warn] {
+  color: #87270e;
+}
+#workshop #workView {
+  width: 100%;
+  overflow: auto;
+  margin: 13px auto 10px;
+  background: var(--wash);
+  border: 2px solid var(--ink);
+  box-shadow: 0 3px var(--ink);
+  border-radius: 18px;
+  position: relative;
+}
+#workshop #workView.zoomed {
+  overscroll-behavior: contain;
+}
+#workSheet {
+  position: relative;
+  container-type: inline-size;
+  isolation: isolate;
+  width: 100%;
+}
+#workBoard {
+  --tint: var(--pop);
+  --blue: var(--accent);
+  --ink: var(--dark);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  background: linear-gradient(var(--wash), var(--paper));
+}
+#workshop[data-starter='garden'] #workBoard {
+  --tint: #fc9e7d;
+  --blue: #17475a;
+  background: linear-gradient(#ddfbff, #fff6cf 80%, #ccecab);
+}
+#workshop[data-starter='garden'] .pr-drawing-layer {
+  --face: #8cdd91;
+}
+#workOverlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0.42;
+}
+#workOverlay .piece {
+  pointer-events: none;
+}
+#workSheet:has([data-centered]) .pr-readout {
+  visibility: hidden;
+}
+#workSheet:has([data-centered]) #workOverlay {
+  opacity: 0.72;
+}
+#workshop[data-starter='garden'] .pr-drawing-layer[data-badge]::after {
+  bottom: -42px;
+  pointer-events: none;
+}
+#workBoard .pr-hit {
+  touch-action: none;
+  cursor: grab;
+}
+#workBoard.grabbing,
+#workBoard.grabbing * {
+  cursor: grabbing;
+}
+#workBoard:focus-visible {
+  outline-offset: -5px;
+}
+#workBoard [data-chosen] svg {
+  filter: drop-shadow(0 0 2px white) drop-shadow(0 0 4px #7932bb);
+}
+#workBoard [data-chosen] .pr-hit-ring {
+  display: block;
+  stroke: #602795;
+  stroke-width: 2.6;
+}
+#workBoard.grabbing [data-chosen] .pr-hit-ring {
+  stroke: #036551;
+  stroke-width: 3;
+}
+#workBoard[data-edge] [data-chosen] .pr-hit-ring {
+  stroke: #c03618;
+  stroke-dasharray: 5 3;
+}
+#workArrows button {
+  padding-inline: 6px;
+}
+#workshop #workPart {
+  max-width: min(100%, 285px);
+}
+#workshop #workView.zoomed #workSheet {
+  width: 200%;
+}
+#workshop #workView.zoomed #workBoard {
+  touch-action: pan-x pan-y;
+}
+body:has(#workshop[open]) {
+  overflow: hidden;
+}
+@media (max-width: 740px) {
+  #workshop {
+    padding: 10px 8px;
+  }
+  #workshop button:not(.pr-hit),
+  #workshop select {
+    padding: 6px 8px;
+    font-size: 15px;
+  }
+  #workshop .workRow,
+  #workshop .workTop {
+    gap: 7px 5px;
+  }
+  #workshop .workTop h2 {
+    flex: 1;
+    font-size: 21px;
+  }
+  #workshop label {
+    font-size: 16px;
+  }
+  #workshop p {
+    font-size: 15px;
+  }
+}
+@media (max-width: 480px) {
+  #workshop #workPart {
+    max-width: 100%;
+  }
+  #workshop .motion {
+    flex-basis: 130px;
+  }
+  #workshop .workTop h2 {
+    width: auto;
+    flex: 1;
+    order: 0;
+    font-size: 19px;
+  }
+  #workshop .workRow:has(#workPart) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #workshop #workArrows {
+    grid-column: 1;
+    grid-row: 2;
+    gap: 4px;
+  }
+  #workshop #workPart {
+    width: 100%;
+  }
+  #workshop #workCheck {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  #workshop #workResult {
+    min-height: 3.75em;
+  }
+}
+@media (max-height: 720px) {
+  #workshop #workView {
+    margin-block: 7px 10px;
+  }
+  #workshop p {
+    margin-block: 5px;
+  }
+}

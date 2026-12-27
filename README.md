@@ -8,6 +8,25 @@ After cloning or unzipping this private repository, open **[index.html](index.ht
 
 For a consistent local address, run `npm start` with Node.js 22 from the repository root. Visit [Studio](http://127.0.0.1:4178/), [the field guide](http://127.0.0.1:4178/research/) or [Nova’s Sketchbook](http://127.0.0.1:4178/examples/Novas-Sketchbook.html). The server listens only on this computer and serves static files. Stop it with Ctrl+C.
 
+## Move the parts of a drawing
+
+Pick **Move parts** on a gallery card to get your own copy. You can also start with a plain drawing below, or choose **Move parts** on the Home page of an existing project.
+
+| Open a starter | Try this | Open a gallery copy |
+| --- | --- | --- |
+| [Planet Play](index.html#parts/orbit) | Tug a small planet. Shift the whole orbit by its center and try **Tilt**. | [Moon Mail](index.html#layout/orbit) |
+| [Sky Lift](index.html#parts/lift) | Pull one tower down and lift a car. Watch the cable and hangers as you change **Sag**. | [The Moon Bun Caper](index.html#layout/lift) |
+| [Clockwork](index.html#parts/gears) | Drag a wheel by its hub, then move one of its small buttons. Try **Turn**. | [The Crumbworks](index.html#layout/gears) |
+| [Bloom Box](index.html#parts/garden) | Tug a petal, move the whole flower by its yellow center and slide the planter. Try **Grow**. | [Burp Buddies](index.html#layout/garden) |
+| [Hive Mind](index.html#parts/hive) | Drag the title to shift the hive. Move a cell, the bee or its dotted trail and try **Spacing**. | [The Secret Swarm](index.html#layout/hive) |
+| [Idea Tree](index.html#parts/tree) | Move the tree by the bottom oval. Take a branch by its label or move one leaf. Try **Reach**. | [Reef Revue](index.html#layout/tree) |
+
+Use **2× Zoom** or choose a part from the list and tap the arrows. With a keyboard, focus the drawing and press an arrow key. **Snap** moves in steps. Petals stay attached to their flowers. The faded pictures show where your game pieces sit. Move those in the main editor.
+
+**Wide** and **Tall** keep separate arrangements. Petal shapes carry over to both. **Check fit** checks picture buttons against one another, the frame and linked or playable pieces at every slider setting in both sizes. Decorative artwork and labels can still overlap, so try **Preview** too. The menu of picture buttons includes the extra wide gear button and the four extra tall hive cells.
+
+**Escape** cancels a drag. **Reset** takes you back to the layout you opened. **Cancel** discards this round of changes. **Use layout** saves it to the editor as one undoable change. Apply it before refreshing or leaving the page. A saved project keeps these adjustments and its downloaded website plays them offline.
+
 ## Make a game with two pieces
 
 1. Choose [Start blank](index.html#blank). Drag the heart and cat from the paint box onto the paper. You can also tap to add each sticker. Pull the yellow corner to resize one.
@@ -58,15 +77,6 @@ Want to explore an example?
 
 **Try a story link.** Add a sticker or picture to any page, select it and choose **Open a page when tapped**. Pick a destination or make a new page. On a phone, look just below the picture. Start **Preview** to try the link. Preview opens the page you’re editing. The downloaded site starts at Home. Use Escape to return to the editor.
 
-| Starter | Try the slider |
-| --- | --- |
-| Planet Play | Tilt the orbit while the labels stay upright. |
-| Sky Lift | Change how far the cable sags. |
-| Clockwork | Turn the gears together. |
-| Bloom Box | Grow the flowers above the planter. |
-| Hive Mind | Change the space between cells. |
-| Idea Tree | Stretch the branches and watch the leaves follow. |
-
 Tap an illustrated button or choose its name under **Buttons**. Drag to move, use the four arrow buttons, or press arrow keys while the drawing button or sticker has focus. Enter opens the selected drawing button’s words. Escape returns from the tools to the drawing. Undo is Ctrl/⌘ Z, redo adds Shift. The slider moves only when you change it.
 
 ## Which copy do I keep?
@@ -98,7 +108,9 @@ npx playwright install chromium
 npm test
 ```
 
-`npm run build` regenerates the Studio and gallery HTML from the templates in `src/`, the pinned **playroom-theme@0.13.0** connected runtime, the shared visitor code, fonts and notices. The editor loads its own files and the six portable starter drawings locally. The build needs no library checkout.
+`npm run build` regenerates the Studio and gallery HTML from the templates in `src/`, the pinned **playroom-theme@0.14.0** connected runtime, the shared visitor code, fonts and notices. The editor loads its own files and the six portable starter drawings locally. The build needs no library checkout.
+
+[The layout checks](test/workshop.mjs) exercise all six copies in both shapes, including group and child movement, cancelled gestures, slider changes, fit checks, undo, reload, project import, preview links and offline navigation. Run just these with `node test/workshop.mjs` after building. For example, use `BROWSER=webkit STUDIO_URL=http://127.0.0.1:4178/ node test/workshop.mjs` with the local server running.
 
 To update a gallery project, open its `.playroom` file in Studio, edit it and use **Save project**. Replace the corresponding file in `gallery/`. Update its cover page ID, picture index, description and remix tip in [src/collection.json](src/collection.json) as needed. Rebuild to pack the projects into `gallery/collection.js` for offline loading. The starter shelf only loads this script when you open a remix. The [gallery checks](test/gallery.mjs) exercise all six routes, phone-sized touch input, remix isolation, saving, reopening and an offline export.
 

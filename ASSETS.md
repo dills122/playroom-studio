@@ -4,7 +4,7 @@ This repository is a private prototype. It does not grant a general license to t
 
 ## Playroom code
 
-The connected JavaScript and stylesheet come from the released [playroom-theme 0.13.0](https://www.npmjs.com/package/playroom-theme/v/0.13.0). The package code carries the [Playroom MIT notice](PLAYROOM-LICENSE.txt). The build uses the standalone connected files only. It does not include the compiled Tailwind stylesheet. If adding that stylesheet later, carry its Tailwind notice as required by the [upstream asset notes](https://github.com/dills122/playroom/blob/5e4a2cd727648097d583f3ae1468f8bf8f3a13cc/ASSETS.md).
+The connected JavaScript and stylesheet come from the released [playroom-theme 0.14.0](https://www.npmjs.com/package/playroom-theme/v/0.14.0). The package code carries the [Playroom MIT notice](PLAYROOM-LICENSE.txt). The build uses the standalone connected files only. It does not include the compiled Tailwind stylesheet. If adding that stylesheet later, carry its Tailwind notice as required by the [upstream asset notes](https://github.com/dills122/playroom/blob/5e4a2cd727648097d583f3ae1468f8bf8f3a13cc/ASSETS.md).
 
 ## Illustrations and branding
 

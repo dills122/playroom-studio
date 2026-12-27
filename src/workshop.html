@@ -1,0 +1,29 @@
+<dialog id="workshop" aria-labelledby="workTitle">
+  <div class="workTop">
+    <button id="cancelLayout">Cancel</button>
+    <h2 id="workTitle">Move parts</h2>
+    <button id="useLayout" class="green">Use layout</button>
+  </div>
+  <p id="workGuide"></p>
+  <div class="workRow">
+    <label class="motion"><span id="workMotion"></span><input id="workDial" type="range" min="0" max="100"></label>
+    <select id="workSize" aria-label="Layout to edit"><option value="wide">Wide</option><option value="tall">Tall</option></select>
+    <button id="zoom" aria-pressed="false" title="Make small details easier to grab">2× Zoom</button>
+    <label><input type="checkbox" id="workGrid"> Snap</label>
+    <button id="workUndo">Undo</button><button id="workRedo">Redo</button>
+  </div>
+  <div id="workView"><div id="workSheet">
+    <div id="workBoard" tabindex="0" role="group" aria-label="Move the selected part with arrow keys"></div>
+    <div id="workOverlay" aria-hidden="true"></div>
+  </div></div>
+  <div class="workRow">
+    <select id="workPart" aria-label="Part to move"></select>
+    <div id="workArrows">
+      <button aria-label="Nudge left">←</button><button aria-label="Nudge up">↑</button>
+      <button aria-label="Nudge down">↓</button><button aria-label="Nudge right">→</button>
+    </div>
+    <button id="workReset" title="Restore the starting layout">Reset</button>
+    <button id="workCheck" class="gold">Check fit</button>
+  </div>
+  <p id="workResult" role="status"></p>
+</dialog>

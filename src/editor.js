@@ -219,6 +219,7 @@ function turn(id, state = {}) {
   $('#picture').hidden = $('#drive').hidden = $('#linkTab').hidden = !hasDrawing()
   $('#paper').classList.toggle('blank', !hasDrawing())
   $('#sceneSwitch').hidden = !home()
+  $('#arrange').hidden = !hasDrawing()
   $('#showDrawing').checked = hasDrawing()
   $('#grid').checked = $('#paper').classList.toggle('gridOn', !!page().grid)
   $('#dial').value = project.value
@@ -243,6 +244,14 @@ function turn(id, state = {}) {
 function refresh() {
   map?.update(scene(project, starter(), tool === 'link' ? chosen : null))
 }
+$('#arrange').onclick = () =>
+  moveParts(project, starter(), (changes) => {
+    begin()
+    Object.assign(project, changes)
+    turn('home')
+    save()
+    $('#arrange').focus({ preventScroll: true })
+  })
 function drawArt() {
   artwork($('#pieces'), project, page(), (i) => selectArt(i, true))
   $('#empty').hidden = hasDrawing() || page().art.length > 0
@@ -837,7 +846,7 @@ async function galleryCopy(key) {
 }
 async function openRemixLink() {
   const blank = location.hash === '#blank'
-  const match = location.hash.match(/^#remix\/([a-z]+)$/)
+  const match = location.hash.match(/^#(remix|layout|parts)\/([a-z]+)$/)
   if (location.hash !== '#remix-garden' && !match && !blank) return
   history.replaceState(null, '', location.href.split('#')[0])
   if (!$('#shelf').hidden || (await canLeave())) {
@@ -846,7 +855,10 @@ async function openRemixLink() {
     if (blank) return start('orbit', true)
     if (!match) return remix()
     try {
-      await galleryCopy(match[1])
+      if (!Object.hasOwn(PlayroomStarters, match[2])) throw Error('Unknown starter')
+      if (match[1] === 'parts') start(match[2])
+      else await galleryCopy(match[2])
+      if (match[1] !== 'remix') $('#arrange').click()
     } catch {
       await showShelf()
       report('This gallery site could not open. Keep the gallery folder beside Studio and try again.')
