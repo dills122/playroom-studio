@@ -1,7 +1,7 @@
 import { choose } from './choose.mjs'
 import { strict as assert } from 'node:assert'
 import { createRequire } from 'node:module'
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -132,6 +132,10 @@ async function maker() {
   await p.setInputFiles('#import', project)
   await piece(p, 1).waitFor()
   const exported = await save(p, '#export')
+  const html = await readFile(exported, 'utf8')
+  assert.ok(html.includes('Playroom Studio') && html.includes('MIT License'))
+  assert.ok(html.includes('SIL OPEN FONT LICENSE'))
+  assert.doesNotMatch(html, /"format":"playroom-connected"|Playroom starter artwork|function flowerParts/)
   const v = await open(375, pathToFileURL(exported).href)
   await v.locator('.piece').first().waitFor()
   if (engine === 'chromium') await touchDrag(v, piece(v, 1), piece(v, 0))
@@ -190,6 +194,10 @@ async function maker() {
   await p.uncheck('#showDrawing')
   await p.click('#preview')
   await piece(f, 0).waitFor()
+  assert.doesNotMatch(
+    await p.locator('iframe').getAttribute('srcdoc'),
+    /"format":"playroom-connected"|Playroom starter artwork/
+  )
   assert.equal(await piece(f, 0).getAttribute('data-play'), null)
   await piece(f, 0).click()
   assert.equal(await f.locator('h1').innerText(), 'Pip')
@@ -197,6 +205,7 @@ async function maker() {
   await p.check('#showDrawing')
   await p.click('#preview')
   await f.locator('#slider').waitFor()
+  assert.match(await p.locator('iframe').getAttribute('srcdoc'), /Playroom starter artwork/)
   await piece(f, 0).press('Enter')
   await f.locator('.landing').press('Enter')
   assert.equal(await f.locator('h1').innerText(), 'Pip')

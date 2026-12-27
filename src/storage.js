@@ -134,16 +134,24 @@ function validate(p) {
     for (const f of ['wide', 'tall'])
       check(Array.isArray(b[f]) && b[f].length === 2 && b[f].every((v) => within(v, -1500, 1500)))
   }
+  // Export notices come from this build, never from a previously saved copy.
+  delete p.studioNotice
   return p
 }
 function visitorFile(project, startAt = 'home') {
   const encode = (value) => JSON.stringify(value).replaceAll('<', '\\u003c')
+  // A blank site must leave the drawing out of the file, even when it
+  // started as a remix. The editable project keeps the choice reversible.
+  const starter = project.pages[0].plain ? null : PlayroomStarters[project.starter]
+  const notices = [$('#studioNotice').textContent, $('#notices').textContent]
+  if (starter) notices.push($('#starterNotice').textContent)
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>My site</title>
 <style>${$('#runtime').textContent}</style>
-<script type="text/plain">${$('#notices').textContent}</script>
+<script type="text/plain">${notices.join('\n')}</script>
 <script>${$('#engine').textContent}</script>
+${starter ? '<script>' + $('#parts').textContent + '</script>' : ''}
 <script>${$('#common').textContent}</script></head>
 <body><main id="site">
 <nav class="row" aria-label="Pages"></nav><h1 tabindex="-1"></h1><p id="words"></p>
@@ -151,12 +159,12 @@ function visitorFile(project, startAt = 'home') {
 <div class="playBar" hidden><span role="status"></span><button id="restart">Reset pieces</button></div>
 <div class="drive"><label for="slider"></label><input type="range" id="slider" min="0" max="100"><output for="slider"></output></div>
 <div id="directory"><div id="response" role="status"></div><details><summary>All picture buttons</summary><div id="choices" class="row"></div></details></div>
-</main><script>visit(${encode(project)},${encode(PlayroomStarters[project.starter])},${encode(
-    startAt
-  )})</script></body></html>`
+</main><script>visit(${encode(project)},${encode(starter)},${encode(startAt)})</script></body></html>`
 }
 function download(p, site) {
-  const data = site ? visitorFile(p) : JSON.stringify(p)
+  const data = site
+    ? visitorFile(p)
+    : JSON.stringify({ ...p, studioNotice: $('#studioNotice').textContent })
   const a = document.createElement('a')
   a.href = URL.createObjectURL(
     new Blob([data], { type: site ? 'text/html;charset=utf-8' : 'application/octet-stream' })

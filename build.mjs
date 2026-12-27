@@ -10,10 +10,16 @@ const faces = ['fredoka-700', 'nunito-400', 'nunito-700'].map((key) => {
     'base64'
   )})}`
 })
+const studioNotice = [
+  'Playroom Studio — original code, stickers, artwork, stories and examples by the Studio project.',
+  'Your own content is outside this license.',
+  read('LICENSE'),
+].join('\n')
+const starterNotice =
+  'Playroom starter artwork is separate from Studio and its MIT license. Playroom reserves rights to its illustrations and branding. Get permission before redistributing the starter artwork. No trademark rights are granted.'
 const notices = [
   'Playroom connected layout engine 0.14.0',
   read(theme + 'LICENSE'),
-  'Sample Playroom illustrations and branding are separate from the MIT code. All rights reserved to the extent permitted by law. No trademark rights granted. Keep sample artwork private unless you have permission to distribute it.',
   read('fonts/fredoka-OFL.txt'),
   read('fonts/nunito-OFL.txt'),
 ].join('\n')
@@ -26,8 +32,11 @@ const blocks = {
     read('src/play.css'),
   ].join('\n'),
   engine: read(theme + 'dist/connected.js'),
-  common: [read('src/parts.js'), read('src/site.js'), read('src/play.js')].join('\n'),
+  parts: read('src/parts.js'),
+  common: [read('src/site.js'), read('src/play.js')].join('\n'),
   workshop: read('src/workshop.html'),
+  studioNotice,
+  starterNotice,
   notices,
 }
 function render(input, output) {

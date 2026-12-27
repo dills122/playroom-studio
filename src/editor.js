@@ -922,6 +922,7 @@ paper.addEventListener('lostpointercapture', (e) => {
 for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close()
 $('#save').onclick = async () => {
   await latest
+  $('#drawingNotice').hidden = !!project.pages[0].plain
   $('#saveInfo').textContent = available
     ? 'Saved in this browser. Clearing browser data can erase your sites.'
     : 'Browser storage failed. Save a project file now to keep your work.'

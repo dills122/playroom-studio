@@ -9,7 +9,10 @@
 <link rel="stylesheet" href="src/workshop.css">
 <link rel="stylesheet" href="src/choices.css">
 <script id="engine">@@engine@@</script>
+<script id="parts">@@parts@@</script>
 <script id="common">@@common@@</script>
+<script type="text/plain" id="studioNotice">@@studioNotice@@</script>
+<script type="text/plain" id="starterNotice">@@starterNotice@@</script>
 <script type="text/plain" id="notices">@@notices@@</script>
 <script src="src/starters.js"></script>
 </head>
@@ -166,7 +169,8 @@
  <p>Keep this file to edit later. Choose “Open a project” in My sites to bring it back.</p>
  <button id="export" class="green">Download website</button>
  <p>Open this file in a browser, even offline. It includes every page and picture. Anyone with a copy can read it and pass it on.</p>
- <p>Nothing goes online. Keep the sample drawings private.</p>
+ <p>Nothing goes online. Your words and pictures stay yours.</p>
+ <p id="drawingNotice" hidden>Ask permission before sharing the Playroom drawing. To leave it out, turn off <b>Starter drawing</b> on Home.</p>
  <div class="row"><button data-close>Done</button><button id="forget">Delete from My sites</button></div>
 </dialog>
 <dialog id="deleting" aria-labelledby="deleteTitle">

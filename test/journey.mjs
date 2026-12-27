@@ -9,6 +9,7 @@ import { chromium, webkit, firefox } from 'playwright'
 const browser = await { chromium, webkit, firefox }[process.env.BROWSER || 'chromium'].launch()
 const url = process.env.STUDIO_URL || new URL('../index.html', import.meta.url).href
 const tmp = await mkdtemp(join(tmpdir(), 'playroom-'))
+const studioLicense = await readFile(new URL('../LICENSE', import.meta.url), 'utf8')
 const errors = []
 const watch = (p) => {
   p.setDefaultTimeout(15000)
@@ -177,10 +178,15 @@ async function run() {
     assert.equal(await p.getAttribute('#page', 'data-theme'), 'Peach')
     await p.click('#save')
     const backup = await download(p, '#backup')
+    const { studioNotice } = JSON.parse(await readFile(backup, 'utf8'))
+    assert.ok(studioNotice.includes('Playroom Studio') && studioNotice.includes(studioLicense.trim()))
     if (!i) saved = backup
     const site = await download(p, '#export')
     const html = await readFile(site, 'utf8')
-    assert.ok(html.includes('SIL OPEN FONT LICENSE') && html.includes('MIT License'))
+    assert.ok(html.includes(studioNotice))
+    assert.ok(html.includes('SIL OPEN FONT LICENSE') && html.includes('Playroom connected layout engine'))
+    assert.ok(html.includes('Playroom starter artwork') && html.includes('playroom-connected'))
+    assert.ok(html.includes('Your own content is outside this license.'))
     assert.equal(html.includes('data-starter='), false)
     const visitor = watch(await browser.newPage())
     await visitor.context().setOffline(true)

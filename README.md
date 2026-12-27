@@ -4,7 +4,7 @@ Build a small website on a blank canvas or inside a moving picture. Drag in stic
 
 ## Open the studio
 
-After cloning or unzipping this private repository, open **[index.html](index.html)** in a browser. Keep the other files beside it. No install or build is required. GitHub’s file view displays the source.
+After cloning or unzipping this repository, open **[index.html](index.html)** in a browser. Keep the other files beside it. No install or build is required. GitHub’s file view displays the source.
 
 For a consistent local address, run `npm start` with Node.js 22 from the repository root. Visit [Studio](http://127.0.0.1:4178/), [the field guide](http://127.0.0.1:4178/research/) or [Nova’s Sketchbook](http://127.0.0.1:4178/examples/Novas-Sketchbook.html). The server listens only on this computer and serves static files. Stop it with Ctrl+C.
 
@@ -99,7 +99,7 @@ Tap an illustrated button or choose its name under **Buttons**. Drag to move, us
 | --- | --- |
 | **Saved here** | IndexedDB stores the project in this browser profile. People using the same profile can open it. Clearing site data or closing a private session can erase it. File URLs and local servers can have different storage. Use the same browser and address when you return. |
 | **Save project** | A local `.playroom` file reopens as a separate editable project. Use this for backups or when storage is blocked. Undo history lasts only for the current editing session. |
-| **Download website** | One HTML file contains all pages, pictures, the chosen scene, fonts, scripts and notices. It works offline with JavaScript enabled. Open it in a browser. To make changes, edit the project and download again. |
+| **Download website** | One HTML file contains all pages, pictures, fonts, scripts and notices. It includes the starter drawing only when turned on. It works offline with JavaScript enabled. Open it in a browser. To make changes, edit the project and download again. |
 | **Preview** | Runs the visitor document in a sandboxed frame. Show someone on the same device. A downloaded copy can be forwarded by anyone who receives it. No publication, account, remote image fetch or analytics is built in. |
 
 Keep personal details out of your site. **Save → Delete from My sites** deletes the browser copy after confirmation. Files already downloaded remain on disk. Save an editable copy before switching devices.
@@ -148,6 +148,8 @@ BROWSER=firefox STUDIO_URL=http://127.0.0.1:4178/ node test/gallery.mjs
 
 These checks passed in Chromium from disk and WebKit and Firefox via the local server, including opening visitor files offline. Touch input was emulated. Physical devices and screen readers still need testing.
 
-## Rights
+## License
 
-Read [ASSETS.md](ASSETS.md) before reusing anything. Keep the sample artwork private. The library code, font licenses, artwork and branding have separate terms. This repository does not grant rights to Playroom’s illustrations or marks.
+The [MIT License](LICENSE) covers Studio’s original code, artwork, stickers, gallery projects, examples and research. Keep the notice when you share copies. Your own words, pictures and other contributions to a site stay yours.
+
+Playroom’s six starter drawings and branding have [separate terms](ASSETS.md), as do the bundled fonts. To download a site without the Playroom drawing, choose **Start blank** or turn off **Starter drawing** on Home before downloading.
