@@ -40,6 +40,9 @@ function showEmptyBoard() {
   const empty = !hasDrawing() && !page().art.length
   const quick = empty && !home() && !page().sections?.length
   $('#empty').hidden = !empty
+  $('#empty > span').textContent = home() && !page().sections?.length
+    ? 'Choose Draw your own above, or drop a sticker, words or a picture here.'
+    : 'Drop a sticker, words or a picture here.'
   $('#quickStart').hidden = !quick
   $('#addToPage').hidden = home() || quick
   $('#paper').classList.toggle('compact', !!(empty && page().sections?.length))
@@ -170,6 +173,9 @@ for (const id of ['moreSections', 'homeExtras', 'addToPage']) $('#' + id).onclic
 
 let drawingPreviews
 $('#pickDrawing').onclick = chooseDrawing
+$('#drawNow').onclick = () => selectDrawing('sketch')
+$('#editAction').onclick = () => openSketch({ action: true })
+$('#markSpot').onclick = () => openSketch({ spot: true })
 $('#makeSketch').onclick = () => selectDrawing('sketch')
 function chooseDrawing() {
   const list = $('#drawingList')
@@ -208,7 +214,7 @@ function selectDrawing(key) {
   $('#switchDrawing').showModal()
 }
 $('#hidePicture').onclick = () => applyDrawing('')
-function applyDrawing(key, draft) {
+function applyDrawing(key, draft, additions) {
   $('#drawings').close()
   const here = page()
   const old = pageDrawing(project, here)
@@ -232,6 +238,7 @@ function applyDrawing(key, draft) {
         a.page = ''
       }
     }
+    if (additions) commitSketchActions(drawing, here, additions)
     if (home()) {
       delete project.layout
       delete project.sketch
@@ -241,7 +248,17 @@ function applyDrawing(key, draft) {
   turn(pageId)
   save()
   $(key ? '#arrange' : home() ? '#pickDrawing' : '#quickStart:not([hidden]) button, #addToPage:not([hidden])').focus()
-  if (key) $('#paper').scrollIntoView({ block: 'nearest' })
+  const created = additions?.pages.filter((q) => project.pages.includes(q)).at(-1)
+  if (created) {
+    // A tall picture can scroll the new page tab off the screen.
+    // Offer the very next step, while leaving the maker on this page.
+    const next = $('#newSketchPage')
+    next.querySelector('button').textContent = 'Edit “' + title(created) + '”'
+    next.querySelector('button').onclick = () => writeNewPage(created.id)
+    next.hidden = false
+    window.scrollTo(0, 0)
+    next.querySelector('button').focus({ preventScroll: true })
+  } else if (key) $('#paper').scrollIntoView({ block: 'nearest' })
 }
 
 function sectionBar(index) {

@@ -66,8 +66,8 @@ function pageDrawing(project, page) {
   return page.id === 'home' ? project : page.drawing
 }
 function drawingContext(project, page) {
-  const { starter, buttons, value, layout } = pageDrawing(project, page) || project
-  return { starter, buttons, value, layout, theme: page.theme || project.theme, pages: project.pages }
+  const { starter, buttons, value, layout, sketch } = pageDrawing(project, page) || project
+  return { starter, buttons, value, layout, sketch, theme: page.theme || project.theme, pages: project.pages }
 }
 function controls(starter) {
   const map = new Map()
@@ -106,7 +106,7 @@ function scene(p, starter, key, editing = false) {
           ((l.width - (l.captionX > l.width * 0.55 ? 63 : 12)) * 1.65) / l.caption.length
         )
       }
-      const delta = b[frame]
+      const delta = b[p.sketch?.paper ? 'wide' : frame]
       translateLayer(l, p.starter === 'sketch' ? sketchShift(l, s[frame], delta) : delta)
     }
   }
@@ -126,7 +126,12 @@ function markLinks(root, p) {
     const label = hit.textContent
     hit.title = linkName(label, p, dest)
     hit.setAttribute('aria-label', hit.title)
-    if (dest || p.buttons[key].name.trim()) {
+    const spot = p.starter === 'sketch' && p.sketch.nodes.find((n) => n.key === key)?.spot
+    layer.toggleAttribute('data-spot', !!spot)
+    if (spot) {
+      delete layer.dataset.badge
+      layer.toggleAttribute('data-tap', !!(dest || p.buttons[key].say))
+    } else if (dest || p.buttons[key].name.trim()) {
       layer.dataset.badge = layer.querySelector('.pr-caption') ? (dest ? '↗' : '') : label
     } else delete layer.dataset.badge
   }
@@ -300,9 +305,14 @@ function visit(p, drawings, startAt, onPage) {
     heading.textContent = title(page)
     $('#words').textContent = page.text
     root.hidden = !starter
+    $('#response').textContent = ''
     drive.hidden = !starter || (source.starter === 'sketch' && !sketchMoves(source))
     $('#directory').hidden = !starter || !controls(starter).size
     paper.hidden = !starter && !page.art.length
+    setPaperShape(paper, starter && source)
+    const custom = starter && source.starter === 'sketch'
+    if (custom || p.pages.length > 6) paper.before(drive)
+    else paper.after(drive)
     paper.classList.toggle('blank', !starter)
     $('#directory details').open = false
     renderSections($('#sections'), page.sections, (id) => openPage(findPage(id)))
@@ -323,11 +333,21 @@ function visit(p, drawings, startAt, onPage) {
     )
     if (starter) {
       function activate(key) {
-        const dest = p.pages.find((target) => target.id === view.buttons[key].page)
-        if (dest) openPage(dest)
-        else $('#response').textContent = labelFor(view, key, controls(starter).get(key))
+        const action = view.buttons[key]
+        const dest = findPage(action.page)
+        if (custom && action.finish && sketchMoves(source) && dial.valueAsNumber < 100) {
+          $('#response').textContent = 'Slide “' + motionLabel(source) + '” all the way to the right first.'
+          dial.focus()
+          return
+        }
+        if (dest) return openPage(dest)
+        const piece = visible.art.find((a) => a.target === 'button:' + key)
+        const hint = piece && source.sketch?.nodes.some((n) => n.key === key && n.spot)
+          ? 'Drag ' + (piece.alt || piece.words || piece.kind) + ' here, or tap it first.' : ''
+        $('#response').textContent = action.say || hint || labelFor(view, key, controls(starter).get(key))
       }
-      $('#response').textContent = ''
+      const dial = $('#slider')
+      if (custom) view.value = 0
       drawing = Playroom.connected(root, scene(view, starter), {
         mode: 'presentation',
         breakpoint: 540,
@@ -347,15 +367,15 @@ function visit(p, drawings, startAt, onPage) {
           return action
         })
       )
-      const dial = $('input')
       $('label').textContent = motionLabel(source)
-      dial.value = source.value
+      dial.value = view.value
       dial.oninput = () => {
-        source.value = dial.valueAsNumber
-        drawing.set(source.value)
-        $('output').value = source.value
+        if (!custom) source.value = dial.valueAsNumber
+        drawing.set(dial.valueAsNumber)
+        $('output').value = dial.value
+        $('#response').textContent = ''
       }
-      $('output').value = source.value
+      $('output').value = dial.value
     }
     if (focus) {
       heading.focus({ preventScroll: true })

@@ -78,6 +78,7 @@ footer,
   flex-wrap: wrap;
   margin: 22px auto 0;
 }
+#restore { margin: 0 auto 20px; }
 .shelfActions p {
   margin: 0;
 }
@@ -88,6 +89,17 @@ footer,
   text-decoration: none;
   transform: rotate(2deg);
 }
+#newSketchPage {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto 12px;
+  padding: 8px 12px 11px;
+  background: var(--paper);
+  border: 2px solid;
+  border-radius: 15px;
+  text-align: center;
+}
+#newSketchPage button { max-width: 100%; }
 #remixNote {
   display: flex;
   align-items: center;
@@ -229,6 +241,7 @@ footer,
   height: 42px;
   object-fit: contain;
 }
+.savedArt .inkPreview path { stroke-width: 21; }
 #saved .resume {
   margin: 3px 0;
   color: #005951;

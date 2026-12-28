@@ -352,6 +352,74 @@ summary {
   outline-offset: -3px;
   border-radius: 10px;
 }
+/* Keep the paper, ink and targets in the same proportions on every screen. */
+.paper[data-shape=wide] #picture.pr-connected { aspect-ratio: 1000 / 580 !important; }
+.paper[data-shape=tall] #picture.pr-connected { aspect-ratio: 520 / 775 !important; }
+#site .paper[data-shape=tall], #page .paper[data-shape=tall] {
+  max-width: min(100%, max(295px, 46dvh));
+  margin-inline: auto;
+}
+#site .drive:has(+ [data-shape]) { margin: 0 auto 8px; }
+#site #response:empty { min-height: 0; }
+/* Replies appear below the drawing so a second tap lands in the
+   same place. Keep long replies in sight on a short screen. */
+#site #response:not(:empty) {
+  position: sticky;
+  bottom: 6px;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--paper);
+  padding: 6px 12px;
+  margin: 8px auto;
+  width: fit-content;
+  border: 2px solid;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+/* The ink is the face of a spot. Show a guide for editing and aiming. */
+.pr-drawing-layer[data-spot] :is(.pr-face, .pr-caption) { display: none; }
+.pr-drawing-layer[data-spot] .pr-hit { border-radius: 50%; }
+:is(#sketchPad,#editor) [data-spot] .pr-hit,
+#site [data-spot]:is(:hover,:focus-within,[data-active]) .pr-hit:not(.landing) {
+  border: 5px dashed var(--blue);
+  box-shadow: inset 0 0 0 4px white, 0 0 0 3px white;
+  background: #6cddff22;
+}
+:is(#sketchPad,#editor) [data-spot][data-active] .pr-hit { border-style: solid; background: #ffda5540; }
+/* Put the star inside the actual hit button. Its center is inset
+   from the circle, so both the ink and its cue work with touch. */
+[data-spot][data-tap] .pr-hit::after {
+  content: '✦';
+  position: absolute;
+  right: 16%;
+  top: 16%;
+  pointer-events: auto;
+  border-radius: 50%;
+  color: var(--ink);
+  border: 3px solid;
+  font: 700 31px/1.1 var(--title);
+  text-align: center;
+  width: 35px;
+  background: var(--gold);
+}
+#site .paper button.piece::before,
+.paper[data-shape] .pr-hit::before {
+  content: '';
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+}
+.paper[data-shape] .pr-hit::before { width: 100%; height: 100%; min-width: 72px; min-height: 72px; }
+.paper[data-shape=wide] .pr-hit::before { min-width: 128px; min-height: 128px; }
+.paper[data-shape] .pr-drawing-layer[data-badge]:not([data-badge=''])::after {
+  left: auto;
+  right: 0;
+  bottom: 0;
+  transform: translate(0, 15%);
+}
 
 /* Shared by Studio, the gallery, preview and each exported website. */
 .paper.gridOn::after {
@@ -1047,8 +1115,8 @@ function pageDrawing(project, page) {
   return page.id === 'home' ? project : page.drawing
 }
 function drawingContext(project, page) {
-  const { starter, buttons, value, layout } = pageDrawing(project, page) || project
-  return { starter, buttons, value, layout, theme: page.theme || project.theme, pages: project.pages }
+  const { starter, buttons, value, layout, sketch } = pageDrawing(project, page) || project
+  return { starter, buttons, value, layout, sketch, theme: page.theme || project.theme, pages: project.pages }
 }
 function controls(starter) {
   const map = new Map()
@@ -1087,7 +1155,7 @@ function scene(p, starter, key, editing = false) {
           ((l.width - (l.captionX > l.width * 0.55 ? 63 : 12)) * 1.65) / l.caption.length
         )
       }
-      const delta = b[frame]
+      const delta = b[p.sketch?.paper ? 'wide' : frame]
       translateLayer(l, p.starter === 'sketch' ? sketchShift(l, s[frame], delta) : delta)
     }
   }
@@ -1107,7 +1175,12 @@ function markLinks(root, p) {
     const label = hit.textContent
     hit.title = linkName(label, p, dest)
     hit.setAttribute('aria-label', hit.title)
-    if (dest || p.buttons[key].name.trim()) {
+    const spot = p.starter === 'sketch' && p.sketch.nodes.find((n) => n.key === key)?.spot
+    layer.toggleAttribute('data-spot', !!spot)
+    if (spot) {
+      delete layer.dataset.badge
+      layer.toggleAttribute('data-tap', !!(dest || p.buttons[key].say))
+    } else if (dest || p.buttons[key].name.trim()) {
       layer.dataset.badge = layer.querySelector('.pr-caption') ? (dest ? '↗' : '') : label
     } else delete layer.dataset.badge
   }
@@ -1281,9 +1354,14 @@ function visit(p, drawings, startAt, onPage) {
     heading.textContent = title(page)
     $('#words').textContent = page.text
     root.hidden = !starter
+    $('#response').textContent = ''
     drive.hidden = !starter || (source.starter === 'sketch' && !sketchMoves(source))
     $('#directory').hidden = !starter || !controls(starter).size
     paper.hidden = !starter && !page.art.length
+    setPaperShape(paper, starter && source)
+    const custom = starter && source.starter === 'sketch'
+    if (custom || p.pages.length > 6) paper.before(drive)
+    else paper.after(drive)
     paper.classList.toggle('blank', !starter)
     $('#directory details').open = false
     renderSections($('#sections'), page.sections, (id) => openPage(findPage(id)))
@@ -1304,11 +1382,21 @@ function visit(p, drawings, startAt, onPage) {
     )
     if (starter) {
       function activate(key) {
-        const dest = p.pages.find((target) => target.id === view.buttons[key].page)
-        if (dest) openPage(dest)
-        else $('#response').textContent = labelFor(view, key, controls(starter).get(key))
+        const action = view.buttons[key]
+        const dest = findPage(action.page)
+        if (custom && action.finish && sketchMoves(source) && dial.valueAsNumber < 100) {
+          $('#response').textContent = 'Slide “' + motionLabel(source) + '” all the way to the right first.'
+          dial.focus()
+          return
+        }
+        if (dest) return openPage(dest)
+        const piece = visible.art.find((a) => a.target === 'button:' + key)
+        const hint = piece && source.sketch?.nodes.some((n) => n.key === key && n.spot)
+          ? 'Drag ' + (piece.alt || piece.words || piece.kind) + ' here, or tap it first.' : ''
+        $('#response').textContent = action.say || hint || labelFor(view, key, controls(starter).get(key))
       }
-      $('#response').textContent = ''
+      const dial = $('#slider')
+      if (custom) view.value = 0
       drawing = Playroom.connected(root, scene(view, starter), {
         mode: 'presentation',
         breakpoint: 540,
@@ -1328,15 +1416,15 @@ function visit(p, drawings, startAt, onPage) {
           return action
         })
       )
-      const dial = $('input')
       $('label').textContent = motionLabel(source)
-      dial.value = source.value
+      dial.value = view.value
       dial.oninput = () => {
-        source.value = dial.valueAsNumber
-        drawing.set(source.value)
-        $('output').value = source.value
+        if (!custom) source.value = dial.valueAsNumber
+        drawing.set(dial.valueAsNumber)
+        $('output').value = dial.value
+        $('#response').textContent = ''
       }
-      $('output').value = source.value
+      $('output').value = dial.value
     }
     if (focus) {
       heading.focus({ preventScroll: true })
@@ -1377,8 +1465,11 @@ function inkLayer(paths, width, height) {
   return { type: 'art', key: 'ink', label: 'My drawing', width, height, x: width / 2, y: height / 2, svg }
 }
 function sketchButton(dot, index, width, height) {
-  const w = width === 520 ? 128 : 158
-  const h = dot.icon ? 110 : 66
+  // A spot is a transparent Connected control over the ink. It shares
+  // the same key, keyboard handling and drop rules as a visible button.
+  const diameter = dot.spot && Math.round(Math.min(width, height) * dot.spot / 100)
+  const w = diameter || (width === 520 ? 128 : 158)
+  const h = diameter || (dot.icon ? 110 : 66)
   const x = (n) => clamp(width * n / 100, w / 2 + 6, width - w / 2 - 6)
   const y = (n) => clamp(height * n / 100, h / 2 + 8, height - h / 2 - 8)
   const layer = {
@@ -1386,7 +1477,11 @@ function sketchButton(dot, index, width, height) {
     width: w, height: h, x: x(dot.x), y: y(dot.y), radius: 22, caption: 'Button', fontSize: 24,
     bind: { x: [x(dot.x), x(dot.endX)], y: [y(dot.y), y(dot.endY)] },
   }
-  if (dot.icon) {
+  if (diameter) {
+    delete layer.caption
+    layer.label = 'Spot ' + (index + 1)
+    layer.radius = diameter / 2
+  } else if (dot.icon) {
     layer.captionY = h - 22
     layer.svg = '<g transform="translate(' + (w / 2 - 34) + ' 4) scale(.68)" fill="none" ' +
       'stroke="#182944" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">' +
@@ -1416,8 +1511,17 @@ function sketchDrawing(model) {
   }
   return {
     format: 'playroom-connected', version: 1, title: 'My drawing', parameter: motionLabel(model),
-    value: model.value, wide: frame(1000, 580), tall: frame(520, 775),
+    // New paper keeps its proportions at every width. Older projects
+    // keep both original frame sizes and independent layout offsets.
+    value: model.value,
+    wide: model.sketch.paper === 'tall' ? frame(520, 775) : frame(1000, 580),
+    tall: model.sketch.paper === 'wide' ? frame(1000, 580) : frame(520, 775),
   }
+}
+function setPaperShape(paper, source) {
+  const shape = source?.starter === 'sketch' && source.sketch.paper
+  if (shape) paper.dataset.shape = shape
+  else delete paper.dataset.shape
 }
 function sketchMoves(source) {
   return source.sketch.nodes.some((a) => a.x !== a.endX || a.y !== a.endY)
@@ -1596,7 +1700,9 @@ function playBoard(paper, project, page, navigate, follow, stage) {
     }
     if (site) {
       const r = site.getBoundingClientRect()
-      const dest = onPaper(paper, r.left + r.width * 0.84, r.top + r.height * 0.22)
+      const dest = site.closest('[data-spot]')
+        ? onPaper(paper, r.left + r.width / 2, r.top + r.height / 2)
+        : onPaper(paper, r.left + r.width * 0.84, r.top + r.height * 0.22)
       move(dest.x, dest.y)
     }
     positions[index] = active.point
@@ -2050,8 +2156,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
  </header>
  <section id="recent" hidden aria-labelledby="mine"><h2 id="mine">My sites</h2><div id="saved"></div></section>
+ <button id="restore">Open a project</button>
  <div id="starters"></div>
- <footer><button id="remix" class="gold">Remix Midnight Garden</button><a class="key" href="#remix-ferry">Remix Frog Ferry</a><button id="restore">Open a project</button><a href="learn/index.html">Classroom activity</a><a href="research/index.html">Field guide</a></footer>
+ <footer><button id="remix" class="gold">Remix Midnight Garden</button><a class="key" href="#remix-ferry">Remix Frog Ferry</a><a href="learn/index.html">Classroom activity</a><a href="research/index.html">Field guide</a></footer>
  <script type="application/json" id="example" data-remix="garden">{"format":"playroom-studio-1","starter":"garden","theme":"Lilac","value":76,"pages":[{"id":"home","title":"The Midnight Garden","text":"At midnight, one flower rang like a telephone.\nTap the flower marked “Ring!” to answer it.","art":[]},{"id":"d9ef307e-86a3-4496-8e3a-777663eca2f3","title":"The call","text":"“Help! I’m stuck in the sky!” squeaked a tiny voice.\nWould you ride a comet or climb a rainbow?","art":[{"kind":"Star","x":48.995203251461334,"y":22.7666629767566,"size":13},{"kind":"Comet","x":24.881819544364507,"y":54.03849081667314,"size":32,"page":"157d2edb-cc9e-4d1e-bb3f-6540c3ca295b"},{"kind":"Rainbow","x":74.11668106920713,"y":54.02800945021351,"size":34,"page":"0a533b02-0f73-496a-b7f9-86bda25f43b7"}]},{"id":"157d2edb-cc9e-4d1e-bb3f-6540c3ca295b","title":"Comet express","text":"You zoom past Saturn and catch a kitten in your coat. But how do you get down?\nTap the star for a ride home.","art":[{"kind":"Saturn","x":27.8944861688774,"y":59.079933561400104,"size":35},{"kind":"Cat","x":28.901002879337156,"y":24.78613483436853,"size":21},{"kind":"Comet","x":54.02076073516187,"y":64.11503572641692,"size":19},{"kind":"Star","x":78.1357181832659,"y":29.83262416294643,"size":23,"page":"home"}]},{"id":"0a533b02-0f73-496a-b7f9-86bda25f43b7","title":"Rainbow rescue","text":"At the top you find a kitten painting the sunset. Her ladder blew away!\nTap the heart to lend her your rainbow.","art":[{"kind":"Flower","x":17.846522342672735,"y":71.18436762017987,"size":17},{"kind":"Rainbow","x":51.006520369641784,"y":60.09071416440217,"size":44},{"kind":"Cat","x":51.006370489545866,"y":22.758252003671714,"size":19},{"kind":"Heart","x":81.1501084288819,"y":28.823920271658256,"size":22,"page":"home"}]}],"buttons":{"item0":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"item1":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"item2":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"item3":{"name":"Ring!","page":"d9ef307e-86a3-4496-8e3a-777663eca2f3","wide":[0,0],"tall":[0,0]},"item4":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"item5":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"item6":{"name":"","page":"","wide":[0,0],"tall":[0,0]}}}</script>
  <script type="application/json" id="doorExample" data-remix="door">{"format":"playroom-studio-1","starter":"orbit","theme":"Lilac","value":23,"pages":[{"id":"home","title":"Where’s Miso?","text":"The door has five points and shines at night.","plain":true,"art":[{"kind":"Saturn","x":24,"y":54,"size":33},{"kind":"Heart","x":77,"y":61,"size":25},{"kind":"Star","x":53,"y":37,"size":28,"page":"attic"}]},{"id":"attic","title":"The attic","text":"You found Miso! She’s been chasing comets.","unlisted":true,"art":[{"kind":"Cat","x":47,"y":55,"size":37},{"kind":"Comet","x":78,"y":29,"size":24},{"kind":"Star","x":20,"y":36,"size":13},{"kind":"Star","x":72,"y":74,"size":10}]}],"buttons":{"planet0":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"planet1":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"planet2":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"planet3":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"planet4":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"planet5":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"planet6":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"planet7":{"name":"","page":"","wide":[0,0],"tall":[0,0]}}}</script>
  <script type="application/json" id="crownExample" data-remix="crown" data-page="clues">{"format":"playroom-studio-1","starter":"garden","value":58,"buttons":{"item0":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"item1":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"item2":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"item3":{"name":"Clues","page":"clues","wide":[0,0],"tall":[0,0]},"item4":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"item5":{"name":"","page":"","wide":[0,0],"tall":[0,0]},"item6":{"name":"","page":"","wide":[0,0],"tall":[0,0]}},"theme":"Meadow","pages":[{"id":"home","title":"The Runaway Crown","text":"Frog’s crown has vanished! Tap the flower with a heart to open the case.","art":[]},{"id":"clues","title":"The pond detectives","text":"Flip the three scraps from the crown’s diary. Where did it go?","art":[],"theme":"Lagoon","unlisted":true,"sections":[{"kind":"comic","items":[{"icon":"Frog","text":"My crown just flew away!"},{"icon":"Ghost","text":"Did you see which way?"},{"icon":"Cat","text":"No, but it dropped a diary."}]},{"kind":"cards","items":[{"icon":"Rainbow","text":"Day one","back":"I sailed right over the rainbow."},{"icon":"Comet","text":"Day two","back":"A comet gave me a lift past Mars."},{"icon":"Star","text":"Day three","back":"I landed on a planet with rings. They fit perfectly!"}]},{"kind":"quiz","question":"Where should Frog look?","items":[{"icon":"Berry","text":"The berry patch"},{"icon":"Saturn","text":"Saturn"},{"icon":"Rainbow","text":"The rainbow"}],"correct":1,"reply":"A ring for every finger! Time for a royal rescue.","page":"rescue"}]},{"id":"rescue","title":"A royal rescue","text":"Frog followed the diary into space. Bring the crown back to Frog!","unlisted":true,"theme":"Lilac","drawing":{"starter":"orbit","value":24,"buttons":{"planet0":{"name":"Mercury","page":"","wide":[0,0],"tall":[0,0]},"planet1":{"name":"Venus","page":"","wide":[0,0],"tall":[0,0]},"planet2":{"name":"Earth","page":"","wide":[0,0],"tall":[0,0]},"planet3":{"name":"Mars","page":"","wide":[0,0],"tall":[0,0]},"planet4":{"name":"Jupiter","page":"","wide":[0,0],"tall":[0,0]},"planet5":{"name":"Saturn","page":"","wide":[0,0],"tall":[0,0]},"planet6":{"name":"Uranus","page":"","wide":[0,0],"tall":[0,0]},"planet7":{"name":"Neptune","page":"","wide":[0,0],"tall":[0,0]}}},"art":[{"kind":"Frog","id":"frog","x":50,"y":50,"size":18},{"kind":"Crown","x":8,"y":12,"size":14,"play":"drop","target":"art:frog","page":"home-again"}]},{"id":"home-again","title":"Long live the frog!","text":"You solved the case. Tap Frog to go back to the garden.","theme":"Lemon","unlisted":true,"art":[{"kind":"Frog","x":50,"y":62,"size":33,"page":"home"},{"kind":"Crown","x":50,"y":26,"size":18},{"kind":"Star","x":20,"y":46,"size":11},{"kind":"Star","x":80,"y":46,"size":11}],"sections":[{"kind":"comic","items":[{"icon":"Frog","text":"Stay on my head this time, okay?"},{"icon":"Crown","text":"Sure. Does your head ever visit the Moon?"}]}]}]}</script>
@@ -2069,6 +2176,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <button id="preview" class="green">▶ Preview</button>
  </header>
  <nav id="pages" class="row" aria-label="My pages"></nav>
+ <div id="newSketchPage" class="row" hidden><span>Page linked!</span><button class="green"></button></div>
  <div id="remixNote" hidden><a href="gallery/index.html">‹ Gallery</a><span></span><button id="hideTip" aria-label="Hide remix tip">×</button></div>
  <div class="workbench">
   <section aria-label="Your page" id="page" class="slab">
@@ -2083,7 +2191,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <label id="sceneSwitch"><input type="checkbox" id="showDrawing"> Show drawing</label>
     <button id="addToPage" class="green" hidden>＋ Add to page</button>
     <button id="arrange" class="green">Move parts</button>
-    <button id="pickDrawing" class="green" hidden>＋ Choose a drawing</button>
+    <button id="drawNow" class="green" hidden>✎ Draw your own</button>
+    <button id="pickDrawing" hidden>Pick a starter</button>
+    <button id="markSpot" class="gold" hidden>✦ Add a spot</button>
     <button id="playRule" class="gold">⚡ Play rules</button>
    </div>
    <div id="paper" class="paper">
@@ -2093,7 +2203,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <strong>What goes on this page?</strong>
       <div class="extraPicks"></div>
      </div>
-     <span>Drop a sticker, words or a picture here.</span>
+     <span>Choose Draw your own above, or drop a sticker, words or a picture here.</span>
     </div>
    </div>
    <div id="drive" class="drive">
@@ -2133,6 +2243,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <p class="screenNote" id="linkScreenNote" hidden></p>
     <label for="label">Button words</label><input id="label" maxlength="16">
     <label for="go">Opens this page</label><select id="go"></select>
+    <button id="editAction" class="green" hidden>Edit action</button>
     <button id="connect" class="gold">＋ Make &amp; link a page</button>
     <p id="route"></p>
    </div>
@@ -2243,32 +2354,38 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <button data-mode="pen">✎ Pen</button>
   <button data-mode="erase">Eraser</button>
   <button data-mode="add">＋ Button</button>
+  <button data-mode="spot">✦ Add a spot</button>
   <button data-mode="join">Join</button>
   <button data-mode="move">Move</button>
   <button id="sketchShape">Tall view</button>
  </div>
+ <div id="toolStrip">
  <div class="row" id="pens">
   <div id="inkTray" class="row" role="group" aria-label="Pen colors"></div>
   <div id="penWidths" class="row" role="group" aria-label="Pen size"></div>
  </div>
  <div class="row" id="trails" role="group" aria-label="Style of all connections" hidden></div>
+  <div class="row" id="poses">
+   <button id="sketchStart">Trip start</button>
+   <input type="range" min="0" max="100" value="0" id="sketchMotion" aria-label="Try the motion">
+   <button id="sketchFinish">Trip end</button>
+
+   <button id="sketchAction" class="gold">Link to a page</button>
+  </div>
  <p id="sketchHelp" role="status"></p>
+ </div>
  <div id="sketchSurface" tabindex="0" role="group" aria-label="Drawing paper" aria-describedby="sketchHelp">
   <div id="sketchScene"></div>
   <svg viewBox="0 0 1000 580" aria-hidden="true"><path fill="none" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/></svg>
  </div>
  <div id="sketchOptions" hidden>
   <div class="row" id="sketchSelection">
-   <label>Button words <input id="sketchName" maxlength="16" autocomplete="off"></label>
+   <label><span id="sketchLabel">Button words</span> <input id="sketchName" maxlength="16" autocomplete="off"></label>
+   <label id="spotSizeLabel" hidden>Spot size <input id="spotSize" type="range" min="12" max="50"></label>
    <button id="sketchIcon" class="green">＋ Sticker</button>
    <button id="sketchDelete">Remove button</button>
   </div>
-  <div class="row" id="poses">
-   <button id="sketchStart">Start</button>
-   <input type="range" min="0" max="100" value="0" id="sketchMotion" aria-label="Try the motion">
-   <button id="sketchFinish">Finish</button>
-  </div>
-  <p id="motionTip">Choose <b>Finish</b> and move a button. Slide back to see it travel.</p>
+  <p id="motionTip"></p>
   <div class="row" id="motionTools" hidden>
    <label>Slider name <input id="motionName" maxlength="16" placeholder="Move" autocomplete="off"></label>
    <button id="sketchStill" disabled>Hold still</button>
@@ -2279,6 +2396,33 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <h2 id="discardTitle">Leave this drawing?</h2>
  <p>Changes since you opened the paper will be lost.</p>
  <div class="row"><button data-close autofocus class="green">Keep drawing</button><button id="discardChanges">Discard changes</button></div>
+</dialog>
+<dialog id="spotDialog" aria-labelledby="spotTitle">
+ <form id="spotForm">
+  <h2 id="spotTitle">Make this spot play</h2>
+  <label id="spotNameField">Name this spot<input id="spotName" maxlength="16" placeholder="Monster’s mouth"></label>
+  <div class="row" id="spotKinds" role="group" aria-label="How to play">
+   <button type="button" id="onTap">Tap this spot</button>
+   <button type="button" id="onCatch">Catch a piece</button>
+  </div>
+  <div id="catchFields">
+   <label for="spotActor">What lands here?</label>
+   <select id="spotActor"></select>
+   <button type="button" id="catchNew">＋ New sticker</button>
+   <p id="replaceRule" hidden></p>
+  </div>
+  <label for="spotPage" id="spotResult">When tapped</label>
+  <select id="spotPage"></select>
+  <button type="button" id="spotNewPage">＋ Make &amp; link a page</button>
+  <div id="spotCreate" hidden>
+   <label>New page name<input id="spotTitleInput" maxlength="55" placeholder="Inside the monster"></label>
+   <label class="secretOption"><input type="checkbox" id="spotSecret"> Leave this page out of the visitor menu</label>
+  </div>
+  <label id="spotMessage">What should it say?<input id="spotReply" maxlength="120" placeholder="You found me!"></label>
+  <label class="secretOption" id="spotGate" hidden><input type="checkbox" id="spotFinish"> Only after the slider reaches the end</label>
+  <p id="spotExplain"></p>
+  <div class="row"><button type="button" id="cancelAction">Cancel</button><button class="green" id="saveAction">Done</button></div>
+ </form>
 </dialog>
 
 <dialog id="switchDrawing" aria-labelledby="changeTitle">
@@ -2319,6 +2463,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <dialog id="firstRule" aria-labelledby="firstTitle">
  <h2 id="firstTitle">Give a piece a job</h2>
+ <button id="firstSpot" class="gold" hidden>✦ Make part of my drawing interactive</button>
  <div id="catDemo" aria-hidden="true"></div>
  <p>Add a sticker, words or a picture first. Or try a tiny game. Drag the heart to the cat to make it purr.</p>
  <div class="row"><button data-close>Back</button><button id="tryGame" class="green">Add cat game</button></div>
@@ -2337,6 +2482,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div id="targets" hidden>
    <label for="target">Where does it go?</label>
    <select id="target"></select>
+   <button type="button" id="catchSpot" class="gold" hidden>✦ Pick a spot on my drawing</button>
+   <p id="needTarget" hidden>Add a sticker or a button to catch this piece.</p>
    <div id="targetPics" class="row"></div>
   </div>
   <div id="ruleDest">
@@ -2394,6 +2541,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="src/workshop.js"></script>
 <script src="src/maker.js"></script>
 <script src="src/page-tools.js"></script>
+<script src="src/sketch-actions.js"></script>
 <script src="src/sketch-edit.js"></script>
 <script src="src/sketch-pad.js"></script>
 <script src="src/editor.js"></script>

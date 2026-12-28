@@ -20,8 +20,11 @@ function inkLayer(paths, width, height) {
   return { type: 'art', key: 'ink', label: 'My drawing', width, height, x: width / 2, y: height / 2, svg }
 }
 function sketchButton(dot, index, width, height) {
-  const w = width === 520 ? 128 : 158
-  const h = dot.icon ? 110 : 66
+  // A spot is a transparent Connected control over the ink. It shares
+  // the same key, keyboard handling and drop rules as a visible button.
+  const diameter = dot.spot && Math.round(Math.min(width, height) * dot.spot / 100)
+  const w = diameter || (width === 520 ? 128 : 158)
+  const h = diameter || (dot.icon ? 110 : 66)
   const x = (n) => clamp(width * n / 100, w / 2 + 6, width - w / 2 - 6)
   const y = (n) => clamp(height * n / 100, h / 2 + 8, height - h / 2 - 8)
   const layer = {
@@ -29,7 +32,11 @@ function sketchButton(dot, index, width, height) {
     width: w, height: h, x: x(dot.x), y: y(dot.y), radius: 22, caption: 'Button', fontSize: 24,
     bind: { x: [x(dot.x), x(dot.endX)], y: [y(dot.y), y(dot.endY)] },
   }
-  if (dot.icon) {
+  if (diameter) {
+    delete layer.caption
+    layer.label = 'Spot ' + (index + 1)
+    layer.radius = diameter / 2
+  } else if (dot.icon) {
     layer.captionY = h - 22
     layer.svg = '<g transform="translate(' + (w / 2 - 34) + ' 4) scale(.68)" fill="none" ' +
       'stroke="#182944" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">' +
@@ -59,8 +66,17 @@ function sketchDrawing(model) {
   }
   return {
     format: 'playroom-connected', version: 1, title: 'My drawing', parameter: motionLabel(model),
-    value: model.value, wide: frame(1000, 580), tall: frame(520, 775),
+    // New paper keeps its proportions at every width. Older projects
+    // keep both original frame sizes and independent layout offsets.
+    value: model.value,
+    wide: model.sketch.paper === 'tall' ? frame(520, 775) : frame(1000, 580),
+    tall: model.sketch.paper === 'wide' ? frame(1000, 580) : frame(520, 775),
   }
+}
+function setPaperShape(paper, source) {
+  const shape = source?.starter === 'sketch' && source.sketch.paper
+  if (shape) paper.dataset.shape = shape
+  else delete paper.dataset.shape
 }
 function sketchMoves(source) {
   return source.sketch.nodes.some((a) => a.x !== a.endX || a.y !== a.endY)

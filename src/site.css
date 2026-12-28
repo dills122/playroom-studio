@@ -333,3 +333,71 @@ summary {
   outline-offset: -3px;
   border-radius: 10px;
 }
+/* Keep the paper, ink and targets in the same proportions on every screen. */
+.paper[data-shape=wide] #picture.pr-connected { aspect-ratio: 1000 / 580 !important; }
+.paper[data-shape=tall] #picture.pr-connected { aspect-ratio: 520 / 775 !important; }
+#site .paper[data-shape=tall], #page .paper[data-shape=tall] {
+  max-width: min(100%, max(295px, 46dvh));
+  margin-inline: auto;
+}
+#site .drive:has(+ [data-shape]) { margin: 0 auto 8px; }
+#site #response:empty { min-height: 0; }
+/* Replies appear below the drawing so a second tap lands in the
+   same place. Keep long replies in sight on a short screen. */
+#site #response:not(:empty) {
+  position: sticky;
+  bottom: 6px;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--paper);
+  padding: 6px 12px;
+  margin: 8px auto;
+  width: fit-content;
+  border: 2px solid;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+/* The ink is the face of a spot. Show a guide for editing and aiming. */
+.pr-drawing-layer[data-spot] :is(.pr-face, .pr-caption) { display: none; }
+.pr-drawing-layer[data-spot] .pr-hit { border-radius: 50%; }
+:is(#sketchPad,#editor) [data-spot] .pr-hit,
+#site [data-spot]:is(:hover,:focus-within,[data-active]) .pr-hit:not(.landing) {
+  border: 5px dashed var(--blue);
+  box-shadow: inset 0 0 0 4px white, 0 0 0 3px white;
+  background: #6cddff22;
+}
+:is(#sketchPad,#editor) [data-spot][data-active] .pr-hit { border-style: solid; background: #ffda5540; }
+/* Put the star inside the actual hit button. Its center is inset
+   from the circle, so both the ink and its cue work with touch. */
+[data-spot][data-tap] .pr-hit::after {
+  content: '✦';
+  position: absolute;
+  right: 16%;
+  top: 16%;
+  pointer-events: auto;
+  border-radius: 50%;
+  color: var(--ink);
+  border: 3px solid;
+  font: 700 31px/1.1 var(--title);
+  text-align: center;
+  width: 35px;
+  background: var(--gold);
+}
+#site .paper button.piece::before,
+.paper[data-shape] .pr-hit::before {
+  content: '';
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+}
+.paper[data-shape] .pr-hit::before { width: 100%; height: 100%; min-width: 72px; min-height: 72px; }
+.paper[data-shape=wide] .pr-hit::before { min-width: 128px; min-height: 128px; }
+.paper[data-shape] .pr-drawing-layer[data-badge]:not([data-badge=''])::after {
+  left: auto;
+  right: 0;
+  bottom: 0;
+  transform: translate(0, 15%);
+}

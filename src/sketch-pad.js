@@ -4,30 +4,36 @@ $('#sketchSurface').addEventListener('click', (e) => {
   if (e.detail && !$('#sketchTools [data-mode=join][aria-pressed=true]')) e.stopPropagation()
 }, true)
 
-function openSketch() {
+function openSketch(request = {}) {
   const old = pageDrawing(project, page())
   const initial = old?.starter === 'sketch'
     ? { starter: 'sketch', value: old.value, buttons: old.buttons, sketch: old.sketch }
     : freshDrawing('sketch')
   let draft = structuredClone(initial)
+  let pending = { pages: [], catches: {}, release: [] }
   const pad = $('#sketchPad'), surface = $('#sketchSurface'), root = $('#sketchScene')
   const overlay = surface.querySelector(':scope > svg')
   const path = overlay.firstChild
   const name = $('#sketchName'), motionName = $('#motionName')
   const history = sketchHistory()
   let view = map ? variant() : matchMedia('(max-width: 560px)').matches ? 'tall' : 'wide'
+  const empty = () => !draft.sketch.nodes.length && !draft.sketch.paths.length
+  view = draft.sketch.paper || view
+  let compact = false
   let selected = draft.buttons[chosen] ? chosen : draft.sketch.nodes[0]?.key
-  let mode = selected ? 'move' : 'pen'
+  let mode = request.spot ? 'spot' : selected ? 'move' : 'pen'
   let drawing, gesture, joinStart, typing
   let ink = 0, pen = 'Pen', nextKey = 1
   const current = () => draft.sketch.nodes.find((n) => n.key === selected)
-  const snapshot = () => structuredClone({ draft, selected })
+  const snapshot = () => structuredClone({ draft, selected, pending })
   const remember = () => history.push(snapshot())
 
   function paint() {
-    const spec = scene({ ...draft, pages: project.pages }, sketchDrawing(draft), selected)
+    const context = { ...draft, pages: [...project.pages, ...pending.pages] }
+    const spec = scene(context, sketchDrawing(draft), selected)
     if (drawing) drawing.update(spec, view)
     else drawing = Playroom.connected(root, spec, { mode: 'presentation', variant: view, activate: choose })
+    markLinks(root, context)
   }
   function historyButtons() {
     $('#sketchUndo').disabled = !history.canUndo
@@ -41,7 +47,10 @@ function openSketch() {
     const node = current()
     surface.classList.toggle('tall', view === 'tall')
     overlay.setAttribute('viewBox', view === 'wide' ? '0 0 1000 580' : '0 0 520 775')
-    $('#sketchShape').textContent = view === 'wide' ? 'Tall view' : 'Wide view'
+    surface.classList.toggle('compactPad', compact)
+    $('#sketchShape').textContent = draft.sketch.paper && !empty()
+      ? compact ? 'Full view' : 'Small view'
+      : view === 'wide' ? 'Switch to tall' : 'Switch to wide'
     $('#sketchUse').disabled = !nodes.length && !paths.length
     historyButtons()
     for (const b of pad.querySelectorAll('[data-mode]'))
@@ -55,6 +64,13 @@ function openSketch() {
       b.textContent = i === ink ? '✓' : ''
     })
     $('#sketchOptions').hidden = !node || mode === 'pen' || mode === 'erase'
+    $('#poses').hidden = $('#sketchOptions').hidden || mode === 'join'
+    $('#sketchLabel').textContent = node?.spot ? 'Spot name' : 'Button words'
+    $('#spotSizeLabel').hidden = !node?.spot
+    $('#spotSize').value = node?.spot || 24
+    $('#sketchIcon').hidden = !!node?.spot
+    $('#sketchDelete').textContent = node?.spot ? 'Remove spot' : 'Remove button'
+    $('#sketchAction').textContent = node?.spot ? 'Spot actions' : 'Link to a page'
     $('#sketchIcon').textContent = node?.icon ? 'Change sticker' : '＋ Sticker'
     name.value = draft.buttons[selected]?.name || ''
     name.placeholder = node ? labelFor({ ...draft, pages: project.pages }, selected,
@@ -65,19 +81,24 @@ function openSketch() {
     motionName.value = motion || ''
     $('#motionTools').hidden = !sketchMoves(draft)
     $('#motionTip').hidden = !$('#motionTools').hidden
+    $('#motionTip').textContent = node?.spot
+      ? 'Use Spot size to make the area easier to tap. Try it in Preview.'
+      : 'Choose Trip end and move a button. Slide back to see it travel.'
     $('#sketchStill').disabled = !node || (node.x === node.endX && node.y === node.endY)
     paint()
     const overlap = drawing.report.issues.some((i) => i.code === 'overlap')
     $('#sketchHelp').textContent = note || (overlap ? 'Two buttons overlap. Try moving one away.' : {
-      pen: 'Draw here. Add links with ＋ Button.',
+      pen: 'Add a spot to tap your art. Use ＋ Button for words or stickers.',
+      spot: 'Tap your drawing where a friend can tap or drop a piece.',
       erase: 'Tap a pen mark to erase the whole stroke.',
-      add: 'Tap the paper or press Enter on it to add a button. Name it below.',
+      add: 'Tap the paper or press Enter to add a button.',
       join: nodes.length < 2 ? 'Add two buttons first. Then join them with a line.'
         : joinStart ? 'Now choose the other button.' : 'Pick two buttons to join them. Repeat to take the line away.',
       move: !node ? 'Choose ＋ Button to add something you can move.'
+        : node.spot ? 'Only the spot moves. The ink stays still. Try a sticker button for motion.'
         : draft.value === 100 ? 'Move a button to where its trip ends. Slide back to watch.'
-        : draft.value === 0 ? 'Drag a button or use its arrow keys. The lines follow along.'
-        : 'Move the whole trip here. Choose Start or Finish to change just one end.',
+        : draft.value === 0 ? 'Drag to move. Choose Trip end to set the end of a trip.'
+        : 'Move the whole trip here. Choose Trip start or Trip end to change just one end.',
     }[mode])
   }
   function setMode(next) {
@@ -96,18 +117,40 @@ function openSketch() {
         if (i < 0) joins.push([joinStart, key])
         else joins.splice(i, 1)
         joinStart = null
+        mode = 'move'
       } else joinStart = key
-    } else if (mode !== 'add') mode = 'move'
+    } else if (mode !== 'add' && mode !== 'spot') mode = 'move'
     show()
+  }
+  function editAction(before) {
+    sketchAction(draft, pending, selected, before ? request : {}, (commit, made) => {
+      history.push(before || snapshot())
+      commit()
+      request = {}
+      mode = 'move'
+      show(made ? 'Page linked! Choose Use drawing, then open your new page.' :
+        'Ready! Choose Use drawing, then try Preview.')
+    }, () => {
+      if (before) restore(before)
+      else show()
+    })
   }
   function add(x, y) {
     if (draft.sketch.nodes.length >= sketchLimits.nodes) return show('Remove a button to add another.')
-    remember()
+    const before = snapshot()
+    if (empty()) draft.sketch.paper = view
     // Never transfer a deleted button's drop rules to its replacement.
     while (draft.buttons['dot' + nextKey] || old?.buttons['dot' + nextKey]) nextKey++
     selected = 'dot' + nextKey++
     addSketchButton(draft, selected, x, y)
-    show()
+    if (mode === 'spot') {
+      current().spot = 24
+      show()
+      editAction(before)
+    } else {
+      history.push(before)
+      show()
+    }
   }
   function center(frame) {
     const { center } = frame.controls.find((c) => c.key === selected)
@@ -162,7 +205,7 @@ function openSketch() {
       const frame = drawing.report
       const [cx, cy] = center(frame)
       gesture = { id: e.pointerId, x, y, frame, cx, cy }
-    } else if (mode === 'add') return add(x, y)
+    } else if (mode === 'add' || mode === 'spot') return add(x, y)
     else if (current()) {
       remember()
       placeSketchButton(current(), drawing.report, x, y, draft.value)
@@ -188,6 +231,7 @@ function openSketch() {
       if (gesture.points) {
         remember()
         const { ink, pen, points } = gesture
+        if (empty()) draft.sketch.paper = view
         draft.sketch.paths.push({ ink, pen, points })
       } else if (gesture.before) history.push(gesture.before)
     } else if (gesture.before) draft = gesture.before.draft
@@ -197,7 +241,7 @@ function openSketch() {
   }
   surface.onkeydown = (e) => {
     if (gesture) return
-    if (mode === 'add' && e.target === surface && [' ', 'Enter'].includes(e.key)) {
+    if (['add', 'spot'].includes(mode) && e.target === surface && [' ', 'Enter'].includes(e.key)) {
       e.preventDefault()
       const i = draft.sketch.nodes.length
       return add(20 + 30 * (i % 3), 20 + 20 * (Math.floor(i / 3) % 4))
@@ -239,7 +283,8 @@ function openSketch() {
     return b
   }))
   $('#sketchShape').onclick = () => {
-    view = view === 'wide' ? 'tall' : 'wide'
+    if (draft.sketch.paper && !empty()) compact = !compact
+    else view = view === 'wide' ? 'tall' : 'wide'
     show()
     surface.scrollIntoView({ block: 'nearest' })
   }
@@ -254,6 +299,15 @@ function openSketch() {
       paint()
     }
   }
+  $('#sketchAction').onclick = () => editAction()
+  const size = $('#spotSize')
+  size.oninput = () => {
+    if (typing !== size) remember()
+    typing = size
+    current().spot = size.valueAsNumber
+    paint()
+  }
+  size.onchange = size.onblur = () => { typing = null }
   $('#sketchIcon').onclick = () => chooseIcon((icon) => {
     if (current().icon === icon) return
     remember()
@@ -263,6 +317,7 @@ function openSketch() {
   }, current(), false, !!current().icon)
   $('#sketchDelete').onclick = () => {
     remember()
+    delete pending.catches[selected]
     removeSketchButton(draft, selected)
     selected = draft.sketch.nodes[0]?.key
     setMode('add')
@@ -271,8 +326,13 @@ function openSketch() {
     if (gesture) return
     typing = null
     const state = history.step(snapshot(), redo)
+    restore(state)
+  }
+  function restore(state) {
     draft = state.draft
+    pending = state.pending
     selected = state.selected
+    view = draft.sketch.paper || view
     joinStart = null
     show()
   }
@@ -295,15 +355,17 @@ function openSketch() {
     remember()
     const frame = drawing.report
     placeSketchButton(current(), frame, ...center(frame), draft.value, true)
-    show('That button will stay here. Choose Finish to give it a new trip.')
+    show('That button will stay here. Choose Trip end to give it a new trip.')
     $('#sketchStart').focus()
   }
   $('#sketchUse').onclick = () => {
     pad.close()
-    applyDrawing('sketch', draft)
+    if (!sketchMoves(draft))
+      for (const b of Object.values(draft.buttons)) delete b.finish
+    applyDrawing('sketch', draft, pending)
   }
   $('#sketchCancel').onclick = () => {
-    if (JSON.stringify(initial) === JSON.stringify(draft)) pad.close()
+    if (!Object.keys(pending.catches).length && JSON.stringify(initial) === JSON.stringify(draft)) pad.close()
     else $('#discardSketch').showModal()
   }
   pad.oncancel = (e) => {
@@ -321,4 +383,5 @@ function openSketch() {
   pad.showModal()
   pad.scrollTop = 0
   show()
+  if (request.action && selected) editAction()
 }

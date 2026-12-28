@@ -14,16 +14,28 @@ For a consistent local address, run `npm start` with Node.js 22 from the reposit
 
 For an example, [play Frog Ferry](https://dills122.github.io/playroom-studio/examples/Frog-Ferry.html) or [open your own copy](https://dills122.github.io/playroom-studio/#remix-ferry). Tap Pip, choose **Edit drawing** and try **Change sticker**. Can you turn the ferry into a cat taxi? For an offline remix, open [the project file](examples/Frog-Ferry.playroom) in Studio.
 
-1. [Start blank](https://dills122.github.io/playroom-studio/#blank) and tap **Choose a drawing**. Try one of the six illustrated layouts or choose **Draw your own**.
-2. Pick a color and pen size. Sketch an island. **Eraser** removes a whole stroke.
-3. Choose **＋ Button**, tap the island and type “Fort” under **Button words**. Choose **＋ Sticker** to give the fort a guard. Add a second button called “Forest”.
-4. Choose **Join** and tap the two buttons. Pick **Line**, **Dots** or **Curve** to change all the paths. Pick the same pair again to disconnect them.
-5. Choose **Finish** and drag the fort. Slide back to **Start** to see it travel. Name the slider “Forest trip” and try **Tall view** to check the phone layout.
-6. Choose **Use drawing** to save the map on your page. Tap **Forest** and choose **Make & link a page**. Write a clue there. Go back to Home and test the link in **Preview**.
+### Feed a monster
 
-**Edit drawing** takes you back to the selected button. Moving it with the slider in the middle moves the whole trip. **Start** and **Finish** let you adjust one end of a trip. **Hold still** parks the button where you see it. Stickers added to buttons travel with them. Pen marks stay on the paper.
+1. [Start blank](https://dills122.github.io/playroom-studio/#blank) and select **Draw your own**. For the six illustrated layouts, choose **Pick a starter** instead.
+2. Choose a pen size and color. Draw a monster with a big mouth. **Eraser** removes one whole stroke.
+3. Choose **Add a spot** and tap inside the mouth. Call the spot “Mouth”. Choose **Catch a piece**. Pick a sticker or use a piece already on the page.
+4. Write “BURP!” or choose **Make & link a page** and name the surprise. Choose **Done** or **Make & link page**, then **Use drawing**. If you made a page, open it above the drawing and add your punchline.
+5. Go to Home and choose **Preview**. Drag the snack onto the mouth. You can also tap the snack and then tap the mouth.
 
-From the keyboard, choose **＋ Button**, Tab to the paper and press Enter. Use the arrow keys to move the button. **Undo** and **Redo** work inside the drawing, including Ctrl or ⌘ Z and Shift with the same shortcut. **Cancel** lets you discard an unfinished draft. After **Use drawing**, Undo in the editor restores the previous drawing.
+Try giving the monster a ticklish ear. Add another spot and choose **Tap this spot** to show a message or open a page. Each spot is a clear circle over your picture. You can move it and change **Spot size**. A little star marks a tap action. A drop target lights up when a friend picks up its piece.
+
+### Make a moving map
+
+1. Choose **Draw your own**. Before the first mark, you can switch between wide and tall paper. New drawings keep the shape of the paper even on a different screen. **Small view** shows a smaller preview. Older maps keep their original wide and tall layouts.
+2. Draw an island. Choose **＋ Button**, tap the island and type “Fort” under **Button words**. Choose **＋ Sticker** to give the fort a guard. Add a second button called “Forest”.
+3. Choose **Join**, pick **Line**, **Dots** or **Curve** and tap two buttons. Repeat with the same pair to disconnect them.
+4. Choose **Trip end** and drag the fort. Slide back to **Trip start** to see it travel. Name the slider “Forest trip”.
+5. Select the fort and choose **Link to a page**. Make a surprise page and check **Only after the slider reaches the end**. Choose **Make & link page** and **Use drawing**. Open your new page to write a clue.
+6. Go to Home and try **Preview**. Tap the fort before and after the trip. Each visit to a hand-drawn page starts at zero.
+
+**Edit drawing** takes you back to the selected button. Moving it with the slider in the middle moves the whole trip. **Trip start** and **Trip end** let you adjust one end of a trip. **Hold still** parks the button where you see it. Stickers added to buttons travel with them. Pen marks stay on the paper.
+
+From the keyboard, choose **＋ Button** or **Add a spot**, Tab to the paper and press Enter. Use the arrow keys to move the selection. **Undo** and **Redo** work inside the drawing, including Ctrl or ⌘ Z and Shift with the same shortcut. **Cancel** lets you discard an unfinished draft, including any pages or game pieces you just made in it. After **Use drawing**, Undo in the editor restores the previous drawing.
 
 A button can open a page or serve as a drop target. The six illustrated starters also let you pin separate pieces to moving parts. **Change drawing** keeps your page text, pieces and activities. Switching drawings replaces the old drawing’s motion, button links, pins and drop targets. Undo brings them back.
 
@@ -171,7 +183,7 @@ The sticker points to the page’s **ID**. The title is what a visitor reads. Tr
 
 | If you’re curious about… | Follow the code |
 | --- | --- |
-| How a sketch becomes two layouts | [Drawing model and frame builder](src/sketch.js), [movement and undo](src/sketch-edit.js), [drawing tools](src/sketch-pad.js) |
+| How a sketch becomes two layouts | [Drawing model and frame builder](src/sketch.js), [movement and undo](src/sketch-edit.js), [drawing tools](src/sketch-pad.js), [spot actions](src/sketch-actions.js) |
 | How a click turns into a different page | [`visit` and `openPage`](src/site.js) |
 | Why a planet moves when you drag the orbit | [Drawing groups](src/parts.js) and [picture pins](src/wires.js) |
 | How dropping a snack on a flower triggers a surprise | [Play rules](src/play.js) |
@@ -193,7 +205,7 @@ npm test
 
 To add a pen size or connection style, start with `penWidths` or `trails` in [sketch.js](src/sketch.js). The picker, project validator and offline renderer share these choices. Saved projects keep the name of the choice, so keep existing names working. Rebuild and check an old project as well as your new one.
 
-[The ferry checks](test/ferry.mjs) add a new stop and page, check all 101 slider positions in both layouts, open older drawings and play the changed game offline. [The drawing checks](test/sketch.mjs) start blank, try all six pictures, sketch a moving map with a game target, link a second drawing and play the exported site offline. [The remix checks](test/remix.mjs) cover saved arrangements, retry hints and editing comics on a phone.
+[The spot checks](test/spots.mjs) build a snack game, test the slider lock, import an editable copy and measure the paper on seven screen sizes. [The ferry checks](test/ferry.mjs) add a new stop and page, check all 101 slider positions in both layouts, open older drawings and play the changed game offline. [The drawing checks](test/sketch.mjs) start blank, try all six pictures, sketch a moving map with a game target, link a second drawing and play the exported site offline. [The remix checks](test/remix.mjs) cover saved arrangements, retry hints and editing comics on a phone.
 
 [The layout checks](test/workshop.mjs) exercise all six copies in both shapes, including group and child movement, cancelled gestures, slider changes, fit checks, undo, reload, project import, preview links and offline navigation. Run just these with `node test/workshop.mjs` after building. For example, use `BROWSER=webkit STUDIO_URL=http://127.0.0.1:4178/ node test/workshop.mjs` with the local server running.
 

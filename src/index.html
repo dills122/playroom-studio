@@ -37,8 +37,9 @@
   </div>
  </header>
  <section id="recent" hidden aria-labelledby="mine"><h2 id="mine">My sites</h2><div id="saved"></div></section>
+ <button id="restore">Open a project</button>
  <div id="starters"></div>
- <footer><button id="remix" class="gold">Remix Midnight Garden</button><a class="key" href="#remix-ferry">Remix Frog Ferry</a><button id="restore">Open a project</button><a href="learn/index.html">Classroom activity</a><a href="research/index.html">Field guide</a></footer>
+ <footer><button id="remix" class="gold">Remix Midnight Garden</button><a class="key" href="#remix-ferry">Remix Frog Ferry</a><a href="learn/index.html">Classroom activity</a><a href="research/index.html">Field guide</a></footer>
  <script type="application/json" id="example" data-remix="garden">@@story@@</script>
  <script type="application/json" id="doorExample" data-remix="door">@@door@@</script>
  <script type="application/json" id="crownExample" data-remix="crown" data-page="clues">@@crown@@</script>
@@ -56,6 +57,7 @@
   <button id="preview" class="green">▶ Preview</button>
  </header>
  <nav id="pages" class="row" aria-label="My pages"></nav>
+ <div id="newSketchPage" class="row" hidden><span>Page linked!</span><button class="green"></button></div>
  <div id="remixNote" hidden><a href="gallery/index.html">‹ Gallery</a><span></span><button id="hideTip" aria-label="Hide remix tip">×</button></div>
  <div class="workbench">
   <section aria-label="Your page" id="page" class="slab">
@@ -70,7 +72,9 @@
     <label id="sceneSwitch"><input type="checkbox" id="showDrawing"> Show drawing</label>
     <button id="addToPage" class="green" hidden>＋ Add to page</button>
     <button id="arrange" class="green">Move parts</button>
-    <button id="pickDrawing" class="green" hidden>＋ Choose a drawing</button>
+    <button id="drawNow" class="green" hidden>✎ Draw your own</button>
+    <button id="pickDrawing" hidden>Pick a starter</button>
+    <button id="markSpot" class="gold" hidden>✦ Add a spot</button>
     <button id="playRule" class="gold">⚡ Play rules</button>
    </div>
    <div id="paper" class="paper">
@@ -80,7 +84,7 @@
       <strong>What goes on this page?</strong>
       <div class="extraPicks"></div>
      </div>
-     <span>Drop a sticker, words or a picture here.</span>
+     <span>Choose Draw your own above, or drop a sticker, words or a picture here.</span>
     </div>
    </div>
    <div id="drive" class="drive">
@@ -120,6 +124,7 @@
     <p class="screenNote" id="linkScreenNote" hidden></p>
     <label for="label">Button words</label><input id="label" maxlength="16">
     <label for="go">Opens this page</label><select id="go"></select>
+    <button id="editAction" class="green" hidden>Edit action</button>
     <button id="connect" class="gold">＋ Make &amp; link a page</button>
     <p id="route"></p>
    </div>
@@ -193,6 +198,7 @@
 </dialog>
 <dialog id="firstRule" aria-labelledby="firstTitle">
  <h2 id="firstTitle">Give a piece a job</h2>
+ <button id="firstSpot" class="gold" hidden>✦ Make part of my drawing interactive</button>
  <div id="catDemo" aria-hidden="true"></div>
  <p>Add a sticker, words or a picture first. Or try a tiny game. Drag the heart to the cat to make it purr.</p>
  <div class="row"><button data-close>Back</button><button id="tryGame" class="green">Add cat game</button></div>
@@ -211,6 +217,8 @@
   <div id="targets" hidden>
    <label for="target">Where does it go?</label>
    <select id="target"></select>
+   <button type="button" id="catchSpot" class="gold" hidden>✦ Pick a spot on my drawing</button>
+   <p id="needTarget" hidden>Add a sticker or a button to catch this piece.</p>
    <div id="targetPics" class="row"></div>
   </div>
   <div id="ruleDest">
@@ -268,6 +276,7 @@
 <script src="src/workshop.js"></script>
 <script src="src/maker.js"></script>
 <script src="src/page-tools.js"></script>
+<script src="src/sketch-actions.js"></script>
 <script src="src/sketch-edit.js"></script>
 <script src="src/sketch-pad.js"></script>
 <script src="src/editor.js"></script>

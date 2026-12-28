@@ -69,36 +69,19 @@
 #sketchMotion { flex: 1; max-width: 315px; min-width: 50px; accent-color: var(--focus); }
 #sketchPad p { font-size: 16px; margin: 8px auto; max-width: 55ch; }
 #sketchPad #sketchHelp { max-width: 68ch; min-height: 1.35em; }
-@media(max-width: 640px) {
-  #sketchPad { padding-inline: 9px; }
-  #sketchTitle { flex: 1 0 100%; font-size: 21px; }
-  #sketchPad .row { gap: 6px; }
-  #sketchPad button:not(.pr-hit) { font-size: 15px; padding: 6px 8px; }
-  #sketchTools #sketchShape { margin: 0; }
-  #inkTray button { min-width: 37px; min-height: 37px; }
-  #sketchPad header { padding-top: 7px; }
-  #sketchPad { scroll-padding-top: 110px; }
-}
-@media(max-height: 660px) {
-  #sketchTitle {
-    position: absolute;
-    clip-path: inset(50%);
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-  }
-  #sketchPad { scroll-padding-top: 72px; }
-  #sketchTools, #inkTray { margin-block: 9px 6px; }
-  #sketchPad p { font-size: 15px; }
-  #sketchSurface { margin-block: 7px; }
-}
-#pens, #trails { margin: 12px auto; }
-#pens #inkTray { margin: 0 10px 0 0; }
-#penWidths button {
-  display: grid;
-  place-items: center;
-  padding: 4px;
-}
+
+/* Keep the same space above the paper as tools change. */
+#toolStrip { height: 92px; display: flex; flex-direction: column; justify-content: center; }
+#sketchPad #sketchHelp { margin: 6px auto 0; line-height: 1.2; }
+#sketchPad #sketchTools { flex-wrap: wrap; margin: 11px auto 5px; }
+#sketchTools button { padding-inline: 10px; }
+#sketchSurface { width: min(100%, 76dvh); margin: 8px auto; }
+#sketchSurface.tall { width: min(100%, 29dvh); }
+#sketchSurface.compactPad { max-width: min(75%, 305px); }
+#sketchSurface.tall.compactPad { max-width: 22dvh; }
+#sketchPad #poses { margin: 0 auto; width: 100%; }
+#inkTray button { width: 42px; min-width: 42px; min-height: 42px; }
+#penWidths button { display: grid; place-items: center; padding: 4px; }
 #penWidths button::before {
   content: '';
   background: var(--ink);
@@ -107,20 +90,58 @@
   border-radius: 20px;
   transform: rotate(-14deg);
 }
+#sketchPad #pens { gap: 16px; }
 #motionTools, #sketchSelection { flex-wrap: wrap; }
 #sketchPad #motionTip { font-size: 15px; }
 #discardSketch { text-align: center; }
-@media(max-width: 640px) {
-  #sketchUndo span, #sketchRedo span { display: none; }
-  #sketchPad header button:is(#sketchUndo, #sketchRedo) { padding: 6px; }
-  #sketchPad #sketchHelp { min-height: 2.7em; }
-  #pens #inkTray { margin: 0; }
+#spotSize { width: 120px; }
+#spotDialog { width: min(94vw, 460px); max-height: 94dvh; padding: 18px 22px; }
+#spotDialog h2 { text-align: center; }
+#spotKinds, #catchNew, #catchSpot, #spotNewPage { margin-top: 12px; }
+#spotKinds button { flex: 1; padding-inline: 6px; }
+#spotDialog p { font-size: 16px; }
+#spotExplain { margin: 12px auto; text-align: center; }
+#replaceRule { color: var(--error); }
+#catchSpot, #firstSpot { width: 100%; }
+#spotDialog .row:last-child { margin-top: 10px; }
+@media(max-width: 800px) {
+  #sketchPad { padding-inline: 9px; scroll-padding-top: 75px; }
+  #sketchTitle, #sketchUndo span, #sketchRedo span {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  #sketchPad .row { gap: 6px; }
+  #sketchPad button:not(.pr-hit) { font-size: 15px; padding: 6px 8px; }
+  #sketchPad header { padding: 7px 0 10px; }
+  #sketchTools #sketchShape { margin: 0; }
+  #sketchPad #inkTray button { min-width: 39px; width: 39px; min-height: 39px; }
   #pens #penWidths button { min-width: 40px; min-height: 36px; }
   #sketchPad #pens { gap: 9px; }
+  #sketchPad p { font-size: 15px; }
 }
-@media(max-height: 670px) and (max-width: 510px) {
-  #sketchPad #pens { margin-block: 9px; }
-  #sketchPad #pens:not([hidden]) ~ #sketchHelp { min-height: 1.35em; font-size: 14px; }
-  #sketchPad #pens:not([hidden]) ~ #sketchSurface { margin-top: 4px; }
-  #sketchPad #pens:not([hidden]) ~ #sketchSurface.tall { width: min(100%, 28dvh); }
+@media(max-width: 500px) {
+  #toolStrip { height: 142px; }
+  #sketchPad #poses { display: grid; grid-template-columns: auto 1fr auto; gap: 7px; }
+  #sketchMotion { width: 100%; }
+  #sketchAction { grid-column: 1 / -1; justify-self: center; }
+  #sketchPad #sketchTools { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px 5px; }
+  #sketchPad #sketchTools button { padding: 4px 2px; }
+  #sketchTools #sketchShape { grid-column: span 2; }
+  #sketchSurface.tall { width: min(100%, 33dvh, max(135px, calc(66dvh - 244px))); }
+  #sketchPad #sketchHelp { font-size: 14px; max-width: 34ch; }
+  #spotDialog { padding: 14px; }
+}
+@media(max-width: 360px) {
+  #sketchPad #sketchTools button { font-size: 14px; }
+  #sketchPad header { gap: 4px; }
+  #sketchPad header button:not(.pr-hit) { padding-inline: 5px; }
+  #sketchPad #inkTray button { min-width: 36px; width: 36px; min-height: 36px; }
+  #sketchName, #motionName { width: 125px; }
+}
+@media(max-height: 620px) and (max-width: 500px) {
+  #sketchSurface.tall { width: min(100%, max(132px, calc(64dvh - 232px))); }
+  #sketchPad #sketchTools { margin-top: 7px; }
 }

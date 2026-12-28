@@ -168,7 +168,9 @@ function playBoard(paper, project, page, navigate, follow, stage) {
     }
     if (site) {
       const r = site.getBoundingClientRect()
-      const dest = onPaper(paper, r.left + r.width * 0.84, r.top + r.height * 0.22)
+      const dest = site.closest('[data-spot]')
+        ? onPaper(paper, r.left + r.width / 2, r.top + r.height / 2)
+        : onPaper(paper, r.left + r.width * 0.84, r.top + r.height * 0.22)
       move(dest.x, dest.y)
     }
     positions[index] = active.point

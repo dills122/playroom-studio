@@ -95,6 +95,10 @@ function showRuleOptions() {
   const choice = match && $('#target').value === 'links'
   const route = mode === 'fixed' || (match && !choice)
   $('#targets').hidden = !match
+  const canMark = hasDrawing() && model().starter === 'sketch'
+  $('#catchSpot').hidden = !canMark
+  $('#needTarget').hidden = !!$('#target').value || canMark
+  $('#targetChoice').hidden = !$('#target').value
   $('#ruleDest').hidden = !route
   const creating = route && $('#afterDrop').value === '+'
   const showName = creating && $('#newResult').hidden && $('#rules').open
@@ -118,7 +122,7 @@ function showRuleOptions() {
     free: 'Visitors can move it anywhere on the paper. Try it in Preview.',
     grid: 'Visitors can line up pieces on the grid. Try it in Preview.',
     drop: !$('#target').value
-      ? 'Add another piece to give it a target.'
+      ? canMark ? 'Choose a spot on the drawing to catch this piece.' : 'Add another piece to give it a target.'
       : !hasDrawing() && $('#target').value.startsWith('button:')
       ? 'Turn the starter drawing back on to use this target.'
       : choice
@@ -170,7 +174,7 @@ function loadRule() {
   if (hasDrawing()) {
     const labels = controls(starter())
     for (const key of sharedKeys(starter()))
-      options.push(['button:' + key, 'Button · ' + labelFor(context(), key, labels.get(key))])
+      options.push(['button:' + key, (model().sketch?.nodes.find((node) => node.key === key)?.spot ? 'Spot · ' : 'Button · ') + labelFor(context(), key, labels.get(key))])
   } else if (a.target?.startsWith('button:')) {
     options.push([a.target, 'Hidden starter button'])
   }
@@ -181,6 +185,7 @@ function loadRule() {
   showRuleOptions()
 }
 function openRules() {
+  $('#firstSpot').hidden = !hasDrawing() || model().starter !== 'sketch'
   if (!page().art.length) return $('#firstRule').showModal()
   fill(
     $('#actor'),
@@ -240,6 +245,17 @@ function saveRule(event) {
   $('#preview').focus({ preventScroll: true })
 }
 function setupMaker() {
+  $('#firstSpot').onclick = () => {
+    $('#firstRule').close()
+    openSketch({ spot: true })
+  }
+  $('#catchSpot').onclick = () => {
+    const actor = +$('#actor').value
+    const result = { page: $('#afterDrop').value, title: $('#resultName').value,
+      unlisted: $('#resultSecret').checked, message: $('#ruleText').value, retry: $('#retry').checked }
+    $('#rules').close()
+    openSketch({ spot: true, actor, result })
+  }
   $('#blank').onclick = () => start('sketch')
   $('#playRule').onclick = $('#changePlay').onclick = openRules
   $('#actor').onchange = loadRule

@@ -18,7 +18,7 @@ const starter = () => drawingFor(model(), PlayroomStarters)
 const item = () => page().art[artIndex]
 const currentButton = () => model().buttons[chosen]
 const variant = () => (map.report.width === starter().wide.width ? 'wide' : 'tall')
-let project, siteId, pageId, chosen, artIndex, tool, map, drag, past, future, group
+let project, siteId, fromFile, pageId, chosen, artIndex, tool, map, drag, past, future, group
 let serial = 0,
   latest,
   available = true,
@@ -97,12 +97,20 @@ async function showShelf() {
         .map((record) => {
           const site = record.project
           const last = site.pages.find((q) => q.id === record.pageId) || site.pages[0]
-          const b = button('', () => openSite(site, record.id, last.id))
+          const b = button('', () => openSite(site, record.id, last.id, record.fromFile))
           const pic = sectionNode('span', 'savedArt')
           pic.dataset.theme = last.theme || site.theme
           pic.setAttribute('aria-hidden', 'true')
           const hero = last.art.find((a) => a.kind === 'Picture')
-          if (hero) {
+          const drawing = !last.plain && pageDrawing(site, last)
+          if (drawing?.starter === 'sketch' && drawing.sketch.paths.length) {
+            const [w, h] = drawing.sketch.paper === 'tall' ? [520, 775] : [1000, 580]
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+            svg.classList.add('inkPreview')
+            svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h)
+            svg.innerHTML = inkLayer(drawing.sketch.paths, w, h).svg
+            pic.append(svg)
+          } else if (hero) {
             const img = new Image()
             img.alt = ''
             img.src = hero.src
@@ -116,6 +124,7 @@ async function showShelf() {
             name.append(sectionNode('small', 'resume', 'Continue · ' + pageName(site, last)))
           const small = document.createElement('small')
           small.textContent =
+            (record.fromFile ? 'Imported copy · ' : '') +
             (record.project.pages[0].plain
               ? 'Blank canvas'
               : PlayroomStarters[record.project.starter]?.title || 'My drawing') +
@@ -131,7 +140,8 @@ async function showShelf() {
     $('#storageInfo').textContent = 'Browser storage is unavailable. Use Save project to keep a file.'
   }
 }
-function openSite(p, id, startAt = 'home') {
+function openSite(p, id, startAt = 'home', imported = false) {
+  fromFile = imported
   $('#remixNote').hidden = true
   ++opening
   project = structuredClone(p)
@@ -164,7 +174,7 @@ function openSite(p, id, startAt = 'home') {
 function save() {
   const count = ++serial
   $('#status').textContent = 'Saving…'
-  latest = storeSite({ id: siteId, project: structuredClone(project), pageId, time: Date.now() }).then(
+  latest = storeSite({ id: siteId, fromFile, project: structuredClone(project), pageId, time: Date.now() }).then(
     () => {
       if (serial === count) {
         available = true
@@ -257,6 +267,7 @@ function pageTabs() {
 function turn(id, state = {}) {
   group = null
   pageId = id
+  $('#newSketchPage').hidden = true
   artIndex = state.artIndex ?? page().art.length - 1
   chosen = state.chosen ?? controls(starter()).keys().next().value
   tool = state.tool || 'art'
@@ -276,7 +287,11 @@ function turn(id, state = {}) {
   $('#paper').classList.toggle('blank', !hasDrawing())
   $('#sceneSwitch').hidden = !home() || !hasDrawing()
   $('#pickDrawing').hidden = !home()
-  $('#pickDrawing').textContent = hasDrawing() ? 'Change drawing' : '＋ Choose a drawing'
+  $('#pickDrawing').textContent = hasDrawing() ? 'Change drawing' : 'Pick a starter'
+  $('#drawNow').hidden = hasDrawing()
+  $('#drawNow').textContent = pageDrawing(project, page())?.sketch?.paths.length ? '✎ Edit your drawing' : '✎ Draw your own'
+  $('#markSpot').hidden = !hasDrawing() || !handmade
+  setPaperShape($('#paper'), hasDrawing() && model())
   $('#arrange').hidden = !hasDrawing()
   $('#arrange').textContent = handmade ? 'Edit drawing' : 'Move parts'
   $('#showDrawing').checked = hasDrawing()
@@ -285,7 +300,7 @@ function turn(id, state = {}) {
   $('output').value = model().value
   $('#drive label').textContent = motionLabel(model())
   $('#hint').textContent = hasDrawing() && handmade
-    ? chosen ? 'Tap a button to link it to a page. Edit drawing changes the lines and motion.' : 'Use Edit drawing to add buttons to your picture.'
+    ? 'Choose Add a spot to make any part of your picture respond to a tap or catch a piece.'
     : hasDrawing()
     ? 'Tap a ' + scenes[model().starter][2] + ' to give it a link. Try Move parts to change the drawing.'
     : 'Drag pieces into place. Use Play rules to let visitors move them.'
@@ -456,9 +471,14 @@ function buttonOptions() {
 }
 function route() {
   const dest = project.pages.find((q) => q.id === currentButton().page)
-  $('#route').textContent = dest
+  const b = currentButton()
+  const catchItem = page().art.find((a) => a.target === 'button:' + chosen)
+  const gate = b.finish && sketchMoves(model()) ? 'Slide to the end first. ' : ''
+  $('#route').textContent = gate + (dest
     ? 'In Preview this opens “' + pageName(project, dest) + '”.'
-    : 'In Preview this button lights up.'
+    : b.say ? 'This says “' + b.say + '” when tapped.'
+    : catchItem ? 'This catches ' + (catchItem.alt || catchItem.words || catchItem.kind) + '.'
+    : 'In Preview this button lights up.')
 }
 function tools() {
   const art = tool === 'art'
@@ -492,6 +512,7 @@ function tools() {
         .join(' · ')
   $('#moveHint').textContent = art
     ? 'Drag or tap an arrow.'
+    : model().sketch?.paper ? 'Your drawing keeps its shape and position on every screen.'
     : 'Move on this screen only. Words and links work on both sizes.'
   for (const b of $('#colors').children)
     b.setAttribute('aria-pressed', b.dataset.theme === (page().theme || project.theme))
@@ -533,12 +554,16 @@ function tools() {
     const opts = buttonOptions()
     fill($('#which'), opts, chosen)
     noteScreen($('#linkScreenNote'), chosen)
+    const spot = model().starter === 'sketch' && model().sketch.nodes.some((n) => n.key === chosen && n.spot)
+    $('#linkTools label[for=label]').textContent = spot ? 'Spot name' : 'Button words'
+    $('#editAction').hidden = model().starter !== 'sketch'
+    $('#editAction').textContent = spot ? 'Spot actions' : 'Edit action'
     $('#label').value = currentButton().name
     $('#label').placeholder = labelFor(context(), chosen, controls(starter()).get(chosen))
     fill(
       $('#go'),
       [
-        ['', 'Light up'],
+        ['', currentButton().say ? 'Say something' : page().art.some((a) => a.target === 'button:' + chosen) ? 'Catch a piece' : 'Light up'],
         ...project.pages.filter((q) => q !== page()).map((q) => [q.id, pageName(project, q)]),
       ],
       currentButton().page
@@ -637,6 +662,8 @@ function chooseLink(value) {
     const b = currentButton()
     if (!b.name.trim()) b.name = labelFor(context(), chosen, controls(starter()).get(chosen))
     b.page = value
+    delete b.say
+    if (!value) delete b.finish
     refresh()
   }
   tools()
@@ -683,7 +710,10 @@ $('#removePage').onclick = () => {
   const id = pageId
   project.pages = project.pages.filter((p) => p.id !== id)
   for (const p of project.pages) {
-    for (const b of Object.values(pageDrawing(project, p)?.buttons || {})) if (b.page === id) b.page = ''
+    for (const b of Object.values(pageDrawing(project, p)?.buttons || {})) if (b.page === id) {
+      b.page = ''
+      delete b.finish
+    }
     for (const s of p.sections || []) if (s.page === id) s.page = ''
     for (const a of p.art) if (a.page === id) a.page = ''
     fixTargets(p)
@@ -770,6 +800,7 @@ $('#newForm').onsubmit = (e) => {
   if (key) {
     model().buttons[key].name = $('#linkWords').value.trim() || controls(starter()).get(key)
     model().buttons[key].page = id
+    delete model().buttons[key].say
   }
   $('#add').close()
   writeNewPage(id)
@@ -1017,7 +1048,7 @@ $('#import').onchange = async (e) => {
   if (!file) return
   e.target.value = ''
   try {
-    openSite(validate(JSON.parse(await file.text())))
+    openSite(validate(JSON.parse(await file.text())), undefined, 'home', true)
   } catch {
     report('Choose a Studio project ending in .playroom. A downloaded website opens in your browser.')
   }

@@ -3,6 +3,8 @@
 const choiceNames = {
   piece: 'Pick something on this page',
   actor: 'Which piece gets a play rule?',
+  spotActor: 'What should land here?',
+  spotPage: 'What happens next?',
   target: 'Where should it land?',
   which: 'Pick a button',
   newLink: 'Which button opens the page?',
@@ -73,7 +75,11 @@ function choiceIcon(select, option) {
   icon.className = 'choiceIcon'
   icon.setAttribute('aria-hidden', 'true')
   let shape
-  const piece = ['wirePicture', 'piece', 'actor'].includes(id)
+  const piece = id === 'spotActor' && key === 'new' && select.dataset.sticker
+    ? { kind: select.dataset.sticker }
+    : id === 'spotActor' && key.startsWith('art:')
+    ? page().art[+key.slice(4)]
+    : ['wirePicture', 'piece', 'actor'].includes(id)
     ? page().art[+key]
     : id === 'target' && key.startsWith('index:')
     ? page().art[+key.slice(6)]

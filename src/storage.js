@@ -49,12 +49,14 @@ function validate(p) {
       const { nodes, joins, paths, trail, motion } = model.sketch
       check(trail === undefined || (typeof trail === 'string' && Object.hasOwn(trails, trail)))
       check(motion === undefined || string(motion, 16))
+      check(model.sketch.paper === undefined || ['wide', 'tall'].includes(model.sketch.paper))
       check(Array.isArray(nodes) && nodes.length <= sketchLimits.nodes && Array.isArray(joins) && joins.length <= sketchLimits.joins)
       check(Array.isArray(paths) && paths.length <= sketchLimits.paths)
       const keys = new Set()
       for (const node of nodes) {
         check(typeof node.key === 'string' && /^dot\d{1,8}$/.test(node.key) && !keys.has(node.key))
         check(node.icon === undefined || (typeof node.icon === 'string' && Object.hasOwn(stamps, node.icon)))
+        check(node.spot === undefined || (within(node.spot, 12, 50) && !node.icon))
         keys.add(node.key)
         check([node.x, node.y, node.endX, node.endY].every((n) => within(n, 0, 100)))
       }
@@ -73,6 +75,8 @@ function validate(p) {
     }
     for (const key of controls(drawingFor(model, PlayroomStarters)).keys()) {
       const b = model.buttons[key]
+      check(b.say === undefined || (model.starter === 'sketch' && string(b.say, 120)))
+      check(b.finish === undefined || (model.starter === 'sketch' && b.finish === true))
       check(string(b.name, 16) && (b.page === '' || ids.has(b.page)))
       for (const f of ['wide', 'tall'])
         check(Array.isArray(b[f]) && b[f].length === 2 && b[f].every((v) => within(v, -1500, 1500)))
@@ -222,7 +226,7 @@ ${illustrated ? '<script>' + $('#parts').textContent + '</script>' : ''}
 <div class="paper"><div id="picture"></div><div id="pieces"></div></div>
 <div class="playBar" hidden><span role="status"></span><button id="restart">Reset pieces</button></div>
 <div class="drive"><label for="slider"></label><input type="range" id="slider" min="0" max="100"><output for="slider"></output></div>
-<div id="directory"><div id="response" role="status"></div><details><summary>All picture buttons</summary><div id="choices" class="row"></div></details></div>
+<div id="response" role="status"></div><div id="directory"><details><summary>All picture buttons</summary><div id="choices" class="row"></div></details></div>
 <div id="sections"></div>
 </main><script>visit(${encode(project)},${encode(drawings)},${encode(startAt)}${follow})</script></body></html>`
 }

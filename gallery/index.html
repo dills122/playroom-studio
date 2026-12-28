@@ -346,6 +346,74 @@ summary {
   outline-offset: -3px;
   border-radius: 10px;
 }
+/* Keep the paper, ink and targets in the same proportions on every screen. */
+.paper[data-shape=wide] #picture.pr-connected { aspect-ratio: 1000 / 580 !important; }
+.paper[data-shape=tall] #picture.pr-connected { aspect-ratio: 520 / 775 !important; }
+#site .paper[data-shape=tall], #page .paper[data-shape=tall] {
+  max-width: min(100%, max(295px, 46dvh));
+  margin-inline: auto;
+}
+#site .drive:has(+ [data-shape]) { margin: 0 auto 8px; }
+#site #response:empty { min-height: 0; }
+/* Replies appear below the drawing so a second tap lands in the
+   same place. Keep long replies in sight on a short screen. */
+#site #response:not(:empty) {
+  position: sticky;
+  bottom: 6px;
+  z-index: 3;
+  pointer-events: none;
+  background: var(--paper);
+  padding: 6px 12px;
+  margin: 8px auto;
+  width: fit-content;
+  border: 2px solid;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+/* The ink is the face of a spot. Show a guide for editing and aiming. */
+.pr-drawing-layer[data-spot] :is(.pr-face, .pr-caption) { display: none; }
+.pr-drawing-layer[data-spot] .pr-hit { border-radius: 50%; }
+:is(#sketchPad,#editor) [data-spot] .pr-hit,
+#site [data-spot]:is(:hover,:focus-within,[data-active]) .pr-hit:not(.landing) {
+  border: 5px dashed var(--blue);
+  box-shadow: inset 0 0 0 4px white, 0 0 0 3px white;
+  background: #6cddff22;
+}
+:is(#sketchPad,#editor) [data-spot][data-active] .pr-hit { border-style: solid; background: #ffda5540; }
+/* Put the star inside the actual hit button. Its center is inset
+   from the circle, so both the ink and its cue work with touch. */
+[data-spot][data-tap] .pr-hit::after {
+  content: '✦';
+  position: absolute;
+  right: 16%;
+  top: 16%;
+  pointer-events: auto;
+  border-radius: 50%;
+  color: var(--ink);
+  border: 3px solid;
+  font: 700 31px/1.1 var(--title);
+  text-align: center;
+  width: 35px;
+  background: var(--gold);
+}
+#site .paper button.piece::before,
+.paper[data-shape] .pr-hit::before {
+  content: '';
+  position: absolute;
+  width: 44px;
+  height: 44px;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+}
+.paper[data-shape] .pr-hit::before { width: 100%; height: 100%; min-width: 72px; min-height: 72px; }
+.paper[data-shape=wide] .pr-hit::before { min-width: 128px; min-height: 128px; }
+.paper[data-shape] .pr-drawing-layer[data-badge]:not([data-badge=''])::after {
+  left: auto;
+  right: 0;
+  bottom: 0;
+  transform: translate(0, 15%);
+}
 
 /* Shared by Studio, the gallery, preview and each exported website. */
 .paper.gridOn::after {
@@ -1037,8 +1105,8 @@ function pageDrawing(project, page) {
   return page.id === 'home' ? project : page.drawing
 }
 function drawingContext(project, page) {
-  const { starter, buttons, value, layout } = pageDrawing(project, page) || project
-  return { starter, buttons, value, layout, theme: page.theme || project.theme, pages: project.pages }
+  const { starter, buttons, value, layout, sketch } = pageDrawing(project, page) || project
+  return { starter, buttons, value, layout, sketch, theme: page.theme || project.theme, pages: project.pages }
 }
 function controls(starter) {
   const map = new Map()
@@ -1077,7 +1145,7 @@ function scene(p, starter, key, editing = false) {
           ((l.width - (l.captionX > l.width * 0.55 ? 63 : 12)) * 1.65) / l.caption.length
         )
       }
-      const delta = b[frame]
+      const delta = b[p.sketch?.paper ? 'wide' : frame]
       translateLayer(l, p.starter === 'sketch' ? sketchShift(l, s[frame], delta) : delta)
     }
   }
@@ -1097,7 +1165,12 @@ function markLinks(root, p) {
     const label = hit.textContent
     hit.title = linkName(label, p, dest)
     hit.setAttribute('aria-label', hit.title)
-    if (dest || p.buttons[key].name.trim()) {
+    const spot = p.starter === 'sketch' && p.sketch.nodes.find((n) => n.key === key)?.spot
+    layer.toggleAttribute('data-spot', !!spot)
+    if (spot) {
+      delete layer.dataset.badge
+      layer.toggleAttribute('data-tap', !!(dest || p.buttons[key].say))
+    } else if (dest || p.buttons[key].name.trim()) {
       layer.dataset.badge = layer.querySelector('.pr-caption') ? (dest ? '↗' : '') : label
     } else delete layer.dataset.badge
   }
@@ -1271,9 +1344,14 @@ function visit(p, drawings, startAt, onPage) {
     heading.textContent = title(page)
     $('#words').textContent = page.text
     root.hidden = !starter
+    $('#response').textContent = ''
     drive.hidden = !starter || (source.starter === 'sketch' && !sketchMoves(source))
     $('#directory').hidden = !starter || !controls(starter).size
     paper.hidden = !starter && !page.art.length
+    setPaperShape(paper, starter && source)
+    const custom = starter && source.starter === 'sketch'
+    if (custom || p.pages.length > 6) paper.before(drive)
+    else paper.after(drive)
     paper.classList.toggle('blank', !starter)
     $('#directory details').open = false
     renderSections($('#sections'), page.sections, (id) => openPage(findPage(id)))
@@ -1294,11 +1372,21 @@ function visit(p, drawings, startAt, onPage) {
     )
     if (starter) {
       function activate(key) {
-        const dest = p.pages.find((target) => target.id === view.buttons[key].page)
-        if (dest) openPage(dest)
-        else $('#response').textContent = labelFor(view, key, controls(starter).get(key))
+        const action = view.buttons[key]
+        const dest = findPage(action.page)
+        if (custom && action.finish && sketchMoves(source) && dial.valueAsNumber < 100) {
+          $('#response').textContent = 'Slide “' + motionLabel(source) + '” all the way to the right first.'
+          dial.focus()
+          return
+        }
+        if (dest) return openPage(dest)
+        const piece = visible.art.find((a) => a.target === 'button:' + key)
+        const hint = piece && source.sketch?.nodes.some((n) => n.key === key && n.spot)
+          ? 'Drag ' + (piece.alt || piece.words || piece.kind) + ' here, or tap it first.' : ''
+        $('#response').textContent = action.say || hint || labelFor(view, key, controls(starter).get(key))
       }
-      $('#response').textContent = ''
+      const dial = $('#slider')
+      if (custom) view.value = 0
       drawing = Playroom.connected(root, scene(view, starter), {
         mode: 'presentation',
         breakpoint: 540,
@@ -1318,15 +1406,15 @@ function visit(p, drawings, startAt, onPage) {
           return action
         })
       )
-      const dial = $('input')
       $('label').textContent = motionLabel(source)
-      dial.value = source.value
+      dial.value = view.value
       dial.oninput = () => {
-        source.value = dial.valueAsNumber
-        drawing.set(source.value)
-        $('output').value = source.value
+        if (!custom) source.value = dial.valueAsNumber
+        drawing.set(dial.valueAsNumber)
+        $('output').value = dial.value
+        $('#response').textContent = ''
       }
-      $('output').value = source.value
+      $('output').value = dial.value
     }
     if (focus) {
       heading.focus({ preventScroll: true })
@@ -1367,8 +1455,11 @@ function inkLayer(paths, width, height) {
   return { type: 'art', key: 'ink', label: 'My drawing', width, height, x: width / 2, y: height / 2, svg }
 }
 function sketchButton(dot, index, width, height) {
-  const w = width === 520 ? 128 : 158
-  const h = dot.icon ? 110 : 66
+  // A spot is a transparent Connected control over the ink. It shares
+  // the same key, keyboard handling and drop rules as a visible button.
+  const diameter = dot.spot && Math.round(Math.min(width, height) * dot.spot / 100)
+  const w = diameter || (width === 520 ? 128 : 158)
+  const h = diameter || (dot.icon ? 110 : 66)
   const x = (n) => clamp(width * n / 100, w / 2 + 6, width - w / 2 - 6)
   const y = (n) => clamp(height * n / 100, h / 2 + 8, height - h / 2 - 8)
   const layer = {
@@ -1376,7 +1467,11 @@ function sketchButton(dot, index, width, height) {
     width: w, height: h, x: x(dot.x), y: y(dot.y), radius: 22, caption: 'Button', fontSize: 24,
     bind: { x: [x(dot.x), x(dot.endX)], y: [y(dot.y), y(dot.endY)] },
   }
-  if (dot.icon) {
+  if (diameter) {
+    delete layer.caption
+    layer.label = 'Spot ' + (index + 1)
+    layer.radius = diameter / 2
+  } else if (dot.icon) {
     layer.captionY = h - 22
     layer.svg = '<g transform="translate(' + (w / 2 - 34) + ' 4) scale(.68)" fill="none" ' +
       'stroke="#182944" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">' +
@@ -1406,8 +1501,17 @@ function sketchDrawing(model) {
   }
   return {
     format: 'playroom-connected', version: 1, title: 'My drawing', parameter: motionLabel(model),
-    value: model.value, wide: frame(1000, 580), tall: frame(520, 775),
+    // New paper keeps its proportions at every width. Older projects
+    // keep both original frame sizes and independent layout offsets.
+    value: model.value,
+    wide: model.sketch.paper === 'tall' ? frame(520, 775) : frame(1000, 580),
+    tall: model.sketch.paper === 'wide' ? frame(1000, 580) : frame(520, 775),
   }
+}
+function setPaperShape(paper, source) {
+  const shape = source?.starter === 'sketch' && source.sketch.paper
+  if (shape) paper.dataset.shape = shape
+  else delete paper.dataset.shape
 }
 function sketchMoves(source) {
   return source.sketch.nodes.some((a) => a.x !== a.endX || a.y !== a.endY)
@@ -1586,7 +1690,9 @@ function playBoard(paper, project, page, navigate, follow, stage) {
     }
     if (site) {
       const r = site.getBoundingClientRect()
-      const dest = onPaper(paper, r.left + r.width * 0.84, r.top + r.height * 0.22)
+      const dest = site.closest('[data-spot]')
+        ? onPaper(paper, r.left + r.width / 2, r.top + r.height / 2)
+        : onPaper(paper, r.left + r.width * 0.84, r.top + r.height * 0.22)
       move(dest.x, dest.y)
     }
     positions[index] = active.point
