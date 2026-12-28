@@ -104,14 +104,7 @@ async function showShelf() {
           const hero = last.art.find((a) => a.kind === 'Picture')
           const drawing = !last.plain && pageDrawing(site, last)
           if (drawing?.starter === 'sketch' && (drawing.sketch.paths.length || drawing.sketch.nodes.some((n) => n.art))) {
-            const [w, h] = drawing.sketch.paper === 'tall' ? [520, 775] : [1000, 580]
-            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-            svg.classList.add('inkPreview')
-            svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h)
-            const paths = drawing.sketch.paths.concat(...drawing.sketch.nodes.filter((n) => n.art)
-              .map((n) => layInkFlat(n, n.x, n.y)))
-            svg.innerHTML = inkLayer(paths, w, h).svg
-            pic.append(svg)
+            pic.append(inkPreview(drawing))
           } else if (hero) {
             const img = new Image()
             img.alt = ''
@@ -1145,7 +1138,7 @@ $('#remixNote a').onclick = async (event) => {
   const href = event.currentTarget.href
   if (await canLeave()) location.assign(href)
 }
-// Load the six illustrated projects only when a gallery visitor asks for one.
+// Load the collection only when a gallery visitor asks for a copy.
 // A classic script also works on disk without a local server or fetch().
 async function galleryCopy(key, startAt, placed) {
   if (!window.StudioCollection) {
@@ -1157,6 +1150,7 @@ async function galleryCopy(key, startAt, placed) {
       document.head.append(script)
     })
   }
+  if (!Object.hasOwn(window.StudioCollection, key)) throw Error('Unknown gallery project')
   const { project, tip } = window.StudioCollection[key]
   const target = project.pages.find((q) => q.id === startAt && q.id !== 'home')
   openSite(validate(project), undefined, target?.id)
@@ -1178,6 +1172,7 @@ async function galleryCopy(key, startAt, placed) {
     tools()
     save()
   }
+  $('#remixNote a').href = project.starter === 'sketch' ? 'gallery/index.html#scratch' : 'gallery/index.html'
   $('#remixNote span').textContent = moved
     ? 'Your copy keeps the pieces where you put them. Undo brings back the starting spots.'
     : target
@@ -1189,7 +1184,7 @@ async function openRemixLink() {
   const blank = location.hash === '#blank'
   const example = Array.from(document.querySelectorAll('script[data-remix]'))
     .find((example) => location.hash === '#remix-' + example.dataset.remix)
-  const match = location.hash.match(/^#(remix|layout|parts|wireframe)\/([a-z]+)(?:\/([\w-]+))?(?:\?placed=([0-9.,~]+))?$/)
+  const match = location.hash.match(/^#(remix|layout|parts|wireframe)\/([a-z][a-z0-9-]*)(?:\/([\w-]+))?(?:\?placed=([0-9.,~]+))?$/)
   if (!example && !match && !blank) return
   history.replaceState(null, '', location.href.split('#')[0])
   if (!$('#shelf').hidden || (await canLeave())) {
@@ -1199,7 +1194,7 @@ async function openRemixLink() {
     if (blank) return start('sketch')
     if (example) return openSite(validate(JSON.parse(example.textContent)), undefined, example.dataset.page)
     try {
-      if (!Object.hasOwn(PlayroomStarters, match[2])) throw Error('Unknown starter')
+      if (match[1] !== 'remix' && !Object.hasOwn(PlayroomStarters, match[2])) throw Error('Unknown starter')
       if (match[1] === 'parts') start(match[2])
       else if (match[1] === 'remix') await galleryCopy(match[2], match[3], match[4])
       else await galleryCopy(match[2])

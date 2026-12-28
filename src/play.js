@@ -70,9 +70,11 @@ function playBoard(paper, project, page, navigate, follow, stage, drawings = [])
   function shareArrangement() {
     if (!stage) return
     const moved = []
-    positions.forEach(({ x, y }, i) => {
-      const a = pieces[i]
-      if (!a.node && (a.play === 'free' || a.play === 'grid') && (x !== a.x || y !== a.y))
+    // Only page artwork has a placement in the remix URL. Cutouts use
+    // their saved trips and have no visitor position after a reset.
+    page.art.forEach((a, i) => {
+      const { x, y } = positions[i]
+      if ((a.play === 'free' || a.play === 'grid') && (x !== a.x || y !== a.y))
         moved.push([i, +x.toFixed(4), +y.toFixed(4)])
     })
     stage(moved)

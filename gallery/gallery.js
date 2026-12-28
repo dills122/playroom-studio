@@ -90,29 +90,41 @@ const remixURL = (key) => '../index.html#remix/' + key
 for (const [key, { project, cover, hook }] of Object.entries(window.StudioCollection)) {
   const card = $('#card').content.firstElementChild.cloneNode(true)
   const name = title(project.pages[0])
-  const hero = project.pages.find((p) => p.id === cover[0]).art[cover[1]]
+  const handmade = project.starter === 'sketch'
   card.id = 'card-' + key
-  card.querySelector('h2').textContent = name
-  card.querySelector('.starter').textContent = PlayroomStarters[key].title
-  card.querySelector('img').src = hero.src
+  const heading = card.querySelector('h3')
+  heading.textContent = name
   card.querySelector('p').textContent = hook
-  card.querySelector('.cover').insertAdjacentHTML(
-    'afterbegin',
-    `<svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${panels[key]}
-    <path fill="#fff9cb" stroke="#35304c" stroke-width="1.8" stroke-linejoin="round"
-      d="M261 80l4 13 10 4-10 3-4 14-3-14-11-3 11-4zM108 39l3 9 8 3-8 3-3 10-3-10-7-3 7-3zM331 116l2 7 7 2-7 3-2 8-2-8-6-3 6-2z"/>
-    </svg>`
-  )
+  if (handmade) {
+    const image = card.querySelector('.cover')
+    const drawing = inkPreview(validate(project))
+    if (project.sketch.paper === 'tall') drawing.classList.add('portrait')
+    else drawing.setAttribute('preserveAspectRatio', 'xMidYMid slice')
+    image.replaceChildren(drawing)
+    image.after(heading)
+    card.querySelector('.layout').remove()
+  } else {
+    const hero = project.pages.find((p) => p.id === cover[0]).art[cover[1]]
+    card.querySelector('.starter').textContent = PlayroomStarters[project.starter].title
+    card.querySelector('img').src = hero.src
+    card.querySelector('.cover').insertAdjacentHTML(
+      'afterbegin',
+      `<svg viewBox="0 0 360 190" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${panels[key]}
+      <path fill="#fff9cb" stroke="#35304c" stroke-width="1.8" stroke-linejoin="round"
+        d="M261 80l4 13 10 4-10 3-4 14-3-14-11-3 11-4zM108 39l3 9 8 3-8 3-3 10-3-10-7-3 7-3zM331 116l2 7 7 2-7 3-2 8-2-8-6-3 6-2z"/>
+      </svg>`
+    )
+    const layout = card.querySelector('.layout')
+    layout.href = '../index.html#layout/' + key
+    layout.setAttribute('aria-label', 'Move parts in a copy of ' + name)
+  }
   const play = card.querySelector('.play')
   play.href = '#' + key
   play.setAttribute('aria-label', 'Play ' + name)
   const remix = card.querySelector('.remix')
   remix.href = remixURL(key)
   remix.setAttribute('aria-label', 'Remix ' + name)
-  const layout = card.querySelector('.layout')
-  layout.href = '../index.html#layout/' + key
-  layout.setAttribute('aria-label', 'Move parts in a copy of ' + name)
-  $('#shelf').append(card)
+  $(handmade ? '#scratchShelf' : '#shelf').append(card)
 }
 
 function remixHere(key, page, pieces = []) {
@@ -143,7 +155,14 @@ $('#leave').onclick = () => player.close()
 player.onclose = () => {
   if (player.open) return
   frame.removeAttribute('srcdoc')
-  if (location.hash) history.replaceState(null, '', location.href.split('#')[0])
+  const key = location.hash.slice(1).split('/')[0]
+  if (Object.hasOwn(window.StudioCollection, key)) {
+    const section = window.StudioCollection[key].project.starter === 'sketch' ? '#scratch' : ''
+    history.replaceState(null, '', location.href.split('#')[0] + section)
+    const card = $('#card-' + key)
+    card.scrollIntoView({ block: 'nearest' })
+    card.querySelector('.play').focus({ preventScroll: true })
+  }
 }
 window.addEventListener('message', (event) => {
   if (!player.open || event.source !== frame.contentWindow) return

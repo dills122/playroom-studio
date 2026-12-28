@@ -79,7 +79,7 @@ async function layout(p) {
   const results = await p.evaluate(() => {
     const issues = []
     for (const el of document.querySelectorAll(
-      'article,article a,article h2,header a,header h1,footer'
+      'article,article a,article h3,section h2,section > a,.sectionHead a,header a,header h1,footer'
     )) {
       const rect = el.getBoundingClientRect()
       if (rect.left < 0 || rect.right > innerWidth + 1 || el.scrollWidth > el.clientWidth + 1)
@@ -101,7 +101,8 @@ async function checkShelf() {
   const p = await open(1366, entry)
   await p.locator('.shelfActions a').click()
   await p.locator('#card-tree img').waitFor()
-  assert.equal(await p.locator('article').count(), 6)
+  assert.equal(await p.locator('#shelf article').count(), 6)
+  assert.equal(await p.locator('#scratchShelf article').count(), 6)
   await p.evaluate(() => Promise.all(Array.from(document.images, (img) => img.decode())))
   for (const key of Object.keys(trips)) {
     const project = JSON.parse(
@@ -156,7 +157,7 @@ async function checkShelf() {
   await p.locator('#player').waitFor({ state: 'hidden' })
   assert.equal(await p.locator('#card-orbit .play').evaluate((el) => el === document.activeElement), true)
   await p.close()
-  console.log('Six editable projects, all pages reachable, responsive gallery and keyboard return')
+  console.log('Six starter remixes, all starter pages reachable, responsive gallery and keyboard return')
 }
 
 async function checkDrawing(f, key) {
@@ -364,7 +365,7 @@ async function remix() {
     await p.locator('#back').click()
     await p.locator('.shelfActions a').click()
     await p.locator('#card-' + key).waitFor()
-    assert.equal(await p.locator('#card-' + key + ' h2').innerText(), name)
+    assert.equal(await p.locator('#card-' + key + ' h3').innerText(), name)
     console.log(key, 'edited, previewed, reloaded and original preserved')
   }
   await p.locator('#card-orbit .remix').click()

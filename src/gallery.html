@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Remix Gallery · Playroom Studio</title>
-<meta name="description" content="Try six playable websites, from a space mail route to a sea circus. Remix a copy in Playroom Studio.">
+<meta name="description" content="Play twelve websites and remix a copy in Playroom Studio. Try six illustrated starters and six games drawn from scratch.">
 <link rel="icon" href="../src/star.svg" type="image/svg+xml">
 <style id="runtime">@@runtime@@</style>
 <link rel="stylesheet" href="gallery.css">
@@ -23,7 +23,21 @@
   <h1>Remix <span>Gallery</span></h1>
   <p>Play a site. Choose Remix on your favorite page to make it yours.</p>
  </header>
- <div id="shelf"></div>
+ <section id="starters" aria-labelledby="starterTitle">
+  <div class="sectionHead">
+   <h2 id="starterTitle">Starter remixes</h2>
+   <a class="key" href="#scratch">Built from scratch ↓</a>
+  </div>
+  <div id="shelf" class="shelf"></div>
+ </section>
+ <section id="scratch" aria-labelledby="scratchTitle">
+  <div class="sectionHead">
+   <h2 id="scratchTitle">Built from scratch</h2>
+   <a class="key" href="../index.html#blank">✎ Start blank</a>
+  </div>
+  <div id="scratchShelf" class="shelf"></div>
+  <a class="key" href="#starters">↑ Starter remixes</a>
+ </section>
  <footer>Made with <a href="../index.html">Playroom Studio</a>. Your remixes stay in this browser.</footer>
 </main>
 <dialog id="player" aria-labelledby="playing">
@@ -39,7 +53,7 @@
   <div class="cover">
    <img alt="">
    <span class="starter"></span>
-   <h2></h2>
+   <h3></h3>
   </div>
   <p></p>
   <div class="actions">
@@ -50,6 +64,7 @@
  </article>
 </template>
 <script src="../src/storage.js"></script>
+<script src="../src/ink-tools.js"></script>
 <script src="collection.js"></script>
 <script src="gallery.js"></script>
 </body>

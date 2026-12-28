@@ -53,7 +53,7 @@ A button can open a page or serve as a drop target. The six illustrated starters
 
 ## Move the parts of a drawing
 
-Pick **Move parts** on a gallery card to get your own copy. You can also start with a plain drawing below, or choose **Move parts** on any illustrated page.
+Pick **Move parts** on a starter remix card to get your own copy. You can also start with a plain drawing below, or choose **Move parts** on any illustrated page.
 
 **Move pieces** lets you grab one part. **Move together** shows the lines that hold the drawing together. Switch between them whenever you like. The yellow or blue button shows which one is on.
 
@@ -107,6 +107,16 @@ During play, tap a piece and then its destination, or use Enter on each. Arrow k
 ## Play and remix
 
 Choose **★ Play & remix** in Studio, visit the [gallery](https://dills122.github.io/playroom-studio/gallery/index.html) or open **gallery/index.html** from disk. Click a cover and drag a piece with a green handle. Look for a highlighted target. Use **All pages** to skip around. Press Escape or **‹ Gallery** to leave.
+
+### Built from scratch
+
+[Play the six hand-drawn games](https://dills122.github.io/playroom-studio/gallery/#scratch). Choose **Remix** to save your own copy on the page you’re playing. Use **Edit drawing** to change the ink, motion and surprises. Moving a cutout during play leaves its starting place intact.
+
+- In [Cow Ride](https://dills122.github.io/playroom-studio/gallery/#cow-ride), tap the cow and find the pilot. In [Moon Rescue](https://dills122.github.io/playroom-studio/gallery/#moon-rescue), fly the saucer yourself.
+- High-five [King Boo Berry](https://dills122.github.io/playroom-studio/gallery/#boo-berry) or catch the roll in [Agent Sushi](https://dills122.github.io/playroom-studio/gallery/#agent-sushi). Try changing the speed of a cutout.
+- Deliver [Pip’s magic snack](https://dills122.github.io/playroom-studio/gallery/#magic-snack) or lift the lid in [Mystery Hatch](https://dills122.github.io/playroom-studio/gallery/#mystery-hatch). You can drag a piece or tap it and then tap where it goes.
+
+### Starter remixes
 
 | Start at Home | First move | Jump to a scene and try a remix |
 | --- | --- | --- |
@@ -229,9 +239,9 @@ To add a pen size or connection style, start with `penWidths` or `trails` in [sk
 
 [Six follow-up walkthroughs](https://dills122.github.io/playroom-studio/research/retest.html) show the fixes, what the next testers found and the gestures that needed another try. Run `node test/first-use.mjs` to check screen selection, tap-to-pin, copying, motion, collision recovery, surprise pages and short screens.
 
-To update a gallery project, open its `.playroom` file in Studio, edit it and use **Save project**. Replace the corresponding file in `gallery/`. Update its cover page ID, picture index, description and remix tip in [src/collection.json](src/collection.json) as needed. Rebuild to pack the projects into `gallery/collection.js` for offline loading. The starter shelf only loads this script when you open a remix.
+To update a gallery project, open its `.playroom` file in Studio, edit it and use **Save project**. Replace the corresponding file in `gallery/`. Update its description and remix tip in [src/collection.json](src/collection.json). Starter remixes use a cover page ID and picture index. For a hand-drawn project, omit the cover field. The gallery uses the ink and cutouts from Home. Rebuild to pack the projects into `gallery/collection.js` for offline loading. The starter shelf only loads this script when you open a remix.
 
-To link to a scene, use `gallery/#starter/page-id` for play or `#remix/starter/page-id` for an editable copy. The [gallery checks](test/gallery.mjs) trace routes to every page and back, play the original and bonus paths, and cover touch input, editing a copy, saving, reopening and an offline export.
+Use the project filename without its extension in `gallery/#project/page-id` for play or `#remix/project/page-id` for an editable copy. The [hand-drawn gallery checks](test/scratch-gallery.mjs) play each game, edit and reopen the art, and remix from the page reached during play. The [gallery checks](test/gallery.mjs) trace routes to every page and back, play the original and bonus paths, and cover touch input, editing a copy, saving, reopening and an offline export.
 
 [The browser suite](test/journey.mjs) defaults to opening the studio from disk. It exercises each scene, movements, title and color changes, adding and linking pages in either order, preview, reload, project import, offline files, picture descriptions, blocked storage and recovery. It also checks layout at narrow widths and exercises the guide. `npm test` also runs [the Chromium usability checks](test/usability.mjs), including axe-core scans, continuous touch gestures and keyboard-only navigation. With the local server running, other engines can use
 

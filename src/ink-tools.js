@@ -1,3 +1,16 @@
+// Both My sites and the gallery show the drawing at the start of its trip.
+function inkPreview(drawing) {
+  const { paper, paths, nodes } = drawing.sketch
+  const [w, h] = paper === 'tall' ? [520, 775] : [1000, 580]
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.classList.add('inkPreview')
+  svg.setAttribute('aria-hidden', 'true')
+  svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h)
+  const cutouts = nodes.filter((n) => n.art).flatMap((n) => layInkFlat(n, n.x, n.y))
+  svg.innerHTML = inkLayer(paths.concat(cutouts), w, h).svg
+  return svg
+}
+
 // Count every stroke, even inside a cutout. A paint region is one path
 // with an outer contour and zero or more holes for the islands inside it.
 function inkBudget(sketch) {

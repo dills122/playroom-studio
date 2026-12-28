@@ -36,15 +36,17 @@ header a {
 }
 h1,
 h2,
+h3,
 p {
   margin: 0;
 }
 h1,
-h2 {
+h2,
+h3 {
   font: 700 24px/1.08 var(--title);
 }
 h1,
-.cover h2 {
+.cover h3 {
   color: var(--vanilla);
   letter-spacing: -0.02em;
   paint-order: stroke fill;
@@ -73,7 +75,51 @@ footer {
   margin-top: 26px;
   font-size: 0.95rem;
 }
-#shelf {
+section {
+  scroll-margin-top: 14px;
+}
+.sectionHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 18px;
+}
+.sectionHead h2 {
+  color: var(--vanilla);
+  font-size: clamp(28px, 3vw, 37px);
+  paint-order: stroke fill;
+  -webkit-text-stroke: 5px var(--ink);
+  text-shadow: 0 3px var(--ink);
+}
+.sectionHead a {
+  background: var(--gold);
+}
+#scratch {
+  margin-top: 40px;
+}
+#scratch > a {
+  margin-top: 28px;
+}
+#scratchShelf h3 {
+  margin: 12px 1px 0;
+  font-size: clamp(18px, 6.6cqw, 25px);
+}
+#scratchShelf .cover {
+  background: radial-gradient(#19284420 1px, transparent 1.2px) center / 13px 13px, #fffcef;
+}
+#scratchShelf .inkPreview {
+  transition: transform .2s ease-out;
+}
+#scratchShelf .inkPreview.portrait {
+  scale: 1.16;
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  #scratchShelf article:has(.play:hover) .inkPreview {
+    transform: scale(1.045);
+  }
+}
+.shelf {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: calc(var(--sleeve) + 6px) var(--sleeve);
@@ -150,7 +196,7 @@ article:nth-child(even) img {
   border-radius: 0 8px 8px 0;
   font: 700 max(0.85rem, 4.4cqw) var(--title);
 }
-.cover h2 {
+.cover h3 {
   position: absolute;
   left: 0;
   right: 0;
@@ -159,7 +205,7 @@ article:nth-child(even) img {
   -webkit-text-stroke: 5px var(--ink);
   text-shadow: 0 3px var(--ink), 0 5px 2px var(--shadow);
 }
-#card-lift h2 {
+#card-lift h3 {
   font-size: 8.4cqw;
 }
 .actions {
@@ -269,7 +315,7 @@ iframe {
   main {
     width: min(94%, 760px);
   }
-  #shelf {
+  .shelf {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
@@ -278,7 +324,7 @@ iframe {
     width: min(92%, 420px);
     padding-top: 12px;
   }
-  #shelf {
+  .shelf {
     grid-template-columns: 1fr;
   }
   header {
@@ -299,6 +345,12 @@ iframe {
     text-align: center;
     padding-inline: 10px;
   }
+  .sectionHead {
+    flex-direction: column;
+    gap: 12px;
+  }
+  .sectionHead h2 { font-size: 30px; }
+  #scratchShelf h3 { font-size: 6.55cqw; }
   .bar {
     padding: 7px 9px 10px;
   }

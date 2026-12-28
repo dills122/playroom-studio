@@ -60,9 +60,15 @@ const collection = JSON.parse(read('src/collection.json'))
 const pictures = new Map()
 for (const [key, entry] of Object.entries(collection)) {
   const project = JSON.parse(read('gallery/' + key + '.playroom'))
-  const [id, index] = entry.cover
-  if (project.starter !== key || !project.pages.find((page) => page.id === id)?.art[index]?.src)
-    throw Error('Check the gallery cover for ' + key)
+  if (project.starter === 'sketch') {
+    if (entry.cover || project.pages[0].plain ||
+        !(project.sketch.paths.length || project.sketch.nodes.some((n) => n.art)))
+      throw Error('Draw a home page cover for ' + key)
+  } else {
+    const [id, index] = entry.cover
+    if (project.starter !== key || !project.pages.find((page) => page.id === id)?.art[index]?.src)
+      throw Error('Check the gallery cover for ' + key)
+  }
   entry.project = project
   for (const page of project.pages) {
     for (const item of page.art) {
