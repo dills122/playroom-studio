@@ -174,7 +174,7 @@ for (const id of ['moreSections', 'homeExtras', 'addToPage']) $('#' + id).onclic
 let drawingPreviews
 $('#pickDrawing').onclick = chooseDrawing
 $('#drawNow').onclick = () => selectDrawing('sketch')
-$('#editAction').onclick = () => openSketch({ action: true })
+$('#editAction').onclick = () => changeSketchJob(chosen)
 $('#markSpot').onclick = () => openSketch({ spot: true })
 $('#makeSketch').onclick = () => selectDrawing('sketch')
 function chooseDrawing() {

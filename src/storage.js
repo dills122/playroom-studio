@@ -96,7 +96,10 @@ function validate(p) {
       const b = model.buttons[key]
       check(b.say === undefined || (model.starter === 'sketch' && string(b.say, 120)))
       check(b.finish === undefined || (model.starter === 'sketch' && b.finish === true))
-      check(string(b.name, 16) && (b.page === '' || ids.has(b.page)))
+      const node = model.starter === 'sketch' && model.sketch.nodes.find((n) => n.key === key)
+      check(b.after === undefined || (node && !node.drag && typeof b.after === 'string' &&
+        b.after && canFollow(model, key, b.after)))
+      check(string(b.name, node?.spot || node?.art ? 32 : 16) && (b.page === '' || ids.has(b.page)))
       for (const f of ['wide', 'tall'])
         check(Array.isArray(b[f]) && b[f].length === 2 && b[f].every((v) => within(v, -1500, 1500)))
     }
@@ -259,6 +262,7 @@ function download(p, site) {
   )
   a.download = title(p.pages[0]).replace(/[/\\:*?"<>|]/g, '-') + (site ? '.html' : '.playroom')
   a.click()
+  $('#downloadStatus').textContent = 'Check your downloads for “' + a.download + '”.'
   setTimeout(() => URL.revokeObjectURL(a.href), 30000)
 }
 async function picture(file) {

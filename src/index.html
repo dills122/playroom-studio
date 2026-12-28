@@ -66,7 +66,7 @@
    <input id="heading" maxlength="55" placeholder="Give this page a name">
    <label class="sr" for="writing">Your words</label>
    <textarea id="writing" maxlength="4000" rows="2" placeholder="Write something here…"></textarea>
-   <label class="secretOption" id="pageSecret" hidden><input type="checkbox" id="secret"> Leave this page out of the visitor menu</label>
+   <label class="secretOption" id="pageSecret" hidden><input type="checkbox" id="secret"> Hide this page from the menu</label>
    <div class="boardTools">
     <label><input type="checkbox" id="grid"> Snap to grid</label>
     <label id="sceneSwitch"><input type="checkbox" id="showDrawing"> Show drawing</label>
@@ -122,9 +122,9 @@
    <div id="linkTools" hidden>
     <label for="which">Pick a button</label><select id="which"></select>
     <p class="screenNote" id="linkScreenNote" hidden></p>
-    <label for="label">Button words</label><input id="label" maxlength="16">
-    <label id="goLabel" for="go">Opens this page</label><select id="go"></select>
-    <button id="editAction" class="green" hidden>Edit action</button>
+    <label for="label">Button words</label><input id="label" maxlength="16" aria-describedby="labelCount"><span class="nameCount" id="labelCount"></span>
+    <div id="pageLinkOptions"><label id="goLabel" for="go">Opens this page</label><select id="go"></select></div>
+    <button id="editAction" class="green" hidden>Change action</button>
     <button id="connect" class="gold">＋ Make &amp; link a page</button>
     <p id="route"></p>
    </div>
@@ -198,14 +198,17 @@
 </dialog>
 <dialog id="firstRule" aria-labelledby="firstTitle">
  <h2 id="firstTitle">Give a piece a job</h2>
+ <div id="drawingRules" hidden></div>
  <button id="firstSpot" class="gold" hidden>✦ Make part of my drawing interactive</button>
  <div id="catDemo" aria-hidden="true"></div>
- <p>Add a sticker, words or a picture first. Or try a tiny game. Drag the heart to the cat to make it purr.</p>
+ <p id="catHelp">Add a sticker, words or a picture first. Or try a tiny game. Drag the heart to the cat to make it purr.</p>
  <div class="row"><button data-close>Back</button><button id="tryGame" class="green">Add cat game</button></div>
 </dialog>
 <dialog id="rules" aria-labelledby="ruleTitle">
  <form id="ruleForm">
   <h2 id="ruleTitle">What can visitors do?</h2>
+  <div id="ruleFields">
+  <div id="alsoDrawings" hidden></div>
   <label for="actor">Pick a piece</label>
   <select id="actor"></select>
   <fieldset><legend>How it moves</legend>
@@ -220,24 +223,30 @@
    <button type="button" id="catchSpot" class="gold" hidden>✦ Pick a spot on my drawing</button>
    <p id="needTarget" hidden>Add a sticker or a button to catch this piece.</p>
    <div id="targetPics" class="row"></div>
+   <div id="dropOrder" hidden>
+    <label for="dropFirst">When can this target catch a piece?</label>
+    <select id="dropFirst"></select>
+   </div>
+   <label class="secretOption" id="dropOnly" hidden><input id="noTapLink" type="checkbox"> Only open the page on a drop. Remove the target’s tap link.</label>
   </div>
   <div id="ruleDest">
    <label id="destLabel" for="afterDrop">When tapped</label>
    <select id="afterDrop"></select>
    <div id="newResult" hidden><label>New page name<input id="resultName" maxlength="55" placeholder="You found the treasure!"></label>
-    <label class="secretOption"><input type="checkbox" id="resultSecret"> Leave this surprise out of the visitor menu</label>
+    <label class="secretOption"><input type="checkbox" id="resultSecret"> Hide this surprise from the menu</label>
    </div>
   </div>
   <label id="reply" hidden>What should it say?<input id="ruleText" maxlength="120" placeholder="You did it!"></label>
   <label class="secretOption" id="retryOption" hidden><input type="checkbox" id="retry"> Give a hint and send the piece back</label>
   <p id="explain" role="status"></p>
+  </div>
   <div class="row"><button type="button" data-close>Cancel</button><button id="applyPlay" class="green">Done</button></div>
  </form>
 </dialog>
 <dialog id="add" aria-labelledby="newTitle">
  <form id="newForm"><h2 id="newTitle">Make a page</h2>
  <label for="newName">Page name</label><input id="newName" placeholder="My drawings" required maxlength="55" autofocus>
- <label class="secretOption"><input type="checkbox" id="newSecret"> Leave this page out of the visitor menu</label>
+ <label class="secretOption"><input type="checkbox" id="newSecret"> Hide this page from the menu</label>
  <p id="secretHint">Visitors can see page names in the menu.</p>
  <div id="fromHome"><label for="newLink">Link from a home button</label><select id="newLink"></select>
   <p class="screenNote" id="newScreenNote" hidden></p>
@@ -254,6 +263,7 @@
  <p>Keep this file to edit later. Choose “Open a project” in My sites to bring it back.</p>
  <button id="export" class="green">Download website</button>
  <p>Open this file in a browser, even offline. It includes every page and picture. Anyone with a copy can read it and pass it on.</p>
+ <p id="downloadStatus" role="status"></p>
  <p>Studio doesn’t upload your project. Your words and pictures stay yours.</p>
  <p id="drawingNotice" hidden>Ask permission before sharing Playroom drawings. To leave them out, turn off <b>Show drawing</b> on Home and hide drawings on other pages.</p>
  <div class="row"><button data-close>Done</button><button id="forget">Delete from My sites</button></div>
@@ -265,7 +275,7 @@
 </dialog>
 <dialog id="notice" aria-labelledby="message"><p id="message"></p><button data-close>Got it</button></dialog>
 <section id="visitor" hidden>
- <div class="row"><button id="edit" title="Back to editor (Escape)">‹ Back to editor</button><button id="phone" aria-pressed="false">Phone view</button></div>
+ <div class="row"><button id="edit" title="Back to editor (Escape)">‹ Back to editor</button><button id="playStart" class="green">Play from start</button><button id="phone" aria-pressed="false">Phone view</button></div>
  <iframe sandbox="allow-scripts" title="Website preview"></iframe>
 </section>
 <input type="file" hidden id="import" accept=".playroom"><input type="file" hidden id="photo" accept="image/png,image/jpeg,image/webp">

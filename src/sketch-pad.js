@@ -19,10 +19,12 @@ function openSketch(request = {}) {
   let view = map ? variant() : matchMedia('(max-width: 560px)').matches ? 'tall' : 'wide'
   const empty = () => !draft.sketch.nodes.length && !draft.sketch.paths.length
   view = draft.sketch.paper || view
-  let compact = false
+  let alternateSize = false
+  const smallPortrait = () => view === 'tall' && matchMedia('(max-width: 500px)').matches
   let selected = draft.buttons[chosen] ? chosen : draft.sketch.nodes[0]?.key
   let mode = request.spot ? 'spot' : selected ? 'move' : 'pen'
   let drawing, gesture, joinStart, typing, preview
+  let paperOnly = false
   let spotShape = 'circle'
   let ink = 0, pen = 'Pen', nextKey = 1
   const current = () => draft.sketch.nodes.find((n) => n.key === selected)
@@ -54,9 +56,10 @@ function openSketch(request = {}) {
     const node = current()
     surface.classList.toggle('tall', view === 'tall')
     overlay.setAttribute('viewBox', view === 'wide' ? '0 0 1000 580' : '0 0 520 775')
-    surface.classList.toggle('compactPad', compact)
+    surface.classList.toggle('alternateSize', alternateSize)
     $('#sketchShape').textContent = draft.sketch.paper && !empty()
-      ? compact ? 'Full view' : 'Small view'
+      ? smallPortrait() ? alternateSize ? 'Fit paper' : 'Bigger paper'
+        : alternateSize ? 'Full view' : 'Small view'
       : view === 'wide' ? 'Switch to tall' : 'Switch to wide'
     $('#sketchUse').disabled = !nodes.length && !paths.length
     historyButtons()
@@ -64,7 +67,10 @@ function openSketch(request = {}) {
       b.setAttribute('aria-pressed', b.dataset.mode === mode)
     $('#toEdge').hidden = true
     $('#pens').hidden = !['pen', 'fill'].includes(mode)
-    $('#penWidths').style.visibility = mode === 'pen' ? '' : 'hidden'
+    const cutouts = nodes.some((n) => n.art)
+    $('#penSettings').style.visibility = mode === 'pen' ? '' : 'hidden'
+    $('#paperOnly').hidden = !cutouts
+    $('#paperOnly').setAttribute('aria-pressed', paperOnly)
     $('#cutTools').hidden = mode !== 'cut'
     $('#cutAll').disabled = !paths.length
     $('#spotTools').hidden = mode !== 'spot'
@@ -91,7 +97,9 @@ function openSketch(request = {}) {
     $('#sketchDelete').textContent = node?.art ? 'Remove drawing' : node?.spot ? 'Remove spot' : 'Remove button'
     $('#sketchAction').textContent = node?.art ? 'Tap action' : node?.spot ? 'Spot actions' : 'Link to a page'
     $('#sketchIcon').textContent = node?.icon ? 'Change sticker' : '＋ Sticker'
+    name.maxLength = node?.art || node?.spot ? 32 : 16
     name.value = draft.buttons[selected]?.name || ''
+    countName(name, $('#sketchCount'))
     name.placeholder = node ? labelFor({ ...draft, pages: project.pages }, selected,
       (node.art ? 'Drawing ' : node.spot ? 'Spot ' : 'Button ') + (nodes.indexOf(node) + 1)) : ''
     $('#sketchStart').setAttribute('aria-pressed', draft.value === 0)
@@ -100,10 +108,10 @@ function openSketch(request = {}) {
     $('#motionTools').hidden = !sketchMoves(draft)
     $('#motionTip').hidden = !$('#motionTools').hidden
     $('#motionTip').textContent = node?.art
-      ? 'Try Animate to make it move. Back to ink lets you paint it again.'
+      ? 'Choose Pen to draw on a piece. Animate makes it move.'
       : node?.spot
       ? 'Use Spot size to make the area easier to tap. Try it in Preview.'
-      : 'Choose Trip end and move a button. Slide back to see it travel.'
+      : 'Choose End pose and move a button. Slide back to see it travel.'
     $('#sketchStill').disabled = !node || (node.x === node.endX && node.y === node.endY)
     paint()
     $('#tryInk').hidden = !node?.loop
@@ -111,10 +119,13 @@ function openSketch(request = {}) {
     $('#tryInk').onclick = () => tryInk(true)
     const overlap = drawing.report.issues.some((i) => i.code === 'overlap') && !nodes.some((n) => n.art || n.trace)
     $('#sketchHelp').textContent = note || (overlap ? 'Two buttons overlap. Try moving one away.' : {
-      pen: 'Draw a picture. Fill it with Bucket or use Cut out to make it move.',
+      pen: cutouts ? paperOnly ? 'Draw on the paper behind your pieces.' :
+        'Start on a piece to draw on it. Start outside to draw on paper.'
+        : 'Draw a picture. Fill it with Bucket or use Cut out to make it move.',
       fill: 'Pick a color and tap inside a closed shape. Fill before cutting out.',
       cut: paths.length ? 'Drag a box around the lines you want to move together.' : 'Draw something with Pen first.',
       spot: spotShape === 'trace' ? 'Draw around the area a friend can tap or drop a piece on.'
+        : nodes.some((n) => n.spot) ? 'Tap a spot to edit it. Tap elsewhere or drag to add one.'
         : 'Tap to place a spot or drag across it to choose its size.',
       erase: 'Tap a pen mark to erase the whole stroke.',
       add: 'Tap the paper or press Enter to add a button.',
@@ -122,11 +133,11 @@ function openSketch(request = {}) {
         : joinStart ? 'Now choose the other button.' : 'Pick two buttons to join them. Repeat to take the line away.',
       move: !node ? 'Use Cut out to move your ink. Or add a button.'
         : node.art && draft.value === 100 ? 'Drag your drawing to its finish. Slide back to see it move.'
-        : node.art ? 'Drag your drawing. Choose Trip end to change where it goes.'
-        : node.spot ? 'Drag the spot to move it. Use Cut out to move ink.'
+        : node.art ? 'Drag your drawing. Choose End pose to change where it goes.'
+        : node.spot ? 'Drag to move. Choose Spot actions to change what it does.'
         : draft.value === 100 ? 'Move a button to where its trip ends. Slide back to watch.'
-        : draft.value === 0 ? 'Drag to move. Choose Trip end to set the end of a trip.'
-        : 'Move the whole trip here. Choose Trip start or Trip end to change just one end.',
+        : draft.value === 0 ? 'Drag to move. Choose End pose to set where it lands.'
+        : 'Slide to see it move. Choose a pose to change just one end.',
     }[mode])
   }
   function setMode(next) {
@@ -155,10 +166,13 @@ function openSketch(request = {}) {
     sketchAction(draft, pending, selected, before ? request : {}, (commit, made) => {
       history.push(before || snapshot())
       commit()
+      tidyOrder(draft)
+      const keepPlacing = mode === 'spot' && request.actor == null && !made
       request = {}
-      mode = 'move'
+      mode = keepPlacing ? 'spot' : 'move'
       show(made ? 'Page linked! Choose Use drawing, then open your new page.' :
-        'Ready! Choose Use drawing, then try Preview.')
+        keepPlacing ? 'Tap to add another spot, choose Move to adjust it, or Use drawing to finish.'
+        : 'Ready! Choose Use drawing, then try Preview.')
       pad.scrollTop = 0
     }, () => {
       if (before) restore(before)
@@ -222,8 +236,8 @@ function openSketch(request = {}) {
     draft.sketch.paths = next
     show()
   }
-  function center(frame) {
-    const { center } = frame.controls.find((c) => c.key === selected)
+  function center(frame, key = selected) {
+    const { center } = frame.controls.find((c) => c.key === key)
     return [center.x * 100 / frame.width, center.y * 100 / frame.height]
   }
   function point(e) {
@@ -240,9 +254,23 @@ function openSketch(request = {}) {
     gesture.d += (gesture.d ? ' L' : 'M') + pt[0] * box.width / 100 + ' ' + pt[1] * box.height / 100
     path.setAttribute('d', gesture.d + ' l0.1 0')
   }
-  function erase(e) {
-    const paths = draft.sketch.paths
-    const strokes = root.querySelectorAll('[data-layer="ink"] path')
+  // Cutout paths are stored in their own drawing coordinates. Rebase at
+  // the visible pose, then offset both endpoints if a stroke grows the box.
+  function editInk(node, edit) {
+    if (!node) return edit(draft.sketch.paths)
+    const [x, y] = center(drawing.report, node.key)
+    const paths = layInkFlat(node, x, y)
+    edit(paths)
+    const box = inkBounds(paths)
+    for (const key of ['x', 'endX']) node[key] = clamp(node[key] + box.x - x, 0, 100)
+    for (const key of ['y', 'endY']) node[key] = clamp(node[key] + box.y - y, 0, 100)
+    node.art = paths
+    selected = node.key
+  }
+  function erase(e, node) {
+    const paths = node?.art || draft.sketch.paths
+    const layer = root.querySelector('[data-layer="' + (node?.key || 'ink') + '"]')
+    const strokes = layer?.querySelectorAll('path[stroke-linecap],path[fill-rule]') || []
     for (let i = strokes.length - 1; i >= 0; i--) {
       const stroke = strokes[i]
       const pt = new DOMPoint(e.clientX, e.clientY).matrixTransform(stroke.getScreenCTM().inverse())
@@ -250,10 +278,16 @@ function openSketch(request = {}) {
       const hit = paths[i].holes ? stroke.isPointInFill(pt) : stroke.isPointInStroke(pt)
       stroke.style.removeProperty('stroke-width')
       if (!hit) continue
+      if (node && paths.length === 1) return show('Choose Move and Remove drawing to erase the last mark.')
       remember()
-      paths.splice(i, 1)
+      editInk(node, (marks) => marks.splice(i, 1))
       return show()
     }
+  }
+  // A touch release opens a modal over the paper. Suppress the follow-up
+  // compatibility click that WebKit can deliver to a new control underneath.
+  surface.ontouchstart = (event) => {
+    if (mode === 'spot' && event.cancelable) event.preventDefault()
   }
   surface.onpointerdown = (e) => {
     if (mode === 'join' || gesture || !e.isPrimary || e.button !== 0) return
@@ -261,17 +295,20 @@ function openSketch(request = {}) {
     const key = e.target.closest('button')?.dataset.key
     const [x, y] = point(e)
     if (document.activeElement.matches('#sketchName, #motionName')) document.activeElement.blur()
-    if (mode === 'fill' || mode === 'erase') {
-      const piece = draft.sketch.nodes.find((n) => n.key === key && n.art)
-      if (piece) return show('That’s a cutout. Choose Move, tap it and use Back to ink to paint it.')
-      if (mode === 'fill') return fillAt(x, y)
-      return erase(e)
+    const piece = draft.sketch.nodes.find((n) => n.key === key && n.art)
+    if (mode === 'erase') return erase(e, piece)
+    if (mode === 'fill') {
+      if (piece) return show('Use Pen on this piece, or choose Move and Back to ink to fill it.')
+      return fillAt(x, y)
     }
     if (mode === 'cut' || mode === 'spot' || mode === 'pen') {
       const room = inkBudget(draft.sketch)
       if (mode === 'pen' && (!room.points || !room.paths)) return show('This paper is full. Erase a line to draw more.')
       const guide = mode !== 'pen'
       gesture = { id: e.pointerId, x, y, points: [], d: '', limit: guide ? 600 : room.points, ink, pen }
+      if (!guide && !paperOnly && piece) gesture.piece = piece
+      if (mode === 'spot' && draft.sketch.nodes.some((n) => n.key === key && n.spot))
+        gesture.existing = key
       path.setAttribute('stroke', guide ? '#1752b5' : inks[ink])
       path.setAttribute('stroke-width', guide ? 5 : penWidths[pen])
       path.setAttribute('stroke-dasharray', guide ? '12 9' : 'none')
@@ -325,12 +362,20 @@ function openSketch(request = {}) {
     if (e.type === 'pointerup') {
       surface.onpointermove(e)
       if (mode === 'cut' || mode === 'spot') {
-        const { x, y, points, shape: round } = gesture
+        const { x, y, points, shape: round, existing } = gesture
         path.removeAttribute('d')
         gesture = null
         if (mode === 'cut') {
           clearSelectionGuide()
           return cut(boxSelection(draft.sketch.paths, x, y, ...point(e)))
+        }
+        // A tap on a star edits its rule. Drag to lay a new spot over it.
+        const [u, v] = point(e)
+        if (existing && Math.hypot(u - x, v - y) < 2 && spotShape !== 'trace') {
+          const before = snapshot()
+          selected = existing
+          show()
+          return editAction(before)
         }
         const shape = round || tracedSpot(points)
         if (!shape) return show('Try drawing a larger shape around your spot.')
@@ -340,7 +385,7 @@ function openSketch(request = {}) {
         remember()
         const { ink, pen, points } = gesture
         if (empty()) draft.sketch.paper = view
-        draft.sketch.paths.push({ ink, pen, points })
+        editInk(gesture.piece, (marks) => marks.push({ ink, pen, points }))
       } else if (gesture.before) history.push(gesture.before)
     } else if (gesture.before) draft = gesture.before.draft
     if (mode === 'cut') clearSelectionGuide()
@@ -392,23 +437,27 @@ function openSketch(request = {}) {
     return b
   }))
   $('#sketchShape').onclick = () => {
-    if (draft.sketch.paper && !empty()) compact = !compact
+    if (draft.sketch.paper && !empty()) alternateSize = !alternateSize
     else view = view === 'wide' ? 'tall' : 'wide'
     show()
-    surface.scrollIntoView({ block: 'nearest' })
+    surface.scrollIntoView({ block: alternateSize && smallPortrait() ? 'center' : 'nearest' })
   }
   for (const input of [name, motionName]) {
     input.onblur = () => { typing = null }
     input.oninput = () => {
       if (typing !== input) remember()
       typing = input
-      if (input === name) draft.buttons[selected].name = input.value
+      if (input === name) {
+        draft.buttons[selected].name = input.value
+        countName(name, $('#sketchCount'))
+      }
       else draft.sketch.motion = input.value
       historyButtons()
       paint()
     }
   }
   $('#sketchAction').onclick = () => editAction()
+  $('#paperOnly').onclick = () => { paperOnly = !paperOnly; show() }
   $('#cutAll').onclick = () => cut(draft.sketch.paths)
   for (const b of $('#spotTools').children) b.onclick = () => { spotShape = b.value; show() }
   function tryInk(explicit = false) {
@@ -439,7 +488,7 @@ function openSketch(request = {}) {
         sideways ? x + (x < 50 ? 32 : -32) : x, sideways ? y : y + (y < 50 ? 30 : -30), 100)
     }
     node.loop = 4
-    show('Choose Trip end to change its path. Pick a speed below the paper.')
+    show('Choose End pose to change its path. Pick a speed below the paper.')
     tryInk()
   }
   $('#dragInk').onclick = () => {
@@ -452,6 +501,7 @@ function openSketch(request = {}) {
     }
     node.drag = true
     delete draft.buttons[selected].finish
+    tidyOrder(draft)
     const action = draft.buttons[selected]
     show(action.page || action.say ? 'Your tap action will now happen when a friend puts this drawing down.'
       : 'Try dragging in Preview. Add a spot to catch your drawing.')
@@ -522,7 +572,7 @@ function openSketch(request = {}) {
     const frame = drawing.report
     placeSketchButton(current(), frame, ...center(frame), draft.value, true)
     delete current().loop
-    show('It will stay here. Choose Trip end to give it a new trip.')
+    show('It will stay here. Choose End pose to give it a new trip.')
     $('#sketchStart').focus()
   }
   $('#sketchUse').onclick = () => {
@@ -551,5 +601,4 @@ function openSketch(request = {}) {
   pad.showModal()
   pad.scrollTop = 0
   show()
-  if (request.action && selected) editAction()
 }

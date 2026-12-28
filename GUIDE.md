@@ -19,10 +19,12 @@ For an example, [play Frog Ferry](https://dills122.github.io/playroom-studio/exa
 1. [Start blank](https://dills122.github.io/playroom-studio/#blank) and choose **Draw your own**. Draw a fish on one side of the paper. Leave room for it to swim.
 2. Choose **Bucket**, pick a color, then tap inside the fish. If you see a gap, close it with **Pen**. Fill the tail too. For a sky or hill that meets the paper border, choose **Fill to the edge**. White paint covers anything behind the fish.
 3. Choose **Cut out**. Drag a box around the whole fish, including its eye. Only complete strokes inside the box will move. **Cut out all my ink** grabs every pen mark and fill still on the paper.
-4. Drag your fish to its starting place. Choose **Animate** to watch it swim back and forth. Choose **Trip end**, move the fish to a new finish and slide back to check the trip. Set the speed under the drawing. Each cutout can have its own speed.
+4. Drag your fish to its starting place. Choose **Animate** to watch it swim back and forth. Choose **End pose**, move the fish to a new finish and slide back to check the trip. Set the speed under the drawing. Each cutout can have its own speed.
 5. Turn on **Let friends drag**, choose **Use drawing**, then **Preview**. Grab the fish or tap it and tap where you want it to go. **Reset pieces** puts it back. Prefer a surprise when someone taps it? Choose **Tap action** instead of dragging.
 
-To change the lines, choose **Edit drawing**, select your fish and use **Back to ink**. This puts the marks back on the paper and removes the cutout’s movement and actions. **Undo** brings them back.
+Give the fish glasses. Choose **Edit drawing → Pen**. Start each stroke on the fish and the glasses will swim with it. **Eraser** can remove a stroke from a cutout. Start a stroke outside the fish or turn on **Paper only** to draw behind it. On a small phone with tall paper, choose **Bigger paper** below the drawing. Swipe beside the paper to scroll and choose **Fit paper** to shrink it again.
+
+To fill the fish again with Bucket, select it with **Move** and choose **Back to ink**. This puts the marks back on the paper and removes the cutout’s movement and actions. **Undo** brings them back.
 
 During play, **Pause** freezes the automatic trips. Moving the slider lets you try each position yourself. If your device asks for less motion, choose **Play** to start.
 
@@ -36,16 +38,27 @@ During play, **Pause** freezes the automatic trips. Moving the slider lets you t
 
 Try giving the monster a ticklish ear. Add another spot and choose **Tap this spot** to show a message or open a page. Pick **Circle** or **Oval**. Tap once or drag across the area, then adjust **Spot size** if you need to. For a crooked grin, choose **Trace a shape** and draw around the mouth. Lift your finger to close the outline. A little star marks a tap action. A drop target lights up when a friend picks up its piece.
 
+### Tell a two-part joke
+
+1. [Play King Boo Berry](https://dills122.github.io/playroom-studio/gallery/#boo-berry), high-five the ghost and choose **Remix** at the disco.
+2. Tap the left ghost and choose **Change action**. Write a question under **What should it say?** and choose **Done**. Try “Why did the ghost miss the bus?”
+3. Give the other ghost the punchline “It went right through the door!” Under **When can friends tap this?**, pick **After tapping Bop**. Choose **Done**.
+4. Choose **Preview** and try the answer first. A ring points to the ghost with the question. **Play from start** lets you test the whole route again. Going back to the editor keeps you on the page you were changing.
+
+To change a line, tap the picture again or find its name in **Play rules**. If you’re drawing your own joke, use **Add a spot**. After **Done**, tap elsewhere to add another spot, tap the same one to edit it or choose **Move** to reposition it. Choose **Use drawing** when you’re ready.
+
+You can also require a clue before a **Catch a piece** action. For stickers, pick **Play rules → Drop on a target**, choose a target on your drawing and set when it can catch the sticker. The setting applies to that target. If it already links to the same page, you can remove that shortcut. Only pictures that stay on the page when tapped can be clues. **Reset pieces** or visiting the page again starts the sequence over.
+
 ### Make a moving map
 
-1. Choose **Draw your own**. Before the first mark, you can switch between wide and tall paper. New drawings keep the shape of the paper even on a different screen. **Small view** shows a smaller preview. Older maps keep their original wide and tall layouts.
+1. Choose **Draw your own**. Before the first mark, you can switch between wide and tall paper. New drawings keep the shape of the paper even on a different screen. **Small view** shrinks a large drawing. On a small phone, **Bigger paper** enlarges a tall drawing. Older maps keep their original wide and tall layouts.
 2. Draw an island. Choose **＋ Button**, tap the island and type “Fort” under **Button words**. Choose **＋ Sticker** to give the fort a guard. Add a second button called “Forest”.
 3. Choose **Join**, pick **Line**, **Dots** or **Curve** and tap two buttons. Repeat with the same pair to disconnect them.
-4. Choose **Trip end** and drag the fort. Slide back to **Trip start** to see it travel. Name the slider “Forest trip”.
+4. Choose **End pose** and drag the fort. Slide back to **Start pose** to see it travel. Name the slider “Forest trip”.
 5. Select the fort and choose **Link to a page**. Make a surprise page and check **Only after the slider reaches the end**. Choose **Make & link page** and **Use drawing**. Open your new page to write a clue.
 6. Go to Home and try **Preview**. Tap the fort before and after the trip. Each visit to a hand-drawn page starts at zero.
 
-**Edit drawing** takes you back to the selected button. Moving it with the slider in the middle moves the whole trip. **Trip start** and **Trip end** let you adjust one end of a trip. **Hold still** parks the button where you see it. Stickers added to buttons travel with them. Use **Cut out** to bring pen marks along too.
+**Edit drawing** takes you back to the selected button. Moving it with the slider in the middle moves the whole trip. **Start pose** and **End pose** let you adjust one end of a trip. **Hold still** parks the button where you see it. Stickers added to buttons travel with them. Use **Cut out** to bring pen marks along too.
 
 From the keyboard, choose **＋ Button** or **Add a spot**, Tab to the paper and press Enter. Use the arrow keys to move the selection. **Undo** and **Redo** work inside the drawing, including Ctrl or ⌘ Z and Shift with the same shortcut. **Cancel** lets you discard an unfinished draft, including any pages or game pieces you just made in it. After **Use drawing**, Undo in the editor restores the previous drawing.
 
@@ -137,7 +150,7 @@ Look for **↓ Cards**, **↓ Comic** or **↓ Quiz** to jump below a picture. C
 4. Choose **Home**, then **Preview**. Follow the planet, return home and try **Phone view**. The visitor menu includes every listed page. **All picture buttons** offers a larger alternative to the drawing.
 5. Choose **Back to editor**. Wait for **Saved here**, refresh the browser and open your site from **My sites**. Choose **Save** to get a copy you can keep.
 
-For a surprise, choose **Leave this page out of the visitor menu** and give visitors a link or play rule that leads there. Test the route from Home in Preview. You can always reach the page from the editor. This hides the shortcut and the destination name in automatic link labels. Anyone with a copy of the site can still read its contents.
+For a surprise, choose **Hide this page from the menu** and give visitors a link or play rule that leads there. Test the route from Home in Preview. You can always reach the page from the editor. This hides the shortcut and the destination name in automatic link labels. Anyone with a copy of the site can still read its contents.
 
 Want to explore an example?
 

@@ -1,6 +1,7 @@
 // Keep page creation and game rules local to the pad until Use drawing.
 // Store indices instead of copying the project's pictures into every undo step.
 function commitSketchActions(draft, here, pending) {
+  tidyOrder(draft)
   const linked = new Set(Object.values(draft.buttons).map((b) => b.page))
   // A catch edited from the pad can be changed back to a tap or moved
   // to another piece. Leave any other rules authored in Play rules alone.
@@ -50,6 +51,52 @@ function snackPosition(draft, pieces) {
   return best
 }
 
+function countName(field, counter) {
+  counter.textContent = field.value.length + ' / ' + field.maxLength
+}
+
+// A shortcut from the page edits the same rule as the drawing pad.
+// A matched drag lives on its destination, so edit the catch there.
+function sketchJob(dot) {
+  const action = model().buttons[dot.key]
+  if (dot.drag) return dot.target ? 'Drop on a spot' : 'Drag'
+  if (action.page) return 'Open page'
+  if (action.say) return 'Say something'
+  return model().sketch.nodes.some((n) => n.target === dot.key) ||
+    page().art.some((a) => a.target === 'button:' + dot.key) ? 'Catch a piece' : 'Light up'
+}
+function changeSketchJob(key) {
+  const { value, sketch, buttons } = model()
+  const node = sketch.nodes.find((n) => n.key === key)
+  if (node.drag && !node.target) {
+    pick(key)
+    return openSketch()
+  }
+  const draft = structuredClone({ starter: 'sketch', value, sketch, buttons })
+  const pending = { pages: [], catches: {}, release: [] }
+  sketchAction(draft, pending, node.target || key, { direct: true }, (commit, made) => {
+    commit()
+    applyDrawing('sketch', draft, pending)
+    if (!made) {
+      pick(key, true)
+      $('#editAction').focus({ preventScroll: true })
+    }
+  }, () => {})
+}
+
+function orderChoices(select, draft, key, pages) {
+  const options = draft.sketch.nodes.filter((n) => canFollow(draft, key, n.key))
+  const labels = controls(sketchDrawing(draft))
+  fill(select, [['', 'Any time'], ...options.map((n) =>
+    [n.key, 'After tapping ' + labelFor({ ...draft, pages }, n.key, labels.get(n.key))])],
+    draft.buttons[key].after || '')
+  return options.length > 0
+}
+function setOrder(action, first) {
+  if (first) action.after = first
+  else delete action.after
+}
+
 function sketchAction(draft, pending, key, request, accept, cancel) {
   const dot = draft.sketch.nodes.find((n) => n.key === key)
   const b = draft.buttons[key]
@@ -62,13 +109,18 @@ function sketchAction(draft, pending, key, request, accept, cancel) {
   const caught = actorsInInk.find((n) => n.target === key)
   const match = caught ? { ink: caught.key, message: draft.buttons[caught.key].say, page: draft.buttons[caught.key].page }
     : pending.catches[key] || (existing >= 0 && { ...page().art[existing], actor: existing, kind: null })
-  let kind = match?.kind
-  let catching = !!dot.spot && (request.actor != null || !!match) && !b.page && !b.say
+  let kind = request.actor == null ? match?.kind : null
+  let catching = !!dot.spot && (request.actor != null || (!!match && !b.page && !b.say))
   const pages = [...project.pages, ...pending.pages].filter((q) => q !== page())
   const result = request.result || match || {}
   $('#spotTitle').textContent = dot.spot ? 'Make this spot play' : dot.art ? 'Tap your drawing' : 'Link this button'
   $('#spotNameField').hidden = $('#spotKinds').hidden = !dot.spot
+  $('#spotCount').hidden = !dot.spot
   $('#spotName').value = b.name
+  $('#spotName').oninput = () => countName($('#spotName'), $('#spotCount'))
+  countName($('#spotName'), $('#spotCount'))
+  const first = $('#tapFirst')
+  $('#tapOrder').hidden = !orderChoices(first, draft, key, pages)
   $('#spotFinish').checked = !!b.finish
   $('#spotGate').hidden = !sketchMoves(draft)
   function actors(value) {
@@ -79,7 +131,7 @@ function sketchAction(draft, pending, key, request, accept, cancel) {
     fill(actor, items, value)
   }
   const index = request.actor ?? match?.actor ?? 0
-  const inkKey = match?.ink || (request.actor == null && !match && actorsInInk.find((n) => n.drag && !n.target)?.key)
+  const inkKey = request.actor == null && (match?.ink || (!match && actorsInInk.find((n) => n.drag && !n.target)?.key))
   actors(inkKey ? 'ink:' + inkKey : kind ? 'new' : page().art[index] ? 'art:' + index
     : actorsInInk.length ? 'ink:' + actorsInInk[0].key : '')
   function show() {
@@ -93,13 +145,14 @@ function sketchAction(draft, pending, key, request, accept, cancel) {
     $('#spotNewPage').hidden = create || catching
     $('#spotMessage').hidden = !!dest.value
     $('#spotGate').hidden = !sketchMoves(draft) || catching
+    $('#orderLabel').textContent = catching ? 'When can this catch a piece?' : 'When can friends tap this?'
     $('#saveAction').textContent = create ? 'Make & link page' : 'Done'
     $('#saveAction').disabled = catching && !actor.value
     $('#spotExplain').textContent = catching
       ? 'Drag the piece here, or tap the piece and then the spot.'
       : dot.drag ? 'Saving a tap action turns off dragging for this drawing.'
       : dot.spot ? 'Your drawing stays visible. A little star shows friends where to tap.'
-      : 'Give it a page or a message, then choose Use drawing.'
+      : request.direct ? 'Choose what happens when a friend taps it.' : 'Give it a page or a message, then choose Use drawing.'
     const piece = page().art[+actor.value.slice(4)]
     const warn = $('#replaceRule')
     warn.hidden = !((piece?.play || piece?.page) && piece.target !== 'button:' + key && actor.value !== 'new')
@@ -171,6 +224,7 @@ function sketchAction(draft, pending, key, request, accept, cancel) {
         action.page = ''
         delete action.say
       }
+      setOrder(b, first.value)
       if (catching) {
         delete b.say
         delete b.finish
@@ -185,6 +239,7 @@ function sketchAction(draft, pending, key, request, accept, cancel) {
           if (say) action.say = say
           else delete action.say
           delete action.finish
+          delete action.after
           return
         }
         if (!usingNew) {

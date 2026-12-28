@@ -14,7 +14,6 @@
 <script type="text/plain" id="studioNotice">@@studioNotice@@</script>
 <script type="text/plain" id="starterNotice">@@starterNotice@@</script>
 <script type="text/plain" id="notices">@@notices@@</script>
-<script src="../src/starters.js"></script>
 </head>
 <body>
 <main>
@@ -26,8 +25,9 @@
  <section id="starters" aria-labelledby="starterTitle">
   <div class="sectionHead">
    <h2 id="starterTitle">Starter remixes</h2>
-   <a class="key" href="#scratch">Built from scratch ↓</a>
+   <a class="key" href="#scratch">Built from scratch · 6 games ↓</a>
   </div>
+  <p id="loading" role="status">Getting the games ready…</p>
   <div id="shelf" class="shelf"></div>
  </section>
  <section id="scratch" aria-labelledby="scratchTitle">
@@ -35,6 +35,7 @@
    <h2 id="scratchTitle">Built from scratch</h2>
    <a class="key" href="../index.html#blank">✎ Start blank</a>
   </div>
+  <nav id="quickGames" aria-label="Play a game by name"><strong>Quick play</strong></nav>
   <div id="scratchShelf" class="shelf"></div>
   <a class="key" href="#starters">↑ Starter remixes</a>
  </section>
@@ -63,6 +64,7 @@
   </div>
  </article>
 </template>
+<script src="../src/starters.js"></script>
 <script src="../src/storage.js"></script>
 <script src="../src/ink-tools.js"></script>
 <script src="collection.js"></script>

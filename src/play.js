@@ -48,7 +48,7 @@ function dropSites(paper, page, source) {
 }
 
 // Visitor positions live only in this page view. Closing it discards every move.
-function playBoard(paper, project, page, navigate, follow, stage, drawings = []) {
+function playBoard(paper, project, page, navigate, follow, stage, drawings = [], clues) {
   const pieces = page.art.concat(drawings)
   const bar = $('.playBar')
   bar.hidden = !pieces.some((a) => a.play)
@@ -106,6 +106,8 @@ function playBoard(paper, project, page, navigate, follow, stage, drawings = [])
   }
   function reset() {
     restore()
+    $('#response').textContent = ''
+    clues.reset()
     nodes.forEach((node, i) => {
       const a = pieces[i]
       positions[i] = a.node ? null : { x: a.x, y: a.y }
@@ -170,6 +172,18 @@ function playBoard(paper, project, page, navigate, follow, stage, drawings = [])
   }
   function putDown(site) {
     const { node, item, index } = active
+    // The play bar takes over from the clue beneath the drawing.
+    $('#response').textContent = ''
+    const missing = site && item.target?.startsWith('button:') && clues.tapHint(item.target.slice(7))
+    if (missing) {
+      restore()
+      notice.textContent = missing
+      clues.onHint(() => {
+        if (notice.textContent === missing) notice.textContent = intro
+      })
+      node.focus({ preventScroll: true })
+      return
+    }
     if (site && item.retry) {
       restore()
       bar.classList.add('retry')

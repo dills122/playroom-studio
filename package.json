@@ -1,13 +1,13 @@
 {
   "name": "playroom-studio",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
     "start": "node server.mjs",
-    "test": "npm run build && node test/lesson.mjs && node test/pages.mjs && node test/journey.mjs && node test/usability.mjs && node test/pieces.mjs && node test/gallery.mjs && node test/scratch-gallery.mjs && node test/remix.mjs && node test/sketch.mjs && node test/spots.mjs && node test/ink.mjs && node test/ferry.mjs && node test/workshop.mjs && node test/wires.mjs && node test/choices.mjs && node test/first-use.mjs"
+    "test": "npm run build && node test/lesson.mjs && node test/pages.mjs && node test/journey.mjs && node test/usability.mjs && node test/pieces.mjs && node test/gallery.mjs && node test/scratch-gallery.mjs && node test/remix.mjs && node test/sketch.mjs && node test/spots.mjs && node test/ink.mjs && node test/ferry.mjs && node test/workshop.mjs && node test/wires.mjs && node test/choices.mjs && node test/first-use.mjs && node test/surprises.mjs"
   },
   "dependencies": {
     "playroom-theme": "0.14.0"

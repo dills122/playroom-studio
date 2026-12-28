@@ -8,6 +8,25 @@ const trails = {
   Curve: { kind: 'curve', bend: 0.8 },
 }
 const sketchLimits = { nodes: 40, paths: 200, points: 20000, joins: 120 }
+// Dependencies stay on one page. A link navigates away and a drag is
+// handled by the play board, so neither is a usable first tap.
+function canFollow(model, key, first) {
+  const seen = new Set([key])
+  while (first) {
+    const node = model.sketch.nodes.find((n) => n.key === first)
+    if (!node || node.drag || model.buttons[first]?.page || seen.has(first)) return false
+    seen.add(first)
+    first = model.buttons[first]?.after
+  }
+  return true
+}
+function tidyOrder(model) {
+  if (model.starter !== 'sketch') return
+  for (const { key, drag } of model.sketch.nodes) {
+    const b = model.buttons[key]
+    if (drag || !canFollow(model, key, b.after)) delete b.after
+  }
+}
 function motionLabel(model) {
   return (model.starter === 'sketch' && model.sketch.motion?.trim()) || motionNames[model.starter]
 }

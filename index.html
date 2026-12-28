@@ -466,6 +466,14 @@ summary {
   #site .drive:has(#playInk:not([hidden])) { flex-wrap: wrap; }
 }
 
+/* The ring follows the named clue, even when two pieces look alike. */
+#site [data-next] .pr-hit {
+  outline: 5px dashed #192844;
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 10px #ffdc54, 0 0 0 4px white;
+  background-color: #ffdc543d;
+}
+
 /* Shared by Studio, the gallery, preview and each exported website. */
 .paper.gridOn::after {
   content: '';
@@ -1434,6 +1442,28 @@ function visit(p, drawings, startAt, onPage) {
     $('#directory').hidden = !starter || !controls(starter).size
     paper.hidden = !starter && !page.art.length
     setPaperShape(paper, starter && source)
+    const tapped = new Set()
+    let nextTap, clearDropHint
+    function tapHint(key) {
+      if (!custom) return ''
+      let first = view.buttons[key]?.after
+      if (!first || tapped.has(first)) return ''
+      // For a chain of clues, point to the first one that's ready.
+      while (view.buttons[first].after && !tapped.has(view.buttons[first].after))
+        first = view.buttons[first].after
+      nextTap = first
+      markReady()
+      return 'Tap “' + labelFor(view, first, controls(starter).get(first)) + '” first.'
+    }
+    function markReady() {
+      if (!starter) return
+      markLinks(root, view)
+      for (const hit of root.querySelectorAll('.pr-hit')) {
+        hit.parentElement.toggleAttribute('data-next', hit.dataset.key === nextTap)
+        const first = view.buttons[hit.dataset.key]?.after
+        if (first && !tapped.has(first)) hit.parentElement.removeAttribute('data-tap')
+      }
+    }
     const custom = starter && source.starter === 'sketch'
     if (custom || p.pages.length > 6) paper.before(drive)
     else paper.after(drive)
@@ -1455,6 +1485,12 @@ function visit(p, drawings, startAt, onPage) {
         const actor = motion?.pieces.find((a) => a.node.dataset.key === key)
         if (actor) return actor.node.click()
         const action = view.buttons[key]
+        clearDropHint?.()
+        const missing = tapHint(key)
+        if (missing) {
+          $('#response').textContent = missing
+          return
+        }
         const dest = findPage(action.page)
         if (custom && action.finish && sketchMoves(source) && dial.valueAsNumber < 100) {
           $('#response').textContent = 'Slide “' + motionLabel(source) + '” all the way to the right first.'
@@ -1462,6 +1498,11 @@ function visit(p, drawings, startAt, onPage) {
           return
         }
         if (dest) return openPage(dest)
+        if (custom && !tapped.has(key) && source.sketch.nodes.some((n) => view.buttons[n.key].after === key)) {
+          tapped.add(key)
+          nextTap = null
+          markReady()
+        }
         const piece = visible.art.concat(motion?.pieces || []).find((a) => a.target === 'button:' + key)
         const hint = piece && source.sketch?.nodes.some((n) => n.key === key && n.spot)
           ? 'Drag ' + (piece.alt || piece.words || piece.kind) + ' here, or tap it first.' : ''
@@ -1475,7 +1516,7 @@ function visit(p, drawings, startAt, onPage) {
         breakpoint: 540,
         activate,
         change: (report) => {
-          markLinks(root, view)
+          markReady()
           followPictures($('#pieces'), visible.art, report)
         },
       })
@@ -1505,7 +1546,16 @@ function visit(p, drawings, startAt, onPage) {
     endPlay = playBoard(
       paper, p, visible, openPage,
       () => followPictures($('#pieces'), visible.art, drawing?.report),
-      onPage && ((pieces) => onPage(page.id, pieces)), motion?.pieces
+      onPage && ((pieces) => onPage(page.id, pieces)), motion?.pieces,
+      {
+        tapHint,
+        onHint(clear) { clearDropHint = clear },
+        reset() {
+          tapped.clear()
+          nextTap = null
+          markReady()
+        },
+      }
     )
     if (focus) {
       heading.focus({ preventScroll: true })
@@ -1534,6 +1584,25 @@ const trails = {
   Curve: { kind: 'curve', bend: 0.8 },
 }
 const sketchLimits = { nodes: 40, paths: 200, points: 20000, joins: 120 }
+// Dependencies stay on one page. A link navigates away and a drag is
+// handled by the play board, so neither is a usable first tap.
+function canFollow(model, key, first) {
+  const seen = new Set([key])
+  while (first) {
+    const node = model.sketch.nodes.find((n) => n.key === first)
+    if (!node || node.drag || model.buttons[first]?.page || seen.has(first)) return false
+    seen.add(first)
+    first = model.buttons[first]?.after
+  }
+  return true
+}
+function tidyOrder(model) {
+  if (model.starter !== 'sketch') return
+  for (const { key, drag } of model.sketch.nodes) {
+    const b = model.buttons[key]
+    if (drag || !canFollow(model, key, b.after)) delete b.after
+  }
+}
 function motionLabel(model) {
   return (model.starter === 'sketch' && model.sketch.motion?.trim()) || motionNames[model.starter]
 }
@@ -1812,7 +1881,7 @@ function dropSites(paper, page, source) {
 }
 
 // Visitor positions live only in this page view. Closing it discards every move.
-function playBoard(paper, project, page, navigate, follow, stage, drawings = []) {
+function playBoard(paper, project, page, navigate, follow, stage, drawings = [], clues) {
   const pieces = page.art.concat(drawings)
   const bar = $('.playBar')
   bar.hidden = !pieces.some((a) => a.play)
@@ -1870,6 +1939,8 @@ function playBoard(paper, project, page, navigate, follow, stage, drawings = [])
   }
   function reset() {
     restore()
+    $('#response').textContent = ''
+    clues.reset()
     nodes.forEach((node, i) => {
       const a = pieces[i]
       positions[i] = a.node ? null : { x: a.x, y: a.y }
@@ -1934,6 +2005,18 @@ function playBoard(paper, project, page, navigate, follow, stage, drawings = [])
   }
   function putDown(site) {
     const { node, item, index } = active
+    // The play bar takes over from the clue beneath the drawing.
+    $('#response').textContent = ''
+    const missing = site && item.target?.startsWith('button:') && clues.tapHint(item.target.slice(7))
+    if (missing) {
+      restore()
+      notice.textContent = missing
+      clues.onHint(() => {
+        if (notice.textContent === missing) notice.textContent = intro
+      })
+      node.focus({ preventScroll: true })
+      return
+    }
     if (site && item.retry) {
       restore()
       bar.classList.add('retry')
@@ -2438,7 +2521,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <input id="heading" maxlength="55" placeholder="Give this page a name">
    <label class="sr" for="writing">Your words</label>
    <textarea id="writing" maxlength="4000" rows="2" placeholder="Write something here…"></textarea>
-   <label class="secretOption" id="pageSecret" hidden><input type="checkbox" id="secret"> Leave this page out of the visitor menu</label>
+   <label class="secretOption" id="pageSecret" hidden><input type="checkbox" id="secret"> Hide this page from the menu</label>
    <div class="boardTools">
     <label><input type="checkbox" id="grid"> Snap to grid</label>
     <label id="sceneSwitch"><input type="checkbox" id="showDrawing"> Show drawing</label>
@@ -2494,9 +2577,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <div id="linkTools" hidden>
     <label for="which">Pick a button</label><select id="which"></select>
     <p class="screenNote" id="linkScreenNote" hidden></p>
-    <label for="label">Button words</label><input id="label" maxlength="16">
-    <label id="goLabel" for="go">Opens this page</label><select id="go"></select>
-    <button id="editAction" class="green" hidden>Edit action</button>
+    <label for="label">Button words</label><input id="label" maxlength="16" aria-describedby="labelCount"><span class="nameCount" id="labelCount"></span>
+    <div id="pageLinkOptions"><label id="goLabel" for="go">Opens this page</label><select id="go"></select></div>
+    <button id="editAction" class="green" hidden>Change action</button>
     <button id="connect" class="gold">＋ Make &amp; link a page</button>
     <p id="route"></p>
    </div>
@@ -2618,7 +2701,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div class="row" id="pens">
   <div id="inkTray" class="row" role="group" aria-label="Pen colors"></div>
   <button id="toEdge" class="gold" hidden>Fill to the edge</button>
-  <div id="penWidths" class="row" role="group" aria-label="Pen size"></div>
+  <div id="penSettings" class="row">
+   <div id="penWidths" class="row" role="group" aria-label="Pen size"></div>
+   <button id="paperOnly" aria-pressed="false">Paper only</button>
+  </div>
  </div>
  <div class="row" id="cutTools"><button id="cutAll" class="gold">Cut out all my ink</button></div>
  <div class="row" id="spotTools" role="group" aria-label="Spot shape">
@@ -2626,9 +2712,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  </div>
  <div class="row" id="trails" role="group" aria-label="Style of all connections" hidden></div>
   <div class="row" id="poses">
-   <button id="sketchStart">Trip start</button>
+   <button id="sketchStart">Start pose</button>
    <input type="range" min="0" max="100" value="0" id="sketchMotion" aria-label="Try the motion">
-   <button id="sketchFinish">Trip end</button>
+   <button id="sketchFinish">End pose</button>
 
    <div class="row" id="sketchActions">
     <button id="loopInk">Animate</button>
@@ -2648,7 +2734,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <button id="tryInk">▶ Play</button>
   </div>
   <div class="row" id="sketchSelection">
-   <label><span id="sketchLabel">Button words</span> <input id="sketchName" maxlength="16" autocomplete="off"></label>
+   <label><span id="sketchLabel">Button words</span> <input id="sketchName" maxlength="16" aria-describedby="sketchCount" autocomplete="off"></label><span class="nameCount" id="sketchCount"></span>
    <label id="spotSizeLabel" hidden>Spot size <input id="spotSize" type="range" min="12" max="50"></label>
    <button id="sketchIcon" class="green">＋ Sticker</button>
    <button id="flattenInk">Back to ink</button>
@@ -2670,7 +2756,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <dialog id="spotDialog" aria-labelledby="spotTitle">
  <form id="spotForm">
   <h2 id="spotTitle">Make this spot play</h2>
-  <label id="spotNameField">Name this spot<input id="spotName" maxlength="16" placeholder="Monster’s mouth"></label>
+  <label id="spotNameField">Name this spot<input id="spotName" maxlength="32" aria-describedby="spotCount" placeholder="Monster’s mouth"></label><span class="nameCount" id="spotCount"></span>
   <div class="row" id="spotKinds" role="group" aria-label="How to play">
    <button type="button" id="onTap">Tap this spot</button>
    <button type="button" id="onCatch">Catch a piece</button>
@@ -2686,9 +2772,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <button type="button" id="spotNewPage">＋ Make &amp; link a page</button>
   <div id="spotCreate" hidden>
    <label>New page name<input id="spotTitleInput" maxlength="55" placeholder="Inside the monster"></label>
-   <label class="secretOption"><input type="checkbox" id="spotSecret"> Leave this page out of the visitor menu</label>
+   <label class="secretOption"><input type="checkbox" id="spotSecret"> Hide this page from the menu</label>
   </div>
   <label id="spotMessage">What should it say?<input id="spotReply" maxlength="120" placeholder="You found me!"></label>
+  <div id="tapOrder" hidden>
+   <label id="orderLabel" for="tapFirst">When can friends tap this?</label>
+   <select id="tapFirst"></select>
+  </div>
   <label class="secretOption" id="spotGate" hidden><input type="checkbox" id="spotFinish"> Only after the slider reaches the end</label>
   <p id="spotExplain"></p>
   <div class="row"><button type="button" id="cancelAction">Cancel</button><button class="green" id="saveAction">Done</button></div>
@@ -2733,14 +2823,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <dialog id="firstRule" aria-labelledby="firstTitle">
  <h2 id="firstTitle">Give a piece a job</h2>
+ <div id="drawingRules" hidden></div>
  <button id="firstSpot" class="gold" hidden>✦ Make part of my drawing interactive</button>
  <div id="catDemo" aria-hidden="true"></div>
- <p>Add a sticker, words or a picture first. Or try a tiny game. Drag the heart to the cat to make it purr.</p>
+ <p id="catHelp">Add a sticker, words or a picture first. Or try a tiny game. Drag the heart to the cat to make it purr.</p>
  <div class="row"><button data-close>Back</button><button id="tryGame" class="green">Add cat game</button></div>
 </dialog>
 <dialog id="rules" aria-labelledby="ruleTitle">
  <form id="ruleForm">
   <h2 id="ruleTitle">What can visitors do?</h2>
+  <div id="ruleFields">
+  <div id="alsoDrawings" hidden></div>
   <label for="actor">Pick a piece</label>
   <select id="actor"></select>
   <fieldset><legend>How it moves</legend>
@@ -2755,24 +2848,30 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <button type="button" id="catchSpot" class="gold" hidden>✦ Pick a spot on my drawing</button>
    <p id="needTarget" hidden>Add a sticker or a button to catch this piece.</p>
    <div id="targetPics" class="row"></div>
+   <div id="dropOrder" hidden>
+    <label for="dropFirst">When can this target catch a piece?</label>
+    <select id="dropFirst"></select>
+   </div>
+   <label class="secretOption" id="dropOnly" hidden><input id="noTapLink" type="checkbox"> Only open the page on a drop. Remove the target’s tap link.</label>
   </div>
   <div id="ruleDest">
    <label id="destLabel" for="afterDrop">When tapped</label>
    <select id="afterDrop"></select>
    <div id="newResult" hidden><label>New page name<input id="resultName" maxlength="55" placeholder="You found the treasure!"></label>
-    <label class="secretOption"><input type="checkbox" id="resultSecret"> Leave this surprise out of the visitor menu</label>
+    <label class="secretOption"><input type="checkbox" id="resultSecret"> Hide this surprise from the menu</label>
    </div>
   </div>
   <label id="reply" hidden>What should it say?<input id="ruleText" maxlength="120" placeholder="You did it!"></label>
   <label class="secretOption" id="retryOption" hidden><input type="checkbox" id="retry"> Give a hint and send the piece back</label>
   <p id="explain" role="status"></p>
+  </div>
   <div class="row"><button type="button" data-close>Cancel</button><button id="applyPlay" class="green">Done</button></div>
  </form>
 </dialog>
 <dialog id="add" aria-labelledby="newTitle">
  <form id="newForm"><h2 id="newTitle">Make a page</h2>
  <label for="newName">Page name</label><input id="newName" placeholder="My drawings" required maxlength="55" autofocus>
- <label class="secretOption"><input type="checkbox" id="newSecret"> Leave this page out of the visitor menu</label>
+ <label class="secretOption"><input type="checkbox" id="newSecret"> Hide this page from the menu</label>
  <p id="secretHint">Visitors can see page names in the menu.</p>
  <div id="fromHome"><label for="newLink">Link from a home button</label><select id="newLink"></select>
   <p class="screenNote" id="newScreenNote" hidden></p>
@@ -2789,6 +2888,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <p>Keep this file to edit later. Choose “Open a project” in My sites to bring it back.</p>
  <button id="export" class="green">Download website</button>
  <p>Open this file in a browser, even offline. It includes every page and picture. Anyone with a copy can read it and pass it on.</p>
+ <p id="downloadStatus" role="status"></p>
  <p>Studio doesn’t upload your project. Your words and pictures stay yours.</p>
  <p id="drawingNotice" hidden>Ask permission before sharing Playroom drawings. To leave them out, turn off <b>Show drawing</b> on Home and hide drawings on other pages.</p>
  <div class="row"><button data-close>Done</button><button id="forget">Delete from My sites</button></div>
@@ -2800,7 +2900,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <dialog id="notice" aria-labelledby="message"><p id="message"></p><button data-close>Got it</button></dialog>
 <section id="visitor" hidden>
- <div class="row"><button id="edit" title="Back to editor (Escape)">‹ Back to editor</button><button id="phone" aria-pressed="false">Phone view</button></div>
+ <div class="row"><button id="edit" title="Back to editor (Escape)">‹ Back to editor</button><button id="playStart" class="green">Play from start</button><button id="phone" aria-pressed="false">Phone view</button></div>
  <iframe sandbox="allow-scripts" title="Website preview"></iframe>
 </section>
 <input type="file" hidden id="import" accept=".playroom"><input type="file" hidden id="photo" accept="image/png,image/jpeg,image/webp">

@@ -78,8 +78,8 @@
 #sketchTools button { padding-inline: 8px; }
 #sketchSurface { width: min(100%, 76dvh); margin: 8px auto; }
 #sketchSurface.tall { width: min(100%, 29dvh); }
-#sketchSurface.compactPad { max-width: min(75%, 305px); }
-#sketchSurface.tall.compactPad { max-width: 22dvh; }
+#sketchSurface.alternateSize { max-width: min(75%, 305px); }
+#sketchSurface.tall.alternateSize { max-width: 22dvh; }
 #sketchPad #poses { margin: 0 auto; width: 100%; }
 #inkTray button { width: 42px; min-width: 42px; min-height: 42px; }
 #penWidths button { display: grid; place-items: center; padding: 4px; }
@@ -92,13 +92,13 @@
   transform: rotate(-14deg);
 }
 /* Keep colors at the same coordinates when switching tools. */
-#sketchPad #pens { display: grid; grid-template-columns: max-content 158px; gap: 16px; }
-#penWidths, #toEdge { grid-area: 1 / 2; }
+#sketchPad #pens { display: grid; grid-template-columns: max-content max-content; gap: 16px; }
+#penSettings, #toEdge { grid-area: 1 / 2; }
 #sketchPad #inkTray button:last-child { color: var(--ink); }
 #sketchPad #toEdge { padding-inline: 5px; }
-@media(max-width: 570px) {
+@media(max-width: 735px) {
   #sketchPad #pens { grid-template-columns: 1fr; justify-items: center; }
-  #penWidths, #toEdge { grid-area: 2 / 1; }
+  #penSettings, #toEdge { grid-area: 2 / 1; }
   #sketchPad #inkTray { flex-wrap: nowrap; }
 }
 #motionTools, #sketchSelection { flex-wrap: wrap; }
@@ -164,4 +164,22 @@
 @media(max-height: 620px) and (max-width: 500px) {
   #sketchSurface.tall { width: min(100%, max(132px, calc(64dvh - 232px))); }
   #sketchPad #sketchTools { margin-top: 7px; }
+}
+
+.nameCount { display: block; text-align: right; font: 700 14px var(--body); margin-top: 3px; }
+#alsoDrawings details button { width: 100%; margin-top: 10px; }
+#drawingRules:not([hidden]) { max-height: 48dvh; overflow: auto; padding: 6px; }
+
+#sketchPad #penSettings { flex-wrap: nowrap; }
+#paperOnly[aria-pressed=true] { background: var(--gold); }
+@media(max-width: 500px) {
+  #sketchPad #paperOnly { min-height: 38px; padding-inline: 6px; }
+}
+
+/* Leave room at both sides for a finger to scroll past the canvas. */
+@media(max-width: 500px) {
+  #sketchSurface.tall.alternateSize {
+    max-width: none;
+    width: calc(100% - 34px);
+  }
 }

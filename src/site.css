@@ -446,3 +446,11 @@ summary {
 @media(max-width: 480px) {
   #site .drive:has(#playInk:not([hidden])) { flex-wrap: wrap; }
 }
+
+/* The ring follows the named clue, even when two pieces look alike. */
+#site [data-next] .pr-hit {
+  outline: 5px dashed #192844;
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 10px #ffdc54, 0 0 0 4px white;
+  background-color: #ffdc543d;
+}

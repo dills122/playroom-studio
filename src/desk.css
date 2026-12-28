@@ -962,7 +962,9 @@ iframe.narrow {
   scroll-padding-block: 12px 84px;
   overscroll-behavior: contain;
 }
-#ruleForm > .row,
+#ruleForm { display: flex; flex-direction: column; max-height: calc(92dvh - 64px); }
+#ruleFields { overflow: auto; padding: 0 6px 10px; scroll-padding-block: 10px; }
+#ruleForm > .row { padding-top: 10px; border-top: 2px dashed var(--line); }
 #newForm > .row {
   position: sticky;
   bottom: -1px;
@@ -1018,4 +1020,37 @@ dialog .secretOption {
 #picture [data-layer^='cog'] svg {
   pointer-events: auto;
   border-radius: 50%;
+}
+
+/* Keep the checkbox's visible boundary and its tap area together. */
+#page .secretOption, dialog .secretOption {
+  width: fit-content;
+  max-width: 100%;
+  border: 2px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 10px;
+}
+.secretOption:has(:checked) { background: #fff0b7; }
+#downloadStatus {
+  margin-top: 8px;
+  height: 4.8em;
+  overflow: auto;
+  font: 700 15px/1.2 var(--body);
+  padding: 6px;
+}
+#downloadStatus:not(:empty) {
+  background: #c2f5dc;
+  border: 2px solid;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+#drawingRules, #alsoDrawings { display: grid; gap: 10px; margin: 14px 0; }
+#drawingRules button, #alsoDrawings button { white-space: normal; overflow-wrap: anywhere; }
+#editAction { max-width: 100%; margin: 8px 0; overflow-wrap: anywhere; }
+#linkTools #editAction { width: 100%; }
+#move #editAction { display: block; margin: 5px auto 10px; }
+@media (max-width: 500px) {
+  #visitor .row { display: flex; flex-wrap: wrap; }
+  #visitor .row button { font-size: 15px; padding: 5px 8px; }
+  #visitor:has(#playStart:not([hidden])) iframe { height: calc(100dvh - 128px); }
 }

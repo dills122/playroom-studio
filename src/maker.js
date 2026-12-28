@@ -99,6 +99,14 @@ function showRuleOptions() {
   $('#catchSpot').hidden = !canMark
   $('#needTarget').hidden = !!$('#target').value || canMark
   $('#targetChoice').hidden = !$('#target').value
+  const key = canMark && match && $('#target').value.startsWith('button:') ? $('#target').value.slice(7) : ''
+  // Keep the chosen order when another field in this form changes.
+  if ($('#dropOrder').dataset.key !== key) {
+    $('#dropOrder').dataset.key = key
+    $('#dropOrder').hidden = !key || !orderChoices($('#dropFirst'), model(), key, project.pages)
+    $('#noTapLink').checked = false
+  }
+  $('#dropOnly').hidden = !key || !model().buttons[key].page || model().buttons[key].page !== $('#afterDrop').value
   $('#ruleDest').hidden = !route
   const creating = route && $('#afterDrop').value === '+'
   const showName = creating && $('#newResult').hidden && $('#rules').open
@@ -133,6 +141,7 @@ function showRuleOptions() {
   }[mode]
 }
 function loadRule() {
+  delete $('#dropOrder').dataset.key
   const index = +$('#actor').value
   const a = page().art[index]
   $('#ruleForm').elements.mode.value = a.play || 'fixed'
@@ -185,8 +194,41 @@ function loadRule() {
   showRuleOptions()
 }
 function openRules() {
-  $('#firstSpot').hidden = !hasDrawing() || model().starter !== 'sketch'
-  if (!page().art.length) return $('#firstRule').showModal()
+  const handmade = hasDrawing() && model().starter === 'sketch'
+  const nodes = handmade ? model().sketch.nodes : []
+  const panel = page().art.length ? $('#alsoDrawings') : $('#drawingRules')
+  const dialog = panel.closest('dialog')
+  panel.hidden = !nodes.length
+  if (nodes.length) {
+    const labels = controls(starter())
+    const actions = nodes.map((node) => {
+      const label = labelFor(context(), node.key, labels.get(node.key))
+      const option = button(label + ' · ' + sketchJob(node), () => {
+        dialog.close()
+        changeSketchJob(node.key)
+      })
+      if (tool === 'link' && chosen === node.key) option.className = 'green'
+      return option
+    })
+    if (page().art.length) {
+      const details = document.createElement('details')
+      const summary = document.createElement('summary')
+      summary.className = 'key'
+      summary.textContent = 'Edit drawing actions (' + nodes.length + ')'
+      details.open = tool === 'link'
+      details.append(summary, ...actions)
+      panel.replaceChildren(details)
+    } else panel.replaceChildren(...actions)
+  }
+  if (!page().art.length) {
+    $('#firstSpot').hidden = !handmade
+    $('#firstSpot').textContent = nodes.length ? '＋ Add a spot' : '✦ Make part of my drawing interactive'
+    $('#firstTitle').textContent = nodes.length ? 'Which action do you want to change?' : 'Give a piece a job'
+    for (const id of ['catDemo', 'catHelp', 'tryGame']) $('#' + id).hidden = !!nodes.length
+    $('#firstRule').showModal()
+    $('#firstRule').scrollTop = 0
+    return
+  }
   fill(
     $('#actor'),
     page().art.map((a, i) => [i, pieceName(a, i)]),
@@ -194,6 +236,7 @@ function openRules() {
   )
   loadRule()
   $('#rules').showModal()
+  $('#ruleFields').scrollTop = 0
 }
 function saveRule(event) {
   event.preventDefault()
@@ -217,6 +260,16 @@ function saveRule(event) {
       target = 'art:' + other.id
     }
     a.target = target
+    const key = $('#dropOrder').dataset.key
+    if (key) {
+      const action = model().buttons[key]
+      if (!$('#dropOrder').hidden) setOrder(action, $('#dropFirst').value)
+      if (!$('#dropOnly').hidden && $('#noTapLink').checked) {
+        action.page = ''
+        delete action.finish
+      }
+      refresh()
+    }
   }
   a.page = $('#ruleDest').hidden ? '' : $('#afterDrop').value
   if (creating) {

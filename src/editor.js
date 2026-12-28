@@ -295,7 +295,7 @@ function turn(id, state = {}) {
   $('output').value = model().value
   $('#drive label').textContent = motionLabel(model())
   $('#hint').textContent = hasDrawing() && handmade
-    ? 'Choose Add a spot to make any part of your picture respond to a tap or catch a piece.'
+    ? 'Tap a drawing to change its action. Or choose Add a spot to make a new part play.'
     : hasDrawing()
     ? 'Tap a ' + scenes[model().starter][2] + ' to give it a link. Try Move parts to change the drawing.'
     : 'Drag pieces into place. Use Play rules to let visitors move them.'
@@ -404,10 +404,12 @@ function positionTools() {
   if (smallScreen.matches) {
     $('#paper').after($('#move'))
     $('#selectedName').after($('#pinPiece'))
+    $('#arrows').before($('#editAction'))
     $('#arrows').before($('#sizeControl'))
   } else {
     $('#tools').append($('#move'))
     $('#myArt').prepend($('#pinPiece'))
+    $('#pageLinkOptions').after($('#editAction'))
     $('#myArt').append($('#sizeControl'))
   }
 }
@@ -477,8 +479,9 @@ function route() {
     $('#route').textContent = (target ? 'Drop it on ' + target + '.' : 'Friends can drag this drawing.') + result
     return
   }
+  const first = b.after ? 'Tap “' + labelFor(context(), b.after, 'the other picture') + '” first. ' : ''
   const gate = b.finish && sketchMoves(model()) ? 'Slide to the end first. ' : ''
-  $('#route').textContent = gate + (dest
+  $('#route').textContent = first + gate + (dest
     ? 'In Preview this opens “' + pageName(project, dest) + '”.'
     : b.say ? 'This says “' + b.say + '” when tapped.'
     : caught ? 'This catches ' + labelFor(context(), caught.key, 'your drawing') + '.'
@@ -498,8 +501,11 @@ function tools() {
   $('#sizeControl').hidden = !art || !item()
   $('#layers').hidden = !art || !item()
   const hasPages = project.pages.length > 1
-  $('#linkShortcut').hidden = hasPages || !!(art && item()?.play)
-  $('#nearby').hidden = !hasPages || !!(art && item()?.play)
+  const sketch = !art && model().starter === 'sketch'
+  $('#editAction').hidden = !sketch
+  $('#pageLinkOptions').hidden = sketch
+  $('#linkShortcut').hidden = sketch || hasPages || !!(art && item()?.play)
+  $('#nearby').hidden = sketch || !hasPages || !!(art && item()?.play)
   if (hasPages) {
     const targets = project.pages
       .filter((q) => q !== page())
@@ -562,10 +568,11 @@ function tools() {
     const dot = model().starter === 'sketch' && model().sketch.nodes.find((n) => n.key === chosen)
     const spot = dot?.spot
     $('#linkTools label[for=label]').textContent = dot?.art ? 'Drawing name' : spot ? 'Spot name' : 'Button words'
-    $('#editAction').hidden = model().starter !== 'sketch'
-    $('#editAction').textContent = spot ? 'Spot actions' : dot?.drag ? 'Switch to tap' : 'Edit action'
+    if (dot) $('#editAction').textContent = 'Change action · ' + sketchJob(dot)
+    $('#label').maxLength = spot || dot?.art ? 32 : 16
     $('#goLabel').textContent = dot?.drag ? 'After the drop' : 'Opens this page'
     $('#label').value = currentButton().name
+    countName($('#label'), $('#labelCount'))
     $('#label').placeholder = labelFor(context(), chosen, controls(starter()).get(chosen))
     fill(
       $('#go'),
@@ -672,6 +679,7 @@ function chooseLink(value) {
     if (!b.name.trim()) b.name = labelFor(context(), chosen, controls(starter()).get(chosen))
     b.page = value
     delete b.say
+    tidyOrder(model())
     if (!value) delete b.finish
     refresh()
   }
@@ -701,6 +709,7 @@ input('dial', (el) => {
 })
 input('label', (el) => {
   currentButton().name = el.value
+  countName(el, $('#labelCount'))
   $('#selectedName').textContent = [
     labelFor(context(), chosen, controls(starter()).get(chosen)),
     screenNote(chosen),
@@ -793,6 +802,8 @@ function replacement() {
   noteScreen($('#newScreenNote'), id)
   const target = project.pages.find((q) => q.id === model().buttons[id]?.page)
   $('#fromWords').hidden = !id
+  const node = model().sketch?.nodes.find((n) => n.key === id)
+  $('#linkWords').maxLength = node?.art || node?.spot ? 32 : 16
   $('#linkWords').value = id ? labelFor(context(), id, controls(starter()).get(id)) : ''
   $('#replace').textContent = target
     ? 'This changes the link. “' + pageName(project, target) + '” stays in your page list.'
@@ -816,6 +827,7 @@ $('#newForm').onsubmit = (e) => {
     model().buttons[key].name = $('#linkWords').value.trim() || controls(starter()).get(key)
     model().buttons[key].page = id
     delete model().buttons[key].say
+    tidyOrder(model())
   }
   $('#add').close()
   writeNewPage(id)
@@ -1050,6 +1062,7 @@ $('#save').onclick = async () => {
     const source = pageDrawing(project, q)
     return !q.plain && source && source.starter !== 'sketch'
   })
+  $('#downloadStatus').textContent = 'Look for your files in Downloads.'
   $('#saveInfo').textContent = available
     ? 'Saved in this browser. Clearing browser data can erase your sites.'
     : 'Browser storage failed. Save a project file now to keep your work.'
@@ -1107,9 +1120,14 @@ $('#back').onclick = async () => {
 $('#preview').onclick = () => {
   $('#phone').setAttribute('aria-pressed', 'false')
   $('iframe').classList.remove('narrow')
+  $('#playStart').hidden = project.pages.length < 2
   screen('visitor')
   $('iframe').srcdoc = visitorFile(project, pageId)
   $('#edit').focus()
+}
+$('#playStart').onclick = () => {
+  $('iframe').srcdoc = visitorFile(project, 'home')
+  $('iframe').focus()
 }
 $('#phone').onclick = () => {
   $('#phone').setAttribute('aria-pressed', $('iframe').classList.toggle('narrow'))

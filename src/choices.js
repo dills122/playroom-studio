@@ -3,6 +3,8 @@
 const choiceNames = {
   piece: 'Pick something on this page',
   actor: 'Which piece gets a play rule?',
+  tapFirst: 'What comes first?',
+  dropFirst: 'What comes first?',
   spotActor: 'What should land here?',
   spotPage: 'What happens next?',
   target: 'Where should it land?',
@@ -96,7 +98,7 @@ function choiceIcon(select, option) {
   const cutout = id === 'spotActor' && key.startsWith('ink:')
   const code = key.replace(/^(button|ink):/, '')
   const isDrawing =
-    cutout || ['workPart', 'which', 'newLink', 'wireParent'].includes(id) || key.startsWith('button:')
+    cutout || ['workPart', 'which', 'newLink', 'wireParent', 'tapFirst', 'dropFirst'].includes(id) || key.startsWith('button:')
   const flower = code.match(/^(?:item|bloom)(\d)(?:petal(\d))?$/)
   if (piece) shape = choiceIcons.words
   else if (!key) shape = choiceIcons.still

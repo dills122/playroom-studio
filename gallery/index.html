@@ -460,6 +460,14 @@ summary {
   #site .drive:has(#playInk:not([hidden])) { flex-wrap: wrap; }
 }
 
+/* The ring follows the named clue, even when two pieces look alike. */
+#site [data-next] .pr-hit {
+  outline: 5px dashed #192844;
+  outline-offset: -5px;
+  box-shadow: inset 0 0 0 10px #ffdc54, 0 0 0 4px white;
+  background-color: #ffdc543d;
+}
+
 /* Shared by Studio, the gallery, preview and each exported website. */
 .paper.gridOn::after {
   content: '';
@@ -1424,6 +1432,28 @@ function visit(p, drawings, startAt, onPage) {
     $('#directory').hidden = !starter || !controls(starter).size
     paper.hidden = !starter && !page.art.length
     setPaperShape(paper, starter && source)
+    const tapped = new Set()
+    let nextTap, clearDropHint
+    function tapHint(key) {
+      if (!custom) return ''
+      let first = view.buttons[key]?.after
+      if (!first || tapped.has(first)) return ''
+      // For a chain of clues, point to the first one that's ready.
+      while (view.buttons[first].after && !tapped.has(view.buttons[first].after))
+        first = view.buttons[first].after
+      nextTap = first
+      markReady()
+      return 'Tap “' + labelFor(view, first, controls(starter).get(first)) + '” first.'
+    }
+    function markReady() {
+      if (!starter) return
+      markLinks(root, view)
+      for (const hit of root.querySelectorAll('.pr-hit')) {
+        hit.parentElement.toggleAttribute('data-next', hit.dataset.key === nextTap)
+        const first = view.buttons[hit.dataset.key]?.after
+        if (first && !tapped.has(first)) hit.parentElement.removeAttribute('data-tap')
+      }
+    }
     const custom = starter && source.starter === 'sketch'
     if (custom || p.pages.length > 6) paper.before(drive)
     else paper.after(drive)
@@ -1445,6 +1475,12 @@ function visit(p, drawings, startAt, onPage) {
         const actor = motion?.pieces.find((a) => a.node.dataset.key === key)
         if (actor) return actor.node.click()
         const action = view.buttons[key]
+        clearDropHint?.()
+        const missing = tapHint(key)
+        if (missing) {
+          $('#response').textContent = missing
+          return
+        }
         const dest = findPage(action.page)
         if (custom && action.finish && sketchMoves(source) && dial.valueAsNumber < 100) {
           $('#response').textContent = 'Slide “' + motionLabel(source) + '” all the way to the right first.'
@@ -1452,6 +1488,11 @@ function visit(p, drawings, startAt, onPage) {
           return
         }
         if (dest) return openPage(dest)
+        if (custom && !tapped.has(key) && source.sketch.nodes.some((n) => view.buttons[n.key].after === key)) {
+          tapped.add(key)
+          nextTap = null
+          markReady()
+        }
         const piece = visible.art.concat(motion?.pieces || []).find((a) => a.target === 'button:' + key)
         const hint = piece && source.sketch?.nodes.some((n) => n.key === key && n.spot)
           ? 'Drag ' + (piece.alt || piece.words || piece.kind) + ' here, or tap it first.' : ''
@@ -1465,7 +1506,7 @@ function visit(p, drawings, startAt, onPage) {
         breakpoint: 540,
         activate,
         change: (report) => {
-          markLinks(root, view)
+          markReady()
           followPictures($('#pieces'), visible.art, report)
         },
       })
@@ -1495,7 +1536,16 @@ function visit(p, drawings, startAt, onPage) {
     endPlay = playBoard(
       paper, p, visible, openPage,
       () => followPictures($('#pieces'), visible.art, drawing?.report),
-      onPage && ((pieces) => onPage(page.id, pieces)), motion?.pieces
+      onPage && ((pieces) => onPage(page.id, pieces)), motion?.pieces,
+      {
+        tapHint,
+        onHint(clear) { clearDropHint = clear },
+        reset() {
+          tapped.clear()
+          nextTap = null
+          markReady()
+        },
+      }
     )
     if (focus) {
       heading.focus({ preventScroll: true })
@@ -1524,6 +1574,25 @@ const trails = {
   Curve: { kind: 'curve', bend: 0.8 },
 }
 const sketchLimits = { nodes: 40, paths: 200, points: 20000, joins: 120 }
+// Dependencies stay on one page. A link navigates away and a drag is
+// handled by the play board, so neither is a usable first tap.
+function canFollow(model, key, first) {
+  const seen = new Set([key])
+  while (first) {
+    const node = model.sketch.nodes.find((n) => n.key === first)
+    if (!node || node.drag || model.buttons[first]?.page || seen.has(first)) return false
+    seen.add(first)
+    first = model.buttons[first]?.after
+  }
+  return true
+}
+function tidyOrder(model) {
+  if (model.starter !== 'sketch') return
+  for (const { key, drag } of model.sketch.nodes) {
+    const b = model.buttons[key]
+    if (drag || !canFollow(model, key, b.after)) delete b.after
+  }
+}
 function motionLabel(model) {
   return (model.starter === 'sketch' && model.sketch.motion?.trim()) || motionNames[model.starter]
 }
@@ -1802,7 +1871,7 @@ function dropSites(paper, page, source) {
 }
 
 // Visitor positions live only in this page view. Closing it discards every move.
-function playBoard(paper, project, page, navigate, follow, stage, drawings = []) {
+function playBoard(paper, project, page, navigate, follow, stage, drawings = [], clues) {
   const pieces = page.art.concat(drawings)
   const bar = $('.playBar')
   bar.hidden = !pieces.some((a) => a.play)
@@ -1860,6 +1929,8 @@ function playBoard(paper, project, page, navigate, follow, stage, drawings = [])
   }
   function reset() {
     restore()
+    $('#response').textContent = ''
+    clues.reset()
     nodes.forEach((node, i) => {
       const a = pieces[i]
       positions[i] = a.node ? null : { x: a.x, y: a.y }
@@ -1924,6 +1995,18 @@ function playBoard(paper, project, page, navigate, follow, stage, drawings = [])
   }
   function putDown(site) {
     const { node, item, index } = active
+    // The play bar takes over from the clue beneath the drawing.
+    $('#response').textContent = ''
+    const missing = site && item.target?.startsWith('button:') && clues.tapHint(item.target.slice(7))
+    if (missing) {
+      restore()
+      notice.textContent = missing
+      clues.onHint(() => {
+        if (notice.textContent === missing) notice.textContent = intro
+      })
+      node.focus({ preventScroll: true })
+      return
+    }
     if (site && item.retry) {
       restore()
       bar.classList.add('retry')
@@ -2386,7 +2469,6 @@ DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 </script>
-<script src="../src/starters.js"></script>
 </head>
 <body>
 <main>
@@ -2398,8 +2480,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <section id="starters" aria-labelledby="starterTitle">
   <div class="sectionHead">
    <h2 id="starterTitle">Starter remixes</h2>
-   <a class="key" href="#scratch">Built from scratch ↓</a>
+   <a class="key" href="#scratch">Built from scratch · 6 games ↓</a>
   </div>
+  <p id="loading" role="status">Getting the games ready…</p>
   <div id="shelf" class="shelf"></div>
  </section>
  <section id="scratch" aria-labelledby="scratchTitle">
@@ -2407,6 +2490,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <h2 id="scratchTitle">Built from scratch</h2>
    <a class="key" href="../index.html#blank">✎ Start blank</a>
   </div>
+  <nav id="quickGames" aria-label="Play a game by name"><strong>Quick play</strong></nav>
   <div id="scratchShelf" class="shelf"></div>
   <a class="key" href="#starters">↑ Starter remixes</a>
  </section>
@@ -2435,6 +2519,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
  </article>
 </template>
+<script src="../src/starters.js"></script>
 <script src="../src/storage.js"></script>
 <script src="../src/ink-tools.js"></script>
 <script src="collection.js"></script>

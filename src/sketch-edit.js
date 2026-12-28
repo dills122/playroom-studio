@@ -32,6 +32,7 @@ function removeSketchButton(draft, key) {
     draft.buttons[dot.key].page = ''
   }
   delete draft.buttons[key]
+  tidyOrder(draft)
 }
 
 // Edit in paper coordinates. Retain each screen's nudge, even when moving

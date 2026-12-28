@@ -21,7 +21,10 @@
  <div class="row" id="pens">
   <div id="inkTray" class="row" role="group" aria-label="Pen colors"></div>
   <button id="toEdge" class="gold" hidden>Fill to the edge</button>
-  <div id="penWidths" class="row" role="group" aria-label="Pen size"></div>
+  <div id="penSettings" class="row">
+   <div id="penWidths" class="row" role="group" aria-label="Pen size"></div>
+   <button id="paperOnly" aria-pressed="false">Paper only</button>
+  </div>
  </div>
  <div class="row" id="cutTools"><button id="cutAll" class="gold">Cut out all my ink</button></div>
  <div class="row" id="spotTools" role="group" aria-label="Spot shape">
@@ -29,9 +32,9 @@
  </div>
  <div class="row" id="trails" role="group" aria-label="Style of all connections" hidden></div>
   <div class="row" id="poses">
-   <button id="sketchStart">Trip start</button>
+   <button id="sketchStart">Start pose</button>
    <input type="range" min="0" max="100" value="0" id="sketchMotion" aria-label="Try the motion">
-   <button id="sketchFinish">Trip end</button>
+   <button id="sketchFinish">End pose</button>
 
    <div class="row" id="sketchActions">
     <button id="loopInk">Animate</button>
@@ -51,7 +54,7 @@
    <button id="tryInk">▶ Play</button>
   </div>
   <div class="row" id="sketchSelection">
-   <label><span id="sketchLabel">Button words</span> <input id="sketchName" maxlength="16" autocomplete="off"></label>
+   <label><span id="sketchLabel">Button words</span> <input id="sketchName" maxlength="16" aria-describedby="sketchCount" autocomplete="off"></label><span class="nameCount" id="sketchCount"></span>
    <label id="spotSizeLabel" hidden>Spot size <input id="spotSize" type="range" min="12" max="50"></label>
    <button id="sketchIcon" class="green">＋ Sticker</button>
    <button id="flattenInk">Back to ink</button>
@@ -73,7 +76,7 @@
 <dialog id="spotDialog" aria-labelledby="spotTitle">
  <form id="spotForm">
   <h2 id="spotTitle">Make this spot play</h2>
-  <label id="spotNameField">Name this spot<input id="spotName" maxlength="16" placeholder="Monster’s mouth"></label>
+  <label id="spotNameField">Name this spot<input id="spotName" maxlength="32" aria-describedby="spotCount" placeholder="Monster’s mouth"></label><span class="nameCount" id="spotCount"></span>
   <div class="row" id="spotKinds" role="group" aria-label="How to play">
    <button type="button" id="onTap">Tap this spot</button>
    <button type="button" id="onCatch">Catch a piece</button>
@@ -89,9 +92,13 @@
   <button type="button" id="spotNewPage">＋ Make &amp; link a page</button>
   <div id="spotCreate" hidden>
    <label>New page name<input id="spotTitleInput" maxlength="55" placeholder="Inside the monster"></label>
-   <label class="secretOption"><input type="checkbox" id="spotSecret"> Leave this page out of the visitor menu</label>
+   <label class="secretOption"><input type="checkbox" id="spotSecret"> Hide this page from the menu</label>
   </div>
   <label id="spotMessage">What should it say?<input id="spotReply" maxlength="120" placeholder="You found me!"></label>
+  <div id="tapOrder" hidden>
+   <label id="orderLabel" for="tapFirst">When can friends tap this?</label>
+   <select id="tapFirst"></select>
+  </div>
   <label class="secretOption" id="spotGate" hidden><input type="checkbox" id="spotFinish"> Only after the slider reaches the end</label>
   <p id="spotExplain"></p>
   <div class="row"><button type="button" id="cancelAction">Cancel</button><button class="green" id="saveAction">Done</button></div>

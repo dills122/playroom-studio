@@ -332,6 +332,28 @@ function visit(p, drawings, startAt, onPage) {
     $('#directory').hidden = !starter || !controls(starter).size
     paper.hidden = !starter && !page.art.length
     setPaperShape(paper, starter && source)
+    const tapped = new Set()
+    let nextTap, clearDropHint
+    function tapHint(key) {
+      if (!custom) return ''
+      let first = view.buttons[key]?.after
+      if (!first || tapped.has(first)) return ''
+      // For a chain of clues, point to the first one that's ready.
+      while (view.buttons[first].after && !tapped.has(view.buttons[first].after))
+        first = view.buttons[first].after
+      nextTap = first
+      markReady()
+      return 'Tap “' + labelFor(view, first, controls(starter).get(first)) + '” first.'
+    }
+    function markReady() {
+      if (!starter) return
+      markLinks(root, view)
+      for (const hit of root.querySelectorAll('.pr-hit')) {
+        hit.parentElement.toggleAttribute('data-next', hit.dataset.key === nextTap)
+        const first = view.buttons[hit.dataset.key]?.after
+        if (first && !tapped.has(first)) hit.parentElement.removeAttribute('data-tap')
+      }
+    }
     const custom = starter && source.starter === 'sketch'
     if (custom || p.pages.length > 6) paper.before(drive)
     else paper.after(drive)
@@ -353,6 +375,12 @@ function visit(p, drawings, startAt, onPage) {
         const actor = motion?.pieces.find((a) => a.node.dataset.key === key)
         if (actor) return actor.node.click()
         const action = view.buttons[key]
+        clearDropHint?.()
+        const missing = tapHint(key)
+        if (missing) {
+          $('#response').textContent = missing
+          return
+        }
         const dest = findPage(action.page)
         if (custom && action.finish && sketchMoves(source) && dial.valueAsNumber < 100) {
           $('#response').textContent = 'Slide “' + motionLabel(source) + '” all the way to the right first.'
@@ -360,6 +388,11 @@ function visit(p, drawings, startAt, onPage) {
           return
         }
         if (dest) return openPage(dest)
+        if (custom && !tapped.has(key) && source.sketch.nodes.some((n) => view.buttons[n.key].after === key)) {
+          tapped.add(key)
+          nextTap = null
+          markReady()
+        }
         const piece = visible.art.concat(motion?.pieces || []).find((a) => a.target === 'button:' + key)
         const hint = piece && source.sketch?.nodes.some((n) => n.key === key && n.spot)
           ? 'Drag ' + (piece.alt || piece.words || piece.kind) + ' here, or tap it first.' : ''
@@ -373,7 +406,7 @@ function visit(p, drawings, startAt, onPage) {
         breakpoint: 540,
         activate,
         change: (report) => {
-          markLinks(root, view)
+          markReady()
           followPictures($('#pieces'), visible.art, report)
         },
       })
@@ -403,7 +436,16 @@ function visit(p, drawings, startAt, onPage) {
     endPlay = playBoard(
       paper, p, visible, openPage,
       () => followPictures($('#pieces'), visible.art, drawing?.report),
-      onPage && ((pieces) => onPage(page.id, pieces)), motion?.pieces
+      onPage && ((pieces) => onPage(page.id, pieces)), motion?.pieces,
+      {
+        tapHint,
+        onHint(clear) { clearDropHint = clear },
+        reset() {
+          tapped.clear()
+          nextTap = null
+          markReady()
+        },
+      }
     )
     if (focus) {
       heading.focus({ preventScroll: true })

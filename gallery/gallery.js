@@ -96,6 +96,11 @@ for (const [key, { project, cover, hook }] of Object.entries(window.StudioCollec
   heading.textContent = name
   card.querySelector('p').textContent = hook
   if (handmade) {
+    const shortcut = document.createElement('a')
+    shortcut.href = '#' + key
+    shortcut.className = 'key'
+    shortcut.textContent = name.split(' · ').at(-1)
+    $('#quickGames').append(shortcut)
     const image = card.querySelector('.cover')
     const drawing = inkPreview(validate(project))
     if (project.sketch.paper === 'tall') drawing.classList.add('portrait')
@@ -126,6 +131,9 @@ for (const [key, { project, cover, hook }] of Object.entries(window.StudioCollec
   remix.setAttribute('aria-label', 'Remix ' + name)
   $(handmade ? '#scratchShelf' : '#shelf').append(card)
 }
+
+$('#loading').remove()
+if (location.hash === '#scratch') $('#scratch').scrollIntoView()
 
 function remixHere(key, page, pieces = []) {
   const home = page.id === 'home'

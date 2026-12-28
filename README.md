@@ -10,7 +10,7 @@
 
 ## Try a remix
 
-[Built from scratch](https://dills122.github.io/playroom-studio/gallery/#scratch) has six games drawn on blank paper. Try [Mystery Hatch](https://dills122.github.io/playroom-studio/gallery/#mystery-hatch), lift the eggshell, then choose **Remix → Edit drawing** to hide your own surprise.
+[Built from scratch](https://dills122.github.io/playroom-studio/gallery/#scratch) has six games drawn on blank paper. Try [Mystery Hatch](https://dills122.github.io/playroom-studio/gallery/#mystery-hatch), lift the eggshell, then choose **Remix → Edit drawing** to hide your own surprise. Start a pen stroke on the cat to give it glasses that move with it. Or [teach two ghosts to tell a joke](GUIDE.md#tell-a-two-part-joke).
 
 [Play Frog Ferry](https://dills122.github.io/playroom-studio/examples/Frog-Ferry.html) or [remix the river map](https://dills122.github.io/playroom-studio/#remix-ferry). Move Pip across the river, find a tasty ticket, then draw a new stop.
 
