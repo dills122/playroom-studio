@@ -103,12 +103,14 @@ async function showShelf() {
           pic.setAttribute('aria-hidden', 'true')
           const hero = last.art.find((a) => a.kind === 'Picture')
           const drawing = !last.plain && pageDrawing(site, last)
-          if (drawing?.starter === 'sketch' && drawing.sketch.paths.length) {
+          if (drawing?.starter === 'sketch' && (drawing.sketch.paths.length || drawing.sketch.nodes.some((n) => n.art))) {
             const [w, h] = drawing.sketch.paper === 'tall' ? [520, 775] : [1000, 580]
             const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
             svg.classList.add('inkPreview')
             svg.setAttribute('viewBox', '0 0 ' + w + ' ' + h)
-            svg.innerHTML = inkLayer(drawing.sketch.paths, w, h).svg
+            const paths = drawing.sketch.paths.concat(...drawing.sketch.nodes.filter((n) => n.art)
+              .map((n) => layInkFlat(n, n.x, n.y)))
+            svg.innerHTML = inkLayer(paths, w, h).svg
             pic.append(svg)
           } else if (hero) {
             const img = new Image()
@@ -473,10 +475,20 @@ function route() {
   const dest = project.pages.find((q) => q.id === currentButton().page)
   const b = currentButton()
   const catchItem = page().art.find((a) => a.target === 'button:' + chosen)
+  const nodes = model().sketch?.nodes || []
+  const dot = nodes.find((n) => n.key === chosen)
+  const caught = nodes.find((n) => n.target === chosen)
+  if (dot?.drag) {
+    const target = dot.target && labelFor(context(), dot.target, 'its spot')
+    const result = dest ? ' Open “' + pageName(project, dest) + '”.' : b.say ? ' Say “' + b.say + '”' : ''
+    $('#route').textContent = (target ? 'Drop it on ' + target + '.' : 'Friends can drag this drawing.') + result
+    return
+  }
   const gate = b.finish && sketchMoves(model()) ? 'Slide to the end first. ' : ''
   $('#route').textContent = gate + (dest
     ? 'In Preview this opens “' + pageName(project, dest) + '”.'
     : b.say ? 'This says “' + b.say + '” when tapped.'
+    : caught ? 'This catches ' + labelFor(context(), caught.key, 'your drawing') + '.'
     : catchItem ? 'This catches ' + (catchItem.alt || catchItem.words || catchItem.kind) + '.'
     : 'In Preview this button lights up.')
 }
@@ -554,16 +566,20 @@ function tools() {
     const opts = buttonOptions()
     fill($('#which'), opts, chosen)
     noteScreen($('#linkScreenNote'), chosen)
-    const spot = model().starter === 'sketch' && model().sketch.nodes.some((n) => n.key === chosen && n.spot)
-    $('#linkTools label[for=label]').textContent = spot ? 'Spot name' : 'Button words'
+    const dot = model().starter === 'sketch' && model().sketch.nodes.find((n) => n.key === chosen)
+    const spot = dot?.spot
+    $('#linkTools label[for=label]').textContent = dot?.art ? 'Drawing name' : spot ? 'Spot name' : 'Button words'
     $('#editAction').hidden = model().starter !== 'sketch'
-    $('#editAction').textContent = spot ? 'Spot actions' : 'Edit action'
+    $('#editAction').textContent = spot ? 'Spot actions' : dot?.drag ? 'Switch to tap' : 'Edit action'
+    $('#goLabel').textContent = dot?.drag ? 'After the drop' : 'Opens this page'
     $('#label').value = currentButton().name
     $('#label').placeholder = labelFor(context(), chosen, controls(starter()).get(chosen))
     fill(
       $('#go'),
       [
-        ['', currentButton().say ? 'Say something' : page().art.some((a) => a.target === 'button:' + chosen) ? 'Catch a piece' : 'Light up'],
+        ['', currentButton().say ? 'Say something' : dot?.drag ? 'Stay here'
+          : model().sketch?.nodes.some((n) => n.target === chosen) || page().art.some((a) => a.target === 'button:' + chosen)
+          ? 'Catch a piece' : 'Light up'],
         ...project.pages.filter((q) => q !== page()).map((q) => [q.id, pageName(project, q)]),
       ],
       currentButton().page
@@ -671,6 +687,12 @@ function chooseLink(value) {
 }
 $('#linkShortcut').onclick = () => chooseLink('+')
 for (const id of ['nearby', 'artLink', 'go']) $('#' + id).onchange = (e) => chooseLink(e.target.value)
+// On touch, placing the caret in the default title can leave new words
+// stuck to “My playground”. Keep a maker's own title editable as usual.
+$('#heading').addEventListener('click', (event) => {
+  if (home() && project.starter === 'sketch' && event.target.value === 'My playground')
+    event.target.select()
+})
 input('heading', (el) => {
   page().title = el.value
   pageTabs()

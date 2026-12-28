@@ -161,3 +161,11 @@
     margin-top: 5px;
   }
 }
+
+/* A phone drawing keeps its portrait aspect ratio on desktop too. */
+#site.interactiveHome .paper[data-shape=tall] {
+  max-width: min(100%, max(224px, calc((100dvh - 250px) * .67)));
+}
+@media (max-width: 570px) {
+  #site.interactiveHome .paper[data-shape=wide] { max-width: 100%; }
+}

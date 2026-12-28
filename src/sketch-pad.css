@@ -21,8 +21,8 @@
 #sketchTitle { margin: 0 auto 0 0; }
 #sketchPad .row { gap: 9px; justify-content: center; }
 #sketchTools, #sketchOptions .row { margin: 13px auto 10px; }
-#sketchTools #sketchShape { margin-left: auto; }
-#sketchTools [aria-pressed="true"], #poses [aria-pressed="true"] {
+#sketchShape { margin: 6px auto; }
+:is(#sketchTools, #spotTools, #inkSpeed, #poses) [aria-pressed="true"] {
   background: #ffdc54;
   box-shadow: inset 0 3px 0 #bd862860;
   transform: translateY(2px);
@@ -61,6 +61,7 @@
   height: 100%;
   pointer-events: none;
 }
+#sketchScene .outsideCut { opacity: .25; }
 #sketchSurface .pr-hit { touch-action: none; cursor: inherit; }
 #sketchPad:has([data-mode="move"][aria-pressed=true]) .pr-hit { cursor: grab; }
 #sketchPad:has([data-mode="join"][aria-pressed=true]) .pr-hit { cursor: pointer; }
@@ -74,7 +75,7 @@
 #toolStrip { height: 92px; display: flex; flex-direction: column; justify-content: center; }
 #sketchPad #sketchHelp { margin: 6px auto 0; line-height: 1.2; }
 #sketchPad #sketchTools { flex-wrap: wrap; margin: 11px auto 5px; }
-#sketchTools button { padding-inline: 10px; }
+#sketchTools button { padding-inline: 8px; }
 #sketchSurface { width: min(100%, 76dvh); margin: 8px auto; }
 #sketchSurface.tall { width: min(100%, 29dvh); }
 #sketchSurface.compactPad { max-width: min(75%, 305px); }
@@ -90,7 +91,16 @@
   border-radius: 20px;
   transform: rotate(-14deg);
 }
-#sketchPad #pens { gap: 16px; }
+/* Keep colors at the same coordinates when switching tools. */
+#sketchPad #pens { display: grid; grid-template-columns: max-content 158px; gap: 16px; }
+#penWidths, #toEdge { grid-area: 1 / 2; }
+#sketchPad #inkTray button:last-child { color: var(--ink); }
+#sketchPad #toEdge { padding-inline: 5px; }
+@media(max-width: 570px) {
+  #sketchPad #pens { grid-template-columns: 1fr; justify-items: center; }
+  #penWidths, #toEdge { grid-area: 2 / 1; }
+  #sketchPad #inkTray { flex-wrap: nowrap; }
+}
 #motionTools, #sketchSelection { flex-wrap: wrap; }
 #sketchPad #motionTip { font-size: 15px; }
 #discardSketch { text-align: center; }
@@ -116,20 +126,29 @@
   #sketchPad .row { gap: 6px; }
   #sketchPad button:not(.pr-hit) { font-size: 15px; padding: 6px 8px; }
   #sketchPad header { padding: 7px 0 10px; }
-  #sketchTools #sketchShape { margin: 0; }
+
   #sketchPad #inkTray button { min-width: 39px; width: 39px; min-height: 39px; }
   #pens #penWidths button { min-width: 40px; min-height: 36px; }
   #sketchPad #pens { gap: 9px; }
   #sketchPad p { font-size: 15px; }
 }
-@media(max-width: 500px) {
+#sketchPad #sketchActions { gap: 5px; }
+#sketchPad #poses button { padding-inline: 8px; }
+#sketchPad:has([data-mode="cut"][aria-pressed=true]) #sketchSurface,
+#sketchPad:has([data-mode="spot"][aria-pressed=true]) #sketchSurface { cursor: crosshair; }
+@media(max-width: 735px) {
   #toolStrip { height: 142px; }
   #sketchPad #poses { display: grid; grid-template-columns: auto 1fr auto; gap: 7px; }
-  #sketchMotion { width: 100%; }
-  #sketchAction { grid-column: 1 / -1; justify-self: center; }
+  #sketchActions { grid-column: 1 / -1; }
+  #sketchMotion { width: 100%; max-width: none; }
+}
+@media(max-width: 500px) {
+  #sketchPad #sketchActions button { padding-inline: 5px; font-size: 14px; }
+  #sketchPad #sketchActions { flex-wrap: nowrap; }
+
   #sketchPad #sketchTools { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px 5px; }
   #sketchPad #sketchTools button { padding: 4px 2px; }
-  #sketchTools #sketchShape { grid-column: span 2; }
+
   #sketchSurface.tall { width: min(100%, 33dvh, max(135px, calc(66dvh - 244px))); }
   #sketchPad #sketchHelp { font-size: 14px; max-width: 34ch; }
   #spotDialog { padding: 14px; }
@@ -138,7 +157,8 @@
   #sketchPad #sketchTools button { font-size: 14px; }
   #sketchPad header { gap: 4px; }
   #sketchPad header button:not(.pr-hit) { padding-inline: 5px; }
-  #sketchPad #inkTray button { min-width: 36px; width: 36px; min-height: 36px; }
+  #sketchPad #inkTray { gap: 5px; }
+  #sketchPad #inkTray button { min-width: 34px; width: 34px; min-height: 36px; }
   #sketchName, #motionName { width: 125px; }
 }
 @media(max-height: 620px) and (max-width: 500px) {

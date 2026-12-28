@@ -421,6 +421,51 @@ summary {
   transform: translate(0, 15%);
 }
 
+/* Keep the maker's ink visible through its Connected control. */
+:is(#sketchPad,#editor) [data-cutout] .pr-hit {
+  border: 4px dashed var(--blue);
+  border-radius: 10px;
+}
+:is(#sketchPad,#editor) [data-cutout][data-active] .pr-hit {
+  border-style: solid;
+  box-shadow: inset 0 0 0 3px white;
+}
+[data-trace] svg path:first-child {
+  fill-rule: evenodd;
+  stroke: var(--blue);
+  stroke-dasharray: 10 7;
+  stroke-width: 5;
+  fill: #6cddff33;
+}
+#site [data-trace]:not(:hover,:focus-within,:has(.landing)) svg path:first-child { opacity: 0; }
+.pr-drawing-layer[data-trace] .pr-hit { border-radius: 0; border: 0 !important; box-shadow: none !important; }
+[data-cutout][data-tap] .pr-hit::after,
+#site [data-cutout] .pr-hit[data-play]::after {
+  content: '✦';
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  background: var(--gold);
+  color: var(--ink);
+  font: 700 30px/1.2 var(--title);
+  border: 3px solid;
+  border-radius: 50%;
+  width: 36px;
+}
+#site [data-cutout] .pr-hit[data-play]::after { content: '✥'; background: var(--mint); }
+#site [data-cutout] .pr-hit[data-play] { touch-action: none; cursor: grab; user-select: none; }
+#site .pr-drawing-layer:has(.held) { z-index: 4; filter: drop-shadow(2px 6px 3px var(--shadow)); }
+#site .pr-hit.held { border: 4px dashed var(--blue); cursor: grabbing; }
+[data-trace][data-tap] .pr-hit::after, [data-oval][data-tap] .pr-hit::after {
+  left: var(--aim-x, 50%);
+  top: var(--aim-y, 50%);
+  transform: translate(-50%,-50%);
+}
+#site #playInk { font-size: 15px; padding-inline: 7px; white-space: nowrap; }
+@media(max-width: 480px) {
+  #site .drive:has(#playInk:not([hidden])) { flex-wrap: wrap; }
+}
+
 /* Shared by Studio, the gallery, preview and each exported website. */
 .paper.gridOn::after {
   content: '';
@@ -583,6 +628,14 @@ summary {
   #site.interactiveHome h1 {
     margin-top: 5px;
   }
+}
+
+/* A phone drawing keeps its portrait aspect ratio on desktop too. */
+#site.interactiveHome .paper[data-shape=tall] {
+  max-width: min(100%, max(224px, calc((100dvh - 250px) * .67)));
+}
+@media (max-width: 570px) {
+  #site.interactiveHome .paper[data-shape=wide] { max-width: 100%; }
 }
 
 #sections {
@@ -1175,11 +1228,27 @@ function markLinks(root, p) {
     const label = hit.textContent
     hit.title = linkName(label, p, dest)
     hit.setAttribute('aria-label', hit.title)
-    const spot = p.starter === 'sketch' && p.sketch.nodes.find((n) => n.key === key)?.spot
-    layer.toggleAttribute('data-spot', !!spot)
-    if (spot) {
+    const dot = p.starter === 'sketch' && p.sketch.nodes.find((n) => n.key === key)
+    layer.toggleAttribute('data-spot', !!dot?.spot)
+    layer.toggleAttribute('data-cutout', !!dot?.art)
+    layer.toggleAttribute('data-trace', !!dot?.trace)
+    layer.toggleAttribute('data-oval', !!dot?.oval)
+    if (dot?.spot || dot?.art) {
       delete layer.dataset.badge
-      layer.toggleAttribute('data-tap', !!(dest || p.buttons[key].say))
+      layer.toggleAttribute('data-tap', !dot.drag && !!(dest || p.buttons[key].say))
+      if (dot.trace) {
+        hit.style.clipPath = 'polygon(evenodd,' + dot.trace.map(([x, y]) => x + '% ' + y + '%').join(',') + ')'
+        hit.style.transform = 'none'
+        if (!hit.style.getPropertyValue('--aim-x')) {
+          const [x, y] = traceCenter(dot.trace)
+          hit.style.setProperty('--aim-x', x + '%')
+          hit.style.setProperty('--aim-y', y + '%')
+        }
+      } else if (dot.oval) {
+        hit.style.clipPath = 'ellipse(50% 50%)'
+        hit.style.transform = 'none'
+      }
+      if (dot.drag) hit.setAttribute('aria-label', 'Move ' + label)
     } else if (dest || p.buttons[key].name.trim()) {
       layer.dataset.badge = layer.querySelector('.pr-caption') ? (dest ? '↗' : '') : label
     } else delete layer.dataset.badge
@@ -1300,7 +1369,11 @@ function visit(p, drawings, startAt, onPage) {
     drive = $('.drive'),
     root = $('#picture')
   document.title = title(p.pages[0])
-  let drawing, endPlay
+  let drawing, endPlay, motion
+  const toggle = button('▶ Play')
+  toggle.id = 'playInk'
+  toggle.hidden = true
+  drive.prepend(toggle)
   const findPage = (id) => p.pages.find((page) => page.id === id)
   if (p.pages.length > 6) {
     $('#site').classList.add('story')
@@ -1309,13 +1382,15 @@ function visit(p, drawings, startAt, onPage) {
   function openPage(page, record = true, focus = true) {
     if (record && history.state?.studioPage !== page.id) history.pushState({ studioPage: page.id }, '')
     endPlay?.()
+    motion?.stop()
+    motion = null
     drawing?.destroy()
     drawing = null
     const source = pageDrawing(p, page)
     const view = drawingContext(p, page)
     const starter = !page.plain && source && drawingFor(source, drawings)
     document.body.dataset.theme = view.theme
-    const interactiveHome = !!starter && page.art.some((a) => a.play)
+    const interactiveHome = !!starter && (page.art.some((a) => a.play) || source.sketch?.nodes.some((n) => n.drag))
     $('#site').classList.toggle('interactiveHome', interactiveHome)
     // Keep the starting piece and its target together on short screens.
     if (interactiveHome) $('#site').append(nav)
@@ -1375,13 +1450,10 @@ function visit(p, drawings, startAt, onPage) {
         }
       : page
     artwork($('#pieces'), p, visible, null, openPage)
-    endPlay = playBoard(
-      paper, p, visible, openPage,
-      () => followPictures($('#pieces'), visible.art, drawing?.report),
-      onPage && ((pieces) => onPage(page.id, pieces))
-    )
     if (starter) {
       function activate(key) {
+        const actor = motion?.pieces.find((a) => a.node.dataset.key === key)
+        if (actor) return actor.node.click()
         const action = view.buttons[key]
         const dest = findPage(action.page)
         if (custom && action.finish && sketchMoves(source) && dial.valueAsNumber < 100) {
@@ -1390,14 +1462,15 @@ function visit(p, drawings, startAt, onPage) {
           return
         }
         if (dest) return openPage(dest)
-        const piece = visible.art.find((a) => a.target === 'button:' + key)
+        const piece = visible.art.concat(motion?.pieces || []).find((a) => a.target === 'button:' + key)
         const hint = piece && source.sketch?.nodes.some((n) => n.key === key && n.spot)
           ? 'Drag ' + (piece.alt || piece.words || piece.kind) + ' here, or tap it first.' : ''
         $('#response').textContent = action.say || hint || labelFor(view, key, controls(starter).get(key))
       }
       const dial = $('#slider')
       if (custom) view.value = 0
-      drawing = Playroom.connected(root, scene(view, starter), {
+      const spec = scene(view, starter)
+      drawing = Playroom.connected(root, spec, {
         mode: 'presentation',
         breakpoint: 540,
         activate,
@@ -1418,14 +1491,22 @@ function visit(p, drawings, startAt, onPage) {
       )
       $('label').textContent = motionLabel(source)
       dial.value = view.value
+      if (custom && view.sketch.nodes.some((n) => n.loop || n.drag))
+        motion = inkPerformance(spec, view, drawing, root, toggle, dial, { visitor: true })
       dial.oninput = () => {
         if (!custom) source.value = dial.valueAsNumber
-        drawing.set(dial.valueAsNumber)
+        if (motion) motion.scrub()
+        else drawing.set(dial.valueAsNumber)
         $('output').value = dial.value
         $('#response').textContent = ''
       }
       $('output').value = dial.value
     }
+    endPlay = playBoard(
+      paper, p, visible, openPage,
+      () => followPictures($('#pieces'), visible.art, drawing?.report),
+      onPage && ((pieces) => onPage(page.id, pieces)), motion?.pieces
+    )
     if (focus) {
       heading.focus({ preventScroll: true })
       window.scrollTo(0, 0)
@@ -1445,7 +1526,7 @@ function visit(p, drawings, startAt, onPage) {
 
 // Shared by the pad, main editor and offline player. Older sketches omit the
 // optional icon, path style, stroke width and slider name.
-const inks = ['#212c52', '#c83660', '#1767c2', '#138154', '#8b44c4', '#ef911a']
+const inks = ['#212c52', '#c83660', '#1767c2', '#138154', '#8b44c4', '#ef911a', '#ffffff']
 const penWidths = { Fine: 4, Pen: 8, Marker: 20 }
 const trails = {
   Line: { kind: 'straight' },
@@ -1456,9 +1537,23 @@ const sketchLimits = { nodes: 40, paths: 200, points: 20000, joins: 120 }
 function motionLabel(model) {
   return (model.starter === 'sketch' && model.sketch.motion?.trim()) || motionNames[model.starter]
 }
-function inkLayer(paths, width, height) {
-  const svg = paths.map(({ ink, points, pen = 'Pen' }) => {
-    const d = points.map(([x, y]) => Math.round(x * width / 100) + ' ' + Math.round(y * height / 100)).join(' L')
+function inkBounds(paths) {
+  let left = 100, top = 100, right = 0, bottom = 0
+  for (const stroke of paths) for (const [x, y] of stroke.points) {
+    left = Math.min(left, x)
+    top = Math.min(top, y)
+    right = Math.max(right, x)
+    bottom = Math.max(bottom, y)
+  }
+  return { left, top, right, bottom, x: (left + right) / 2, y: (top + bottom) / 2 }
+}
+function inkLayer(paths, width, height, ox = 0, oy = 0) {
+  const line = (points) => points.map(([x, y]) =>
+    Math.round(x * width / 100 - ox) + ' ' + Math.round(y * height / 100 - oy)).join(' L')
+  const svg = paths.map(({ ink, points, holes, pen = 'Pen' }) => {
+    const d = line(points)
+    if (holes) return '<path d="M' + [d, ...holes.map(line)].join('Z M') + 'Z" fill-rule="evenodd" fill="' +
+      inks[ink] + '" stroke="' + inks[ink] + '" stroke-width="2"/>'
     return '<path d="M' + d + ' l0.1 0" stroke="' + inks[ink] + '" fill="none" stroke-width="' +
       penWidths[pen] + '" stroke-linecap="round" stroke-linejoin="round"/>'
   }).join('')
@@ -1468,19 +1563,29 @@ function sketchButton(dot, index, width, height) {
   // A spot is a transparent Connected control over the ink. It shares
   // the same key, keyboard handling and drop rules as a visible button.
   const diameter = dot.spot && Math.round(Math.min(width, height) * dot.spot / 100)
-  const w = diameter || (width === 520 ? 128 : 158)
-  const h = diameter || (dot.icon ? 110 : 66)
-  const x = (n) => clamp(width * n / 100, w / 2 + 6, width - w / 2 - 6)
-  const y = (n) => clamp(height * n / 100, h / 2 + 8, height - h / 2 - 8)
+  const box = dot.art && inkBounds(dot.art)
+  const w = box ? clamp((box.right - box.left) * width / 100 + 20, 60, width)
+    : dot.trace ? dot.span[0] * width / 100 : diameter || (width === 520 ? 128 : 158)
+  const h = box ? clamp((box.bottom - box.top) * height / 100 + 20, 60, height)
+    : dot.trace ? dot.span[1] * height / 100 : dot.oval ? diameter * .55 : diameter || (dot.icon ? 110 : 66)
+  const margin = sketchMargin(dot, w, h)
+  const x = (n) => clamp(width * n / 100, margin[0], width - margin[0])
+  const y = (n) => clamp(height * n / 100, margin[1], height - margin[1])
   const layer = {
     type: 'control', key: dot.key, label: 'Button ' + (index + 1),
     width: w, height: h, x: x(dot.x), y: y(dot.y), radius: 22, caption: 'Button', fontSize: 24,
     bind: { x: [x(dot.x), x(dot.endX)], y: [y(dot.y), y(dot.endY)] },
   }
-  if (diameter) {
+  if (box || diameter) {
     delete layer.caption
-    layer.label = 'Spot ' + (index + 1)
-    layer.radius = diameter / 2
+    layer.bare = true
+    layer.label = (box ? 'Drawing ' : 'Spot ') + (index + 1)
+    layer.radius = box ? 8 : Math.min(w, h) / 2
+    if (box) layer.svg = inkLayer(dot.art, width, height, box.x * width / 100 - w / 2,
+      box.y * height / 100 - h / 2).svg
+    if (dot.trace) layer.svg = '<path class="spotTrace" d="M' +
+      dot.trace.map(([x, y]) => x * w / 100 + ' ' + y * h / 100).join(' L') + 'Z"/>'
+
   } else if (dot.icon) {
     layer.captionY = h - 22
     layer.svg = '<g transform="translate(' + (w / 2 - 34) + ' 4) scale(.68)" fill="none" ' +
@@ -1491,8 +1596,11 @@ function sketchButton(dot, index, width, height) {
 }
 // A nudge in the main editor translates the entire path on this screen.
 // Linear interpolation stays on the paper if both ends fit.
+function sketchMargin(item, w, h) {
+  return item.bare || item.art || item.spot ? [w / 2, h / 2] : [w / 2 + 6, h / 2 + 8]
+}
 function sketchShift(layer, frame, [dx, dy]) {
-  const x = layer.width / 2 + 6, y = layer.height / 2 + 8
+  const [x, y] = sketchMargin(layer, layer.width, layer.height)
   return [
     clamp(dx, x - Math.min(...layer.bind.x), frame.width - x - Math.max(...layer.bind.x)),
     clamp(dy, y - Math.min(...layer.bind.y), frame.height - y - Math.max(...layer.bind.y)),
@@ -1528,6 +1636,130 @@ function sketchMoves(source) {
 }
 function drawingFor(source, library) {
   return source.starter === 'sketch' ? sketchDrawing(source) : library[source.starter]
+}
+
+// Run trips on the same Connected coordinates as the slider. Only a runtime
+// copy changes. Re-resolving it keeps joins and touch targets on the artwork.
+function inkPerformance(spec, model, drawing, root, toggle, slider, { visitor, explicit }) {
+  const tracks = model.sketch.nodes.filter((n) => n.art && (n.loop || n.drag)).map((dot) => {
+    const layers = [spec.wide, spec.tall].map(({ width, height, layers }) => {
+      const layer = layers.find((l) => l.key === dot.key)
+      return { layer, width, height, bind: structuredClone(layer.bind) }
+    })
+    return { dot, layers }
+  })
+  // A manual trip must never start moving just because a neighbor loops.
+  // Otherwise let the slider follow the first moving cutout. Each track
+  // continues from the last hand-set position at its own speed.
+  const moves = (n) => n.x !== n.endX || n.y !== n.endY
+  const manual = model.sketch.nodes.some((n) => !n.loop && moves(n))
+  const output = visitor && slider.parentElement.querySelector('output')
+  let frame, last, elapsed = 0, playing = false
+  let phase = Math.acos(1 - slider.valueAsNumber / 50)
+  function render() {
+    let leader
+    for (const { layers, dot, position } of tracks) {
+      const progress = dot.loop ? (1 - Math.cos(phase + 2 * Math.PI * elapsed / (dot.loop * 1000))) / 2 : slider.valueAsNumber / 100
+      if (!manual && dot.loop && !position && moves(dot)) leader ??= Math.round(progress * 100)
+      for (const { layer, width, height, bind } of layers) {
+        for (const axis of ['x', 'y']) {
+          const [a, b] = bind[axis]
+          const n = position
+            ? position[axis] * (axis === 'x' ? width : height) / 100 - (layer['d' + axis] || 0)
+            : a + (b - a) * progress
+          layer.bind[axis] = [n, n]
+        }
+      }
+    }
+    if (leader != null && leader !== slider.valueAsNumber) {
+      slider.value = leader
+      if (output) output.value = leader
+    }
+    drawing.set(slider.valueAsNumber)
+  }
+  function tick(now) {
+    if (!playing) return
+    if (!last || now - last >= 30) {
+      if (last) elapsed += Math.min(100, now - last)
+      last = now
+      render()
+    }
+    frame = requestAnimationFrame(tick)
+  }
+  function play(on) {
+    playing = on
+    cancelAnimationFrame(frame)
+    toggle.textContent = on ? 'Ⅱ Pause' : '▶ Play'
+    if (output) output.setAttribute('aria-live', on ? 'off' : 'polite')
+    last = 0
+    if (on) frame = requestAnimationFrame(tick)
+  }
+  const canPlay = tracks.some(({ dot }) => dot.loop && moves(dot))
+  toggle.hidden = !canPlay
+  toggle.onclick = () => play(!playing)
+  play(canPlay && (explicit || !matchMedia('(prefers-reduced-motion: reduce)').matches))
+  return {
+    stop() {
+      play(false)
+      toggle.hidden = true
+      toggle.onclick = null
+    },
+    scrub() {
+      play(false)
+      for (const { layers, position } of tracks) {
+        if (!position) for (const { layer, bind } of layers) layer.bind = structuredClone(bind)
+      }
+      drawing.set(slider.valueAsNumber)
+      elapsed = 0
+      phase = Math.acos(1 - slider.valueAsNumber / 50)
+    },
+    pieces: tracks.filter(({ dot }) => dot.drag && visitor).map((track) => {
+      const { dot } = track
+      const b = model.buttons[dot.key], { width, height, controls } = drawing.report
+      const layer = controls.find((l) => l.key === dot.key)
+      const node = root.querySelector('[data-key="' + dot.key + '"]')
+      node.dataset.play = dot.target ? 'drop' : 'free'
+      return {
+        node, kind: layer.label, x: layer.center.x * 100 / width, y: layer.center.y * 100 / height,
+        halfX: layer.width * 50 / width, halfY: layer.height * 50 / height,
+        play: node.dataset.play, target: dot.target && 'button:' + dot.target, page: b.page, message: b.say,
+        place(position) {
+          track.position = position
+          render()
+        },
+      }
+    }),
+  }
+}
+
+// Pick an interior point even when the box center falls in a notch.
+function traceCenter(trace) {
+  let center = [50, 50], best = -1
+  for (let y = 5; y < 100; y += 5) {
+    const xs = []
+    for (let i = 0; i < trace.length; i++) {
+      const [u, v] = trace[i], [x2, y2] = trace[(i + 1) % trace.length]
+      if ((v > y) !== (y2 > y)) xs.push(u + (y - v) * (x2 - u) / (y2 - v))
+    }
+    xs.sort((a, b) => a - b)
+    for (let i = 1; i < xs.length; i += 2) {
+      const score = (xs[i] - xs[i - 1]) * Math.min(1, y / 25, (100 - y) / 25)
+      if (score > best) {
+        best = score
+        center = [(xs[i] + xs[i - 1]) / 2, y]
+      }
+    }
+  }
+  return center
+}
+function insideSpot(hit, x, y, r) {
+  const layer = hit.parentElement
+  if (layer.hasAttribute('data-oval'))
+    return Math.hypot((x - r.left) / r.width - .5, (y - r.top) / r.height - .5) <= .5
+  if (!layer.hasAttribute('data-trace')) return true
+  const trace = layer.querySelector('svg path')
+  const point = new DOMPoint(x, y).matrixTransform(trace.getScreenCTM().inverse())
+  return trace.isPointInFill(point)
 }
 
 // Positions are fractions of the current paper. Both sides use the same grid.
@@ -1580,21 +1812,31 @@ function dropSites(paper, page, source) {
 }
 
 // Visitor positions live only in this page view. Closing it discards every move.
-function playBoard(paper, project, page, navigate, follow, stage) {
+function playBoard(paper, project, page, navigate, follow, stage, drawings = []) {
+  const pieces = page.art.concat(drawings)
   const bar = $('.playBar')
-  bar.hidden = !page.art.some((a) => a.play)
+  bar.hidden = !pieces.some((a) => a.play)
   if (bar.hidden) return
   paper.before(bar)
   const notice = bar.querySelector('span')
   const intro = 'Drag a piece or tap it, then tap where it goes.'
   const nodes = Array.from(paper.querySelectorAll('.piece'))
-  const positions = page.art.map(({ x, y }) => ({ x, y }))
+  for (const item of drawings) {
+    item.node.dataset.index = nodes.length
+    nodes.push(item.node)
+  }
+  const positions = pieces.map(({ x, y }) => ({ x, y }))
+  function position(i, point) {
+    const item = pieces[i]
+    if (item.node) item.place(point)
+    else place(nodes[i], { ...item, ...point })
+  }
   function shareArrangement() {
     if (!stage) return
     const moved = []
     positions.forEach(({ x, y }, i) => {
-      const a = page.art[i]
-      if ((a.play === 'free' || a.play === 'grid') && (x !== a.x || y !== a.y))
+      const a = pieces[i]
+      if (!a.node && (a.play === 'free' || a.play === 'grid') && (x !== a.x || y !== a.y))
         moved.push([i, +x.toFixed(4), +y.toFixed(4)])
     })
     stage(moved)
@@ -1619,7 +1861,7 @@ function playBoard(paper, project, page, navigate, follow, stage) {
   }
   function restore() {
     bar.classList.remove('retry')
-    if (active) place(active.node, { ...active.item, ...positions[active.index] })
+    if (active) position(active.index, positions[active.index])
     resetMarks()
     follow()
     notice.textContent = intro
@@ -1627,19 +1869,19 @@ function playBoard(paper, project, page, navigate, follow, stage) {
   function reset() {
     restore()
     nodes.forEach((node, i) => {
-      const a = page.art[i]
-      positions[i] = { x: a.x, y: a.y }
-      place(node, a)
+      const a = pieces[i]
+      positions[i] = a.node ? null : { x: a.x, y: a.y }
+      position(i, positions[i])
       node.classList.remove('landed')
       if (a.play) node.setAttribute('aria-pressed', 'false')
     })
     follow()
     shareArrangement()
   }
-  function pickUp(node) {
+  function pickUp(node, touch = false) {
     restore()
     const index = +node.dataset.index,
-      item = page.art[index]
+      item = pieces[index]
     const sites = dropSites(paper, page, item)
     const r = node.getBoundingClientRect()
     active = {
@@ -1649,13 +1891,15 @@ function playBoard(paper, project, page, navigate, follow, stage) {
       sites,
       point: onPaper(paper, r.left + r.width / 2, r.top + r.height / 2),
     }
+    if (item.node) position(index, active.point)
     node.classList.remove('landed')
     node.classList.add('held')
     node.setAttribute('aria-pressed', 'true')
     for (const site of sites) site.classList.add('landing')
     paper.classList.toggle('gridOn', item.play === 'grid')
-    notice.textContent = sites.length
-      ? 'Drop on a highlighted spot. Escape cancels.'
+    notice.textContent = touch
+      ? sites.length ? 'Drag or tap a glowing spot.' : 'Drag it or tap where it goes.'
+      : sites.length ? 'Drop on a highlighted spot. Escape cancels.'
       : 'Choose a spot or use the arrow keys. Enter puts it down.'
   }
   function over(x, y) {
@@ -1666,6 +1910,7 @@ function playBoard(paper, project, page, navigate, follow, stage) {
       const dx = x - r.left - r.width / 2,
         dy = y - r.top - r.height / 2
       if (
+        insideSpot(site, x, y, r) &&
         Math.abs(dx) <= Math.max(21, r.width / 2 + 6) &&
         Math.abs(dy) <= Math.max(21, r.height / 2 + 6) &&
         dx * dx + dy * dy < best
@@ -1679,9 +1924,11 @@ function playBoard(paper, project, page, navigate, follow, stage) {
     return closest
   }
   function move(x, y) {
-    const { node, item } = active
-    active.point = piecePoint(paper, item.size, x, y, item.play === 'grid')
-    place(node, { ...item, ...active.point })
+    const { item } = active
+    active.point = item.node
+      ? { x: clamp(x, item.halfX, 100 - item.halfX), y: clamp(y, item.halfY, 100 - item.halfY) }
+      : piecePoint(paper, item.size, x, y, item.play === 'grid')
+    position(active.index, active.point)
   }
   function putDown(site) {
     const { node, item, index } = active
@@ -1701,13 +1948,14 @@ function playBoard(paper, project, page, navigate, follow, stage) {
     if (site) {
       const r = site.getBoundingClientRect()
       const dest = site.closest('[data-spot]')
-        ? onPaper(paper, r.left + r.width / 2, r.top + r.height / 2)
+        ? onPaper(paper, r.left + r.width * (parseFloat(site.style.getPropertyValue('--aim-x')) || 50) / 100,
+          r.top + r.height * (parseFloat(site.style.getPropertyValue('--aim-y')) || 50) / 100)
         : onPaper(paper, r.left + r.width * 0.84, r.top + r.height * 0.22)
       move(dest.x, dest.y)
     }
     positions[index] = active.point
     const next =
-      item.target === 'links' ? page.art[site.dataset.index].page : item.play === 'drop' ? item.page : ''
+      item.target === 'links' ? page.art[site.dataset.index].page : item.play === 'drop' || item.node ? item.page : ''
     resetMarks()
     const dest = project.pages.find((q) => q.id === next)
     if (dest) return navigate(dest)
@@ -1717,7 +1965,7 @@ function playBoard(paper, project, page, navigate, follow, stage) {
       item.message || (site ? 'It fits!' : 'Placed! Move it again or reset the pieces.')
     node.focus({ preventScroll: true })
   }
-  const source = (e) => e.target.closest('.piece[data-play]')
+  const source = (e) => e.target.closest('.piece[data-play],.pr-hit[data-play]')
   // Wait for a real drag before capturing. Taps and keyboard clicks share a path.
   listen(paper, 'pointerdown', (e) => {
     if (!e.isPrimary || e.button) return
@@ -1739,7 +1987,7 @@ function playBoard(paper, project, page, navigate, follow, stage) {
     if (!pointer.moving) {
       if (Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) < 5) return
       const current = pointer
-      pickUp(current.node)
+      pickUp(current.node, e.pointerType === 'touch')
       pointer = current
       pointer.moving = true
       paper.setPointerCapture(e.pointerId)
@@ -1755,7 +2003,10 @@ function playBoard(paper, project, page, navigate, follow, stage) {
     if (!drag.moving) return
     ignoreClick = true
     const pos = onPaper(paper, e.clientX + drag.dx, e.clientY + drag.dy)
-    if (pos.x < 0 || pos.x > 100 || pos.y < 0 || pos.y > 100) return restore()
+    // A free drawing already stops at the edge under the finger. Leave it
+    // there on release. Pointer cancellation and Escape still undo a drag.
+    const outside = pos.x < 0 || pos.x > 100 || pos.y < 0 || pos.y > 100
+    if (outside && !(active.item.node && active.item.play === 'free')) return restore()
     move(pos.x, pos.y)
     putDown(over(e.clientX, e.clientY))
   })
@@ -1774,7 +2025,7 @@ function playBoard(paper, project, page, navigate, follow, stage) {
       ignoreClick = false
       return
     }
-    if (!active) return pickUp(node)
+    if (!active) return pickUp(node, e.pointerType === 'touch' || (e.detail && matchMedia('(pointer: coarse)').matches))
     if (active.node === node) {
       if (active.item.play === 'drop') {
         const r = node.getBoundingClientRect()
@@ -2242,7 +2493,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <label for="which">Pick a button</label><select id="which"></select>
     <p class="screenNote" id="linkScreenNote" hidden></p>
     <label for="label">Button words</label><input id="label" maxlength="16">
-    <label for="go">Opens this page</label><select id="go"></select>
+    <label id="goLabel" for="go">Opens this page</label><select id="go"></select>
     <button id="editAction" class="green" hidden>Edit action</button>
     <button id="connect" class="gold">＋ Make &amp; link a page</button>
     <p id="route"></p>
@@ -2352,17 +2603,24 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  </header>
  <div class="row" id="sketchTools">
   <button data-mode="pen">✎ Pen</button>
+  <button data-mode="fill">Bucket</button>
   <button data-mode="erase">Eraser</button>
+  <button data-mode="cut">✂ Cut out</button>
   <button data-mode="add">＋ Button</button>
   <button data-mode="spot">✦ Add a spot</button>
   <button data-mode="join">Join</button>
   <button data-mode="move">Move</button>
-  <button id="sketchShape">Tall view</button>
+
  </div>
  <div id="toolStrip">
  <div class="row" id="pens">
   <div id="inkTray" class="row" role="group" aria-label="Pen colors"></div>
+  <button id="toEdge" class="gold" hidden>Fill to the edge</button>
   <div id="penWidths" class="row" role="group" aria-label="Pen size"></div>
+ </div>
+ <div class="row" id="cutTools"><button id="cutAll" class="gold">Cut out all my ink</button></div>
+ <div class="row" id="spotTools" role="group" aria-label="Spot shape">
+  <button value="circle">Circle</button><button value="oval">Oval</button><button value="trace">Trace a shape</button>
  </div>
  <div class="row" id="trails" role="group" aria-label="Style of all connections" hidden></div>
   <div class="row" id="poses">
@@ -2370,7 +2628,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <input type="range" min="0" max="100" value="0" id="sketchMotion" aria-label="Try the motion">
    <button id="sketchFinish">Trip end</button>
 
-   <button id="sketchAction" class="gold">Link to a page</button>
+   <div class="row" id="sketchActions">
+    <button id="loopInk">Animate</button>
+    <button id="dragInk">Let friends drag</button>
+    <button id="sketchAction" class="gold">Link to a page</button>
+   </div>
   </div>
  <p id="sketchHelp" role="status"></p>
  </div>
@@ -2379,10 +2641,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <svg viewBox="0 0 1000 580" aria-hidden="true"><path fill="none" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/></svg>
  </div>
  <div id="sketchOptions" hidden>
+  <div class="row" id="inkSpeed" role="group" aria-label="Animation speed">
+   <button value="8">Slow</button><button value="4">Medium</button><button value="2">Fast</button>
+   <button id="tryInk">▶ Play</button>
+  </div>
   <div class="row" id="sketchSelection">
    <label><span id="sketchLabel">Button words</span> <input id="sketchName" maxlength="16" autocomplete="off"></label>
    <label id="spotSizeLabel" hidden>Spot size <input id="spotSize" type="range" min="12" max="50"></label>
    <button id="sketchIcon" class="green">＋ Sticker</button>
+   <button id="flattenInk">Back to ink</button>
    <button id="sketchDelete">Remove button</button>
   </div>
   <p id="motionTip"></p>
@@ -2391,6 +2658,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <button id="sketchStill" disabled>Hold still</button>
   </div>
  </div>
+ <button id="sketchShape">Tall view</button>
 </dialog>
 <dialog id="discardSketch" aria-labelledby="discardTitle">
  <h2 id="discardTitle">Leave this drawing?</h2>
@@ -2543,6 +2811,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <script src="src/page-tools.js"></script>
 <script src="src/sketch-actions.js"></script>
 <script src="src/sketch-edit.js"></script>
+<script src="src/ink-tools.js"></script>
 <script src="src/sketch-pad.js"></script>
 <script src="src/editor.js"></script>
 </body></html>

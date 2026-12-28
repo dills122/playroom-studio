@@ -126,11 +126,27 @@ function markLinks(root, p) {
     const label = hit.textContent
     hit.title = linkName(label, p, dest)
     hit.setAttribute('aria-label', hit.title)
-    const spot = p.starter === 'sketch' && p.sketch.nodes.find((n) => n.key === key)?.spot
-    layer.toggleAttribute('data-spot', !!spot)
-    if (spot) {
+    const dot = p.starter === 'sketch' && p.sketch.nodes.find((n) => n.key === key)
+    layer.toggleAttribute('data-spot', !!dot?.spot)
+    layer.toggleAttribute('data-cutout', !!dot?.art)
+    layer.toggleAttribute('data-trace', !!dot?.trace)
+    layer.toggleAttribute('data-oval', !!dot?.oval)
+    if (dot?.spot || dot?.art) {
       delete layer.dataset.badge
-      layer.toggleAttribute('data-tap', !!(dest || p.buttons[key].say))
+      layer.toggleAttribute('data-tap', !dot.drag && !!(dest || p.buttons[key].say))
+      if (dot.trace) {
+        hit.style.clipPath = 'polygon(evenodd,' + dot.trace.map(([x, y]) => x + '% ' + y + '%').join(',') + ')'
+        hit.style.transform = 'none'
+        if (!hit.style.getPropertyValue('--aim-x')) {
+          const [x, y] = traceCenter(dot.trace)
+          hit.style.setProperty('--aim-x', x + '%')
+          hit.style.setProperty('--aim-y', y + '%')
+        }
+      } else if (dot.oval) {
+        hit.style.clipPath = 'ellipse(50% 50%)'
+        hit.style.transform = 'none'
+      }
+      if (dot.drag) hit.setAttribute('aria-label', 'Move ' + label)
     } else if (dest || p.buttons[key].name.trim()) {
       layer.dataset.badge = layer.querySelector('.pr-caption') ? (dest ? '↗' : '') : label
     } else delete layer.dataset.badge
@@ -251,7 +267,11 @@ function visit(p, drawings, startAt, onPage) {
     drive = $('.drive'),
     root = $('#picture')
   document.title = title(p.pages[0])
-  let drawing, endPlay
+  let drawing, endPlay, motion
+  const toggle = button('▶ Play')
+  toggle.id = 'playInk'
+  toggle.hidden = true
+  drive.prepend(toggle)
   const findPage = (id) => p.pages.find((page) => page.id === id)
   if (p.pages.length > 6) {
     $('#site').classList.add('story')
@@ -260,13 +280,15 @@ function visit(p, drawings, startAt, onPage) {
   function openPage(page, record = true, focus = true) {
     if (record && history.state?.studioPage !== page.id) history.pushState({ studioPage: page.id }, '')
     endPlay?.()
+    motion?.stop()
+    motion = null
     drawing?.destroy()
     drawing = null
     const source = pageDrawing(p, page)
     const view = drawingContext(p, page)
     const starter = !page.plain && source && drawingFor(source, drawings)
     document.body.dataset.theme = view.theme
-    const interactiveHome = !!starter && page.art.some((a) => a.play)
+    const interactiveHome = !!starter && (page.art.some((a) => a.play) || source.sketch?.nodes.some((n) => n.drag))
     $('#site').classList.toggle('interactiveHome', interactiveHome)
     // Keep the starting piece and its target together on short screens.
     if (interactiveHome) $('#site').append(nav)
@@ -326,13 +348,10 @@ function visit(p, drawings, startAt, onPage) {
         }
       : page
     artwork($('#pieces'), p, visible, null, openPage)
-    endPlay = playBoard(
-      paper, p, visible, openPage,
-      () => followPictures($('#pieces'), visible.art, drawing?.report),
-      onPage && ((pieces) => onPage(page.id, pieces))
-    )
     if (starter) {
       function activate(key) {
+        const actor = motion?.pieces.find((a) => a.node.dataset.key === key)
+        if (actor) return actor.node.click()
         const action = view.buttons[key]
         const dest = findPage(action.page)
         if (custom && action.finish && sketchMoves(source) && dial.valueAsNumber < 100) {
@@ -341,14 +360,15 @@ function visit(p, drawings, startAt, onPage) {
           return
         }
         if (dest) return openPage(dest)
-        const piece = visible.art.find((a) => a.target === 'button:' + key)
+        const piece = visible.art.concat(motion?.pieces || []).find((a) => a.target === 'button:' + key)
         const hint = piece && source.sketch?.nodes.some((n) => n.key === key && n.spot)
           ? 'Drag ' + (piece.alt || piece.words || piece.kind) + ' here, or tap it first.' : ''
         $('#response').textContent = action.say || hint || labelFor(view, key, controls(starter).get(key))
       }
       const dial = $('#slider')
       if (custom) view.value = 0
-      drawing = Playroom.connected(root, scene(view, starter), {
+      const spec = scene(view, starter)
+      drawing = Playroom.connected(root, spec, {
         mode: 'presentation',
         breakpoint: 540,
         activate,
@@ -369,14 +389,22 @@ function visit(p, drawings, startAt, onPage) {
       )
       $('label').textContent = motionLabel(source)
       dial.value = view.value
+      if (custom && view.sketch.nodes.some((n) => n.loop || n.drag))
+        motion = inkPerformance(spec, view, drawing, root, toggle, dial, { visitor: true })
       dial.oninput = () => {
         if (!custom) source.value = dial.valueAsNumber
-        drawing.set(dial.valueAsNumber)
+        if (motion) motion.scrub()
+        else drawing.set(dial.valueAsNumber)
         $('output').value = dial.value
         $('#response').textContent = ''
       }
       $('output').value = dial.value
     }
+    endPlay = playBoard(
+      paper, p, visible, openPage,
+      () => followPictures($('#pieces'), visible.art, drawing?.report),
+      onPage && ((pieces) => onPage(page.id, pieces)), motion?.pieces
+    )
     if (focus) {
       heading.focus({ preventScroll: true })
       window.scrollTo(0, 0)

@@ -8,17 +8,24 @@
  </header>
  <div class="row" id="sketchTools">
   <button data-mode="pen">✎ Pen</button>
+  <button data-mode="fill">Bucket</button>
   <button data-mode="erase">Eraser</button>
+  <button data-mode="cut">✂ Cut out</button>
   <button data-mode="add">＋ Button</button>
   <button data-mode="spot">✦ Add a spot</button>
   <button data-mode="join">Join</button>
   <button data-mode="move">Move</button>
-  <button id="sketchShape">Tall view</button>
+
  </div>
  <div id="toolStrip">
  <div class="row" id="pens">
   <div id="inkTray" class="row" role="group" aria-label="Pen colors"></div>
+  <button id="toEdge" class="gold" hidden>Fill to the edge</button>
   <div id="penWidths" class="row" role="group" aria-label="Pen size"></div>
+ </div>
+ <div class="row" id="cutTools"><button id="cutAll" class="gold">Cut out all my ink</button></div>
+ <div class="row" id="spotTools" role="group" aria-label="Spot shape">
+  <button value="circle">Circle</button><button value="oval">Oval</button><button value="trace">Trace a shape</button>
  </div>
  <div class="row" id="trails" role="group" aria-label="Style of all connections" hidden></div>
   <div class="row" id="poses">
@@ -26,7 +33,11 @@
    <input type="range" min="0" max="100" value="0" id="sketchMotion" aria-label="Try the motion">
    <button id="sketchFinish">Trip end</button>
 
-   <button id="sketchAction" class="gold">Link to a page</button>
+   <div class="row" id="sketchActions">
+    <button id="loopInk">Animate</button>
+    <button id="dragInk">Let friends drag</button>
+    <button id="sketchAction" class="gold">Link to a page</button>
+   </div>
   </div>
  <p id="sketchHelp" role="status"></p>
  </div>
@@ -35,10 +46,15 @@
   <svg viewBox="0 0 1000 580" aria-hidden="true"><path fill="none" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/></svg>
  </div>
  <div id="sketchOptions" hidden>
+  <div class="row" id="inkSpeed" role="group" aria-label="Animation speed">
+   <button value="8">Slow</button><button value="4">Medium</button><button value="2">Fast</button>
+   <button id="tryInk">▶ Play</button>
+  </div>
   <div class="row" id="sketchSelection">
    <label><span id="sketchLabel">Button words</span> <input id="sketchName" maxlength="16" autocomplete="off"></label>
    <label id="spotSizeLabel" hidden>Spot size <input id="spotSize" type="range" min="12" max="50"></label>
    <button id="sketchIcon" class="green">＋ Sticker</button>
+   <button id="flattenInk">Back to ink</button>
    <button id="sketchDelete">Remove button</button>
   </div>
   <p id="motionTip"></p>
@@ -47,6 +63,7 @@
    <button id="sketchStill" disabled>Hold still</button>
   </div>
  </div>
+ <button id="sketchShape">Tall view</button>
 </dialog>
 <dialog id="discardSketch" aria-labelledby="discardTitle">
  <h2 id="discardTitle">Leave this drawing?</h2>

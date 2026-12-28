@@ -53,24 +53,43 @@ function validate(p) {
       check(Array.isArray(nodes) && nodes.length <= sketchLimits.nodes && Array.isArray(joins) && joins.length <= sketchLimits.joins)
       check(Array.isArray(paths) && paths.length <= sketchLimits.paths)
       const keys = new Set()
+      function checkPoints(points, min, max) {
+        check(Array.isArray(points) && points.length >= min && points.length <= max)
+        for (const pt of points)
+          check(Array.isArray(pt) && pt.length === 2 && pt.every((n) => within(n, 0, 100)))
+      }
+      const strokes = [...paths]
       for (const node of nodes) {
         check(typeof node.key === 'string' && /^dot\d{1,8}$/.test(node.key) && !keys.has(node.key))
         check(node.icon === undefined || (typeof node.icon === 'string' && Object.hasOwn(stamps, node.icon)))
         check(node.spot === undefined || (within(node.spot, 12, 50) && !node.icon))
+        if (node.art !== undefined) {
+          check(!node.spot && !node.icon && Array.isArray(node.art) && node.art.length > 0)
+          check(strokes.length + node.art.length <= sketchLimits.paths)
+          strokes.push(...node.art)
+        }
+        check(node.loop === undefined || (node.art && [2, 4, 8].includes(node.loop)))
+        check(node.drag === undefined || (node.art && node.drag === true))
+        check(node.target === undefined || (node.drag && nodes.some((n) => n.key === node.target && n.spot)))
+        check(node.oval === undefined || (node.spot && node.oval === true && !node.trace))
+        if (node.trace !== undefined) {
+          check(node.spot && Array.isArray(node.span) && node.span.length === 2 && node.span.every((n) => within(n, 3, 100)))
+          checkPoints(node.trace, 3, 600)
+        }
         keys.add(node.key)
         check([node.x, node.y, node.endX, node.endY].every((n) => within(n, 0, 100)))
       }
       for (const pair of joins)
         check(Array.isArray(pair) && pair.length === 2 && pair.every((k) => keys.has(k)) && pair[0] !== pair[1])
       let count = 0
-      for (const stroke of paths) {
+      for (const stroke of strokes) {
         check(stroke.pen === undefined || (typeof stroke.pen === 'string' && Object.hasOwn(penWidths, stroke.pen)))
         check(Number.isInteger(stroke.ink) && within(stroke.ink, 0, inks.length - 1))
-        check(Array.isArray(stroke.points) && stroke.points.length > 0)
-        count += stroke.points.length
-        check(count <= sketchLimits.points)
-        for (const pt of stroke.points)
-          check(Array.isArray(pt) && pt.length === 2 && pt.every((n) => within(n, 0, 100)))
+        if (stroke.holes !== undefined) check(Array.isArray(stroke.holes) && stroke.holes.length <= sketchLimits.points / 3)
+        for (const ring of [stroke.points, ...(stroke.holes || [])]) {
+          checkPoints(ring, stroke.holes ? 3 : 1, sketchLimits.points - count)
+          count += ring.length
+        }
       }
     }
     for (const key of controls(drawingFor(model, PlayroomStarters)).keys()) {

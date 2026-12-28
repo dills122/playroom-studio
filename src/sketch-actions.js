@@ -58,12 +58,15 @@ function sketchAction(draft, pending, key, request, accept, cancel) {
   const title = $('#spotTitleInput'), hidden = $('#spotSecret')
   const existing = page().art.findIndex((a, i) =>
     a.target === 'button:' + key && !pending.release.includes(i))
-  const match = pending.catches[key] || (existing >= 0 && { ...page().art[existing], actor: existing, kind: null })
+  const actorsInInk = draft.sketch.nodes.filter((n) => n.art)
+  const caught = actorsInInk.find((n) => n.target === key)
+  const match = caught ? { ink: caught.key, message: draft.buttons[caught.key].say, page: draft.buttons[caught.key].page }
+    : pending.catches[key] || (existing >= 0 && { ...page().art[existing], actor: existing, kind: null })
   let kind = match?.kind
   let catching = !!dot.spot && (request.actor != null || !!match) && !b.page && !b.say
   const pages = [...project.pages, ...pending.pages].filter((q) => q !== page())
   const result = request.result || match || {}
-  $('#spotTitle').textContent = dot.spot ? 'Make this spot play' : 'Link this button'
+  $('#spotTitle').textContent = dot.spot ? 'Make this spot play' : dot.art ? 'Tap your drawing' : 'Link this button'
   $('#spotNameField').hidden = $('#spotKinds').hidden = !dot.spot
   $('#spotName').value = b.name
   $('#spotFinish').checked = !!b.finish
@@ -71,11 +74,14 @@ function sketchAction(draft, pending, key, request, accept, cancel) {
   function actors(value) {
     actor.dataset.sticker = kind || ''
     const items = page().art.map((a, i) => ['art:' + i, pieceName(a, i)])
+    for (const n of actorsInInk) items.push(['ink:' + n.key, draft.buttons[n.key].name || 'Drawing ' + (draft.sketch.nodes.indexOf(n) + 1)])
     if (kind) items.push(['new', 'New ' + kind])
     fill(actor, items, value)
   }
   const index = request.actor ?? match?.actor ?? 0
-  actors(kind ? 'new' : 'art:' + index)
+  const inkKey = match?.ink || (request.actor == null && !match && actorsInInk.find((n) => n.drag && !n.target)?.key)
+  actors(inkKey ? 'ink:' + inkKey : kind ? 'new' : page().art[index] ? 'art:' + index
+    : actorsInInk.length ? 'ink:' + actorsInInk[0].key : '')
   function show() {
     const create = dest.value === '+'
     $('#onTap').setAttribute('aria-pressed', !catching)
@@ -84,18 +90,24 @@ function sketchAction(draft, pending, key, request, accept, cancel) {
     $('#spotResult').textContent = catching ? 'After a catch' : 'When tapped'
     $('#catchNew').textContent = actor.value === 'new' ? 'Change sticker' : '＋ New sticker'
     $('#spotCreate').hidden = !create
-    $('#spotNewPage').hidden = create
+    $('#spotNewPage').hidden = create || catching
     $('#spotMessage').hidden = !!dest.value
     $('#spotGate').hidden = !sketchMoves(draft) || catching
     $('#saveAction').textContent = create ? 'Make & link page' : 'Done'
     $('#saveAction').disabled = catching && !actor.value
     $('#spotExplain').textContent = catching
       ? 'Drag the piece here, or tap the piece and then the spot.'
+      : dot.drag ? 'Saving a tap action turns off dragging for this drawing.'
       : dot.spot ? 'Your drawing stays visible. A little star shows friends where to tap.'
       : 'Give it a page or a message, then choose Use drawing.'
     const piece = page().art[+actor.value.slice(4)]
     const warn = $('#replaceRule')
     warn.hidden = !((piece?.play || piece?.page) && piece.target !== 'button:' + key && actor.value !== 'new')
+    if (actor.value.startsWith('ink:')) {
+      const n = actorsInInk.find((n) => n.key === actor.value.slice(4))
+      const action = draft.buttons[n.key]
+      warn.hidden = n.target === key || !(n.target || action.page || action.say)
+    }
     warn.textContent = 'This replaces the piece’s old link or play rule.'
   }
   function setAction(catchIt) {
@@ -153,10 +165,28 @@ function sketchAction(draft, pending, key, request, accept, cancel) {
       if (made) pending.pages.push(made)
       if (dot.spot) b.name = $('#spotName').value.trim()
       if (existing >= 0) pending.release.push(existing)
+      if (caught) {
+        delete caught.target
+        const action = draft.buttons[caught.key]
+        action.page = ''
+        delete action.say
+      }
       if (catching) {
         delete b.say
         delete b.finish
         b.page = ''
+        if (actor.value.startsWith('ink:')) {
+          const n = actorsInInk.find((n) => n.key === actor.value.slice(4))
+          delete pending.catches[key]
+          n.drag = true
+          n.target = key
+          const action = draft.buttons[n.key]
+          action.page = link
+          if (say) action.say = say
+          else delete action.say
+          delete action.finish
+          return
+        }
         if (!usingNew) {
           for (const [other, rule] of Object.entries(pending.catches))
             if (rule.actor === who) delete pending.catches[other]
@@ -165,6 +195,8 @@ function sketchAction(draft, pending, key, request, accept, cancel) {
           page: link, message: say, retry: !!result.retry }
       } else {
         delete pending.catches[key]
+        delete dot.drag
+        delete dot.target
         b.page = link
         if (say) b.say = say
         else delete b.say

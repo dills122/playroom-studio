@@ -14,15 +14,27 @@ For a consistent local address, run `npm start` with Node.js 22 from the reposit
 
 For an example, [play Frog Ferry](https://dills122.github.io/playroom-studio/examples/Frog-Ferry.html) or [open your own copy](https://dills122.github.io/playroom-studio/#remix-ferry). Tap Pip, choose **Edit drawing** and try **Change sticker**. Can you turn the ferry into a cat taxi? For an offline remix, open [the project file](examples/Frog-Ferry.playroom) in Studio.
 
+### Make your drawing move
+
+1. [Start blank](https://dills122.github.io/playroom-studio/#blank) and choose **Draw your own**. Draw a fish on one side of the paper. Leave room for it to swim.
+2. Choose **Bucket**, pick a color, then tap inside the fish. If you see a gap, close it with **Pen**. Fill the tail too. For a sky or hill that meets the paper border, choose **Fill to the edge**. White paint covers anything behind the fish.
+3. Choose **Cut out**. Drag a box around the whole fish, including its eye. Only complete strokes inside the box will move. **Cut out all my ink** grabs every pen mark and fill still on the paper.
+4. Drag your fish to its starting place. Choose **Animate** to watch it swim back and forth. Choose **Trip end**, move the fish to a new finish and slide back to check the trip. Set the speed under the drawing. Each cutout can have its own speed.
+5. Turn on **Let friends drag**, choose **Use drawing**, then **Preview**. Grab the fish or tap it and tap where you want it to go. **Reset pieces** puts it back. Prefer a surprise when someone taps it? Choose **Tap action** instead of dragging.
+
+To change the lines, choose **Edit drawing**, select your fish and use **Back to ink**. This puts the marks back on the paper and removes the cutout’s movement and actions. **Undo** brings them back.
+
+During play, **Pause** freezes the automatic trips. Moving the slider lets you try each position yourself. If your device asks for less motion, choose **Play** to start.
+
 ### Feed a monster
 
 1. [Start blank](https://dills122.github.io/playroom-studio/#blank) and select **Draw your own**. For the six illustrated layouts, choose **Pick a starter** instead.
 2. Choose a pen size and color. Draw a monster with a big mouth. **Eraser** removes one whole stroke.
-3. Choose **Add a spot** and tap inside the mouth. Call the spot “Mouth”. Choose **Catch a piece**. Pick a sticker or use a piece already on the page.
-4. Write “BURP!” or choose **Make & link a page** and name the surprise. Choose **Done** or **Make & link page**, then **Use drawing**. If you made a page, open it above the drawing and add your punchline.
+3. Choose **Add a spot** and tap inside the mouth. Call the spot “Mouth”. Choose **Catch a piece**. Pick a sticker, a piece already on the page or a cutout you drew.
+4. Write “BURP!” or pick **Make a new page** under **After a catch** and name the surprise. Choose **Done** or **Make & link page**, then **Use drawing**. If you made a page, open it above the drawing and add your punchline.
 5. Go to Home and choose **Preview**. Drag the snack onto the mouth. You can also tap the snack and then tap the mouth.
 
-Try giving the monster a ticklish ear. Add another spot and choose **Tap this spot** to show a message or open a page. Each spot is a clear circle over your picture. You can move it and change **Spot size**. A little star marks a tap action. A drop target lights up when a friend picks up its piece.
+Try giving the monster a ticklish ear. Add another spot and choose **Tap this spot** to show a message or open a page. Pick **Circle** or **Oval**. Tap once or drag across the area, then adjust **Spot size** if you need to. For a crooked grin, choose **Trace a shape** and draw around the mouth. Lift your finger to close the outline. A little star marks a tap action. A drop target lights up when a friend picks up its piece.
 
 ### Make a moving map
 
@@ -33,7 +45,7 @@ Try giving the monster a ticklish ear. Add another spot and choose **Tap this sp
 5. Select the fort and choose **Link to a page**. Make a surprise page and check **Only after the slider reaches the end**. Choose **Make & link page** and **Use drawing**. Open your new page to write a clue.
 6. Go to Home and try **Preview**. Tap the fort before and after the trip. Each visit to a hand-drawn page starts at zero.
 
-**Edit drawing** takes you back to the selected button. Moving it with the slider in the middle moves the whole trip. **Trip start** and **Trip end** let you adjust one end of a trip. **Hold still** parks the button where you see it. Stickers added to buttons travel with them. Pen marks stay on the paper.
+**Edit drawing** takes you back to the selected button. Moving it with the slider in the middle moves the whole trip. **Trip start** and **Trip end** let you adjust one end of a trip. **Hold still** parks the button where you see it. Stickers added to buttons travel with them. Use **Cut out** to bring pen marks along too.
 
 From the keyboard, choose **＋ Button** or **Add a spot**, Tab to the paper and press Enter. Use the arrow keys to move the selection. **Undo** and **Redo** work inside the drawing, including Ctrl or ⌘ Z and Shift with the same shortcut. **Cancel** lets you discard an unfinished draft, including any pages or game pieces you just made in it. After **Use drawing**, Undo in the editor restores the previous drawing.
 

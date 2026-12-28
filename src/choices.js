@@ -93,9 +93,10 @@ function choiceIcon(select, option) {
     } else icon.innerHTML = sticker(piece.kind)
     return icon
   }
-  const code = key.replace(/^button:/, '')
+  const cutout = id === 'spotActor' && key.startsWith('ink:')
+  const code = key.replace(/^(button|ink):/, '')
   const isDrawing =
-    ['workPart', 'which', 'newLink', 'wireParent'].includes(id) || key.startsWith('button:')
+    cutout || ['workPart', 'which', 'newLink', 'wireParent'].includes(id) || key.startsWith('button:')
   const flower = code.match(/^(?:item|bloom)(\d)(?:petal(\d))?$/)
   if (piece) shape = choiceIcons.words
   else if (!key) shape = choiceIcons.still
@@ -112,10 +113,10 @@ function choiceIcon(select, option) {
   else if (isDrawing && code === 'radiusy') shape = choiceIcons.height
   else if (isDrawing) {
     // Only clone artwork already rendered by Connected, never project markup.
-    const root = id === 'workPart' || id === 'wireParent' ? $('#workBoard') : $('#picture')
+    const root = cutout ? $('#sketchScene') : id === 'workPart' || id === 'wireParent' ? $('#workBoard') : $('#picture')
     const layer = Array.from(root.querySelectorAll('[data-layer]')).find((l) => l.dataset.layer === code)
     const drawing = layer?.querySelector('svg')?.cloneNode(true)
-    if (drawing && layer.style.width && drawing.querySelector('g')) {
+    if (drawing && layer.style.width && (layer.hasAttribute('data-cutout') || drawing.querySelector('g'))) {
       // Connected draws a 24-unit symbol beside the button words. Show the
       // symbol at full size next to our own label, even for very wide buttons.
       const badge = drawing.querySelector('.pr-face + g')

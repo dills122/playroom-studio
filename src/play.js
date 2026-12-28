@@ -48,21 +48,31 @@ function dropSites(paper, page, source) {
 }
 
 // Visitor positions live only in this page view. Closing it discards every move.
-function playBoard(paper, project, page, navigate, follow, stage) {
+function playBoard(paper, project, page, navigate, follow, stage, drawings = []) {
+  const pieces = page.art.concat(drawings)
   const bar = $('.playBar')
-  bar.hidden = !page.art.some((a) => a.play)
+  bar.hidden = !pieces.some((a) => a.play)
   if (bar.hidden) return
   paper.before(bar)
   const notice = bar.querySelector('span')
   const intro = 'Drag a piece or tap it, then tap where it goes.'
   const nodes = Array.from(paper.querySelectorAll('.piece'))
-  const positions = page.art.map(({ x, y }) => ({ x, y }))
+  for (const item of drawings) {
+    item.node.dataset.index = nodes.length
+    nodes.push(item.node)
+  }
+  const positions = pieces.map(({ x, y }) => ({ x, y }))
+  function position(i, point) {
+    const item = pieces[i]
+    if (item.node) item.place(point)
+    else place(nodes[i], { ...item, ...point })
+  }
   function shareArrangement() {
     if (!stage) return
     const moved = []
     positions.forEach(({ x, y }, i) => {
-      const a = page.art[i]
-      if ((a.play === 'free' || a.play === 'grid') && (x !== a.x || y !== a.y))
+      const a = pieces[i]
+      if (!a.node && (a.play === 'free' || a.play === 'grid') && (x !== a.x || y !== a.y))
         moved.push([i, +x.toFixed(4), +y.toFixed(4)])
     })
     stage(moved)
@@ -87,7 +97,7 @@ function playBoard(paper, project, page, navigate, follow, stage) {
   }
   function restore() {
     bar.classList.remove('retry')
-    if (active) place(active.node, { ...active.item, ...positions[active.index] })
+    if (active) position(active.index, positions[active.index])
     resetMarks()
     follow()
     notice.textContent = intro
@@ -95,19 +105,19 @@ function playBoard(paper, project, page, navigate, follow, stage) {
   function reset() {
     restore()
     nodes.forEach((node, i) => {
-      const a = page.art[i]
-      positions[i] = { x: a.x, y: a.y }
-      place(node, a)
+      const a = pieces[i]
+      positions[i] = a.node ? null : { x: a.x, y: a.y }
+      position(i, positions[i])
       node.classList.remove('landed')
       if (a.play) node.setAttribute('aria-pressed', 'false')
     })
     follow()
     shareArrangement()
   }
-  function pickUp(node) {
+  function pickUp(node, touch = false) {
     restore()
     const index = +node.dataset.index,
-      item = page.art[index]
+      item = pieces[index]
     const sites = dropSites(paper, page, item)
     const r = node.getBoundingClientRect()
     active = {
@@ -117,13 +127,15 @@ function playBoard(paper, project, page, navigate, follow, stage) {
       sites,
       point: onPaper(paper, r.left + r.width / 2, r.top + r.height / 2),
     }
+    if (item.node) position(index, active.point)
     node.classList.remove('landed')
     node.classList.add('held')
     node.setAttribute('aria-pressed', 'true')
     for (const site of sites) site.classList.add('landing')
     paper.classList.toggle('gridOn', item.play === 'grid')
-    notice.textContent = sites.length
-      ? 'Drop on a highlighted spot. Escape cancels.'
+    notice.textContent = touch
+      ? sites.length ? 'Drag or tap a glowing spot.' : 'Drag it or tap where it goes.'
+      : sites.length ? 'Drop on a highlighted spot. Escape cancels.'
       : 'Choose a spot or use the arrow keys. Enter puts it down.'
   }
   function over(x, y) {
@@ -134,6 +146,7 @@ function playBoard(paper, project, page, navigate, follow, stage) {
       const dx = x - r.left - r.width / 2,
         dy = y - r.top - r.height / 2
       if (
+        insideSpot(site, x, y, r) &&
         Math.abs(dx) <= Math.max(21, r.width / 2 + 6) &&
         Math.abs(dy) <= Math.max(21, r.height / 2 + 6) &&
         dx * dx + dy * dy < best
@@ -147,9 +160,11 @@ function playBoard(paper, project, page, navigate, follow, stage) {
     return closest
   }
   function move(x, y) {
-    const { node, item } = active
-    active.point = piecePoint(paper, item.size, x, y, item.play === 'grid')
-    place(node, { ...item, ...active.point })
+    const { item } = active
+    active.point = item.node
+      ? { x: clamp(x, item.halfX, 100 - item.halfX), y: clamp(y, item.halfY, 100 - item.halfY) }
+      : piecePoint(paper, item.size, x, y, item.play === 'grid')
+    position(active.index, active.point)
   }
   function putDown(site) {
     const { node, item, index } = active
@@ -169,13 +184,14 @@ function playBoard(paper, project, page, navigate, follow, stage) {
     if (site) {
       const r = site.getBoundingClientRect()
       const dest = site.closest('[data-spot]')
-        ? onPaper(paper, r.left + r.width / 2, r.top + r.height / 2)
+        ? onPaper(paper, r.left + r.width * (parseFloat(site.style.getPropertyValue('--aim-x')) || 50) / 100,
+          r.top + r.height * (parseFloat(site.style.getPropertyValue('--aim-y')) || 50) / 100)
         : onPaper(paper, r.left + r.width * 0.84, r.top + r.height * 0.22)
       move(dest.x, dest.y)
     }
     positions[index] = active.point
     const next =
-      item.target === 'links' ? page.art[site.dataset.index].page : item.play === 'drop' ? item.page : ''
+      item.target === 'links' ? page.art[site.dataset.index].page : item.play === 'drop' || item.node ? item.page : ''
     resetMarks()
     const dest = project.pages.find((q) => q.id === next)
     if (dest) return navigate(dest)
@@ -185,7 +201,7 @@ function playBoard(paper, project, page, navigate, follow, stage) {
       item.message || (site ? 'It fits!' : 'Placed! Move it again or reset the pieces.')
     node.focus({ preventScroll: true })
   }
-  const source = (e) => e.target.closest('.piece[data-play]')
+  const source = (e) => e.target.closest('.piece[data-play],.pr-hit[data-play]')
   // Wait for a real drag before capturing. Taps and keyboard clicks share a path.
   listen(paper, 'pointerdown', (e) => {
     if (!e.isPrimary || e.button) return
@@ -207,7 +223,7 @@ function playBoard(paper, project, page, navigate, follow, stage) {
     if (!pointer.moving) {
       if (Math.hypot(e.clientX - pointer.x, e.clientY - pointer.y) < 5) return
       const current = pointer
-      pickUp(current.node)
+      pickUp(current.node, e.pointerType === 'touch')
       pointer = current
       pointer.moving = true
       paper.setPointerCapture(e.pointerId)
@@ -223,7 +239,10 @@ function playBoard(paper, project, page, navigate, follow, stage) {
     if (!drag.moving) return
     ignoreClick = true
     const pos = onPaper(paper, e.clientX + drag.dx, e.clientY + drag.dy)
-    if (pos.x < 0 || pos.x > 100 || pos.y < 0 || pos.y > 100) return restore()
+    // A free drawing already stops at the edge under the finger. Leave it
+    // there on release. Pointer cancellation and Escape still undo a drag.
+    const outside = pos.x < 0 || pos.x > 100 || pos.y < 0 || pos.y > 100
+    if (outside && !(active.item.node && active.item.play === 'free')) return restore()
     move(pos.x, pos.y)
     putDown(over(e.clientX, e.clientY))
   })
@@ -242,7 +261,7 @@ function playBoard(paper, project, page, navigate, follow, stage) {
       ignoreClick = false
       return
     }
-    if (!active) return pickUp(node)
+    if (!active) return pickUp(node, e.pointerType === 'touch' || (e.detail && matchMedia('(pointer: coarse)').matches))
     if (active.node === node) {
       if (active.item.play === 'drop') {
         const r = node.getBoundingClientRect()

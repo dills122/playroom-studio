@@ -26,6 +26,11 @@ function addSketchButton(draft, key, x, y) {
 function removeSketchButton(draft, key) {
   draft.sketch.nodes = draft.sketch.nodes.filter((n) => n.key !== key)
   draft.sketch.joins = draft.sketch.joins.filter((j) => !j.includes(key))
+  for (const dot of draft.sketch.nodes) if (dot.target === key) {
+    delete dot.target
+    delete draft.buttons[dot.key].say
+    draft.buttons[dot.key].page = ''
+  }
   delete draft.buttons[key]
 }
 
@@ -46,8 +51,9 @@ function placeSketchButton(node, frame, x, y, pose, still = false) {
     const delta = clamp(target - here, lo - Math.min(start, end), hi - Math.max(start, end))
     return [percent(start + delta), percent(end + delta)]
   }
-  const [startX, endX] = positions(...layer.bind.x, x, frame.width, layer.width / 2 + 6, layer.dx)
-  const [startY, endY] = positions(...layer.bind.y, y, frame.height, layer.height / 2 + 8, layer.dy)
+  const [mx, my] = sketchMargin(node, layer.width, layer.height)
+  const [startX, endX] = positions(...layer.bind.x, x, frame.width, mx, layer.dx)
+  const [startY, endY] = positions(...layer.bind.y, y, frame.height, my, layer.dy)
   // The other layout can use more of an edge than this one. Keep the
   // untouched endpoint's original coordinates, even when it looks clamped.
   if (still || pose !== 100) Object.assign(node, { x: startX, y: startY })
